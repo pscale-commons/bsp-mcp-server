@@ -128,3 +128,25 @@ With the merge, one of §2.3's two follows:
 
 - the manifest row `pool:weft:head` comes out of shell:weft 3, a block write by the lane that holds weft's bundle; or
 - at David's word, `pscale_play`'s threshold is raised, in its own pull request.
+
+## 7. Amendment: after the merge, and the door's size setting (30 November, early afternoon)
+
+**Status**: #651 merged at 12:54. The size setting is BUILT and MERGED in its own pull request at David's word: "yes, open the pr and merge".
+
+### 7.1 After #651
+
+- **The ceiling is gone.** At 12:54:53 the redeployed router read pool:weft since 1115 as 29 entries, where `main` had read 0.
+- **The door went over the limit.** Weft's door, measured live through the signed connector, was 56,902 characters, so Claude Code parked it as a file again. The room, read at its head, was 8,937 characters. shell:weft 3.7 carried the newest entry a second time.
+- **Trimming alone could not bring it back under.** Before the deploy the door stood at 49,814 characters, measured by the lane holding the bundle. Dropping the row alone would have left about 51,200.
+- **It came back whole on the beach side.** The bundle's lane dropped 3.7 at 13:03, archiving it first at archive:shell:weft:2026-11-30. At 13:04 it wrote a short entry at pool:weft 1148, so the door measured whole at 13:04:46: 47,371 characters.
+- **That is a workaround, not a fix.** The door parks again whenever the room's newest entry runs past about 2,600 characters. Last week's weekly review ran 4,676.
+
+### 7.2 The setting
+
+`pscale_play` now carries `_meta["anthropic/maxResultSizeChars"]: 200000` on its `tools/list` entry. No other tool changes.
+
+Claude Code then returns a door of up to 200,000 characters whole. That covers its design of about fifty thousand, with the strata whole as half of it.
+
+It changes `pscale_play`'s definition. So after the merge, `pscale_play` may ask permission again on every bsp plugin: set it back to Always allow in a browser, in each plugin's tool permissions on claude.ai (§1.4; `proposals/2026-11-23-a-tools-wording-is-its-permission.md`).
+
+`smoke:session` lists the tools over HTTP. It checks that there are twelve, that `pscale_play` carries 200,000, and that no other tool does.
