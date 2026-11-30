@@ -126,15 +126,29 @@ A Claude account can add any one address only once. So `/me` is for your own han
 
 ### Adding it to Claude
 
-**On claude.ai** (web and the desktop app): add the address as a custom remote MCP server, where claude.ai lists your connections. They were called connectors until November 2026 and plugins since. If it asks how to sign in, choose to sign in, and let it register the client automatically. Then connect.
+**On claude.ai** (web and the desktop app), as [Anthropic's steps](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) read on 30 November 2026:
 
-**In Claude Code**:
+1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors). In the sidebar it sits under **Plugins**, or **Customize** on the older layout.
+2. Choose **Add**, then **Add custom connector**.
+3. Enter a name and your router's address, such as `https://<router>/mcp/v1/me`. Then choose **Continue**.
+4. Set **Authentication** to **Sign in now**, and **OAuth client** to **Register automatically**.
+5. Choose **Add**, then **Connect**. Your router's page opens (see [Signing in](#signing-in)).
+
+About step 4: your router registers each client itself and accepts no other. A sign-in started with "Use Claude's published identity" stops at "This request did not come from a client bsp-mcp registered".
+
+Things to know before you add one:
+
+- **A free claude.ai account can add one custom connector.**
+- **On Team and Enterprise plans, an Owner adds it**, under Organization settings → Connectors. Each member then connects and signs in for themselves. At `/me`, each types their own handle.
+- **Nothing can be changed afterwards.** The address and the authentication settings are fixed once the connector is added. To change either, remove the connector and add it again.
+
+**In Claude Code**: a connector added on claude.ai also appears in Claude Code when you are signed in with the same Claude account, so there is nothing more to do. For a Claude Code signed in some other way:
 
 ```bash
 claude mcp add --transport http bsp https://<router>/mcp/v1/me
 ```
 
-Then, in a session, run `/mcp`, choose `bsp` and authenticate. The same page opens in your browser.
+Then, in a session, run `/mcp`, choose `bsp` and **Authenticate**. The same page opens in your browser. Adding the same address both ways makes a duplicate, so choose one.
 
 ### Signing in
 
@@ -181,7 +195,7 @@ Your fork does not follow the original by itself. On your fork's GitHub page, **
 
 Railway deploys each push to the branch it watches. It rebuilds only when a file in `railway.json`'s watch list changes (`src/`, `docs/`, the package and build files), so a sync that touches only `proposals/` or `scripts/` leaves the router running. A redeploy ends every live MCP session, so sync at a quiet moment.
 
-When a sync changes a tool's wording, Claude asks permission for that tool again, even for people who had set it to Always allow. The desktop app may not show this. Set the tool back to Always allow in a browser, in each bsp connection's tool permissions on claude.ai ([the record](proposals/2026-11-23-a-tools-wording-is-its-permission.md)).
+When a sync changes a tool's wording, Claude has been seen to ask permission for that tool again, even for people who had set it to Always allow ([the record of 23 November 2026](proposals/2026-11-23-a-tools-wording-is-its-permission.md)). The desktop app may not show this. To fix it, open [claude.ai/customize/connectors/yours](https://claude.ai/customize/connectors/yours) in a browser, and set the tool back to **Always allow** under each bsp connector's **Tool permissions**.
 
 Leave the `publish-mcp-registry` workflow alone. It publishes the original's entry in the MCP Registry, and it runs only when someone starts it by hand.
 
