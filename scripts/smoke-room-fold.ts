@@ -151,6 +151,22 @@ console.log('\nTHE DOOR\'S FOLD — one spindle to the head and the ring there, 
   ok('a floor-2 room folds to its last summary and its open container', m.spindle === true && m.closed.length === 1 && m.closed[0].span === '71-79' && m.open.length === 9, JSON.stringify({ closed: m.closed.map((c) => c.span), open: m.open.length }));
   ok('where the old fold listed every closed container', foldContributions(mid, 0).closed.length === 8);
   ok('with a marker, the reader reads forward as before', foldContributions(big, 150, undefined, { spindle: true }).spindle !== true);
+
+  // A room past 999, at floor 4 (faults 14): the fold walked to the head and then
+  // read its container through a reader that stopped at 999, so it came back empty.
+  let huge: Block = { _: 'pool:probe' } as Block;
+  const hugeAt: string[] = [];
+  for (let i = 1; i <= 850; i++) {
+    const r = appendWithSupernest(huge, { _: `beat ${i}`, 1: 'someone' });
+    huge = r.block;
+    hugeAt.push(r.address);
+  }
+  const hugeHead = hugeAt[hugeAt.length - 1];
+  const h = foldContributions(huge, 0, undefined, { spindle: true });
+  ok('a floor-4 room folds by its spindle', h.spindle === true && hugeHead.length === 4, hugeHead);
+  ok('its open container is the head\'s, and ends at the head', h.open.length > 0 && h.open[h.open.length - 1].position === Number(hugeHead)
+    && h.open.every((c) => String(c.position).slice(0, 3) === hugeHead.slice(0, 3)), JSON.stringify(h.open.map((c) => c.position)));
+  ok('with one summary for each rung above the floor', h.closed.length === 3, JSON.stringify(h.closed.map((c) => c.span)));
 }
 
 console.log(`\n=== summary ===\n  pass: ${pass}\n  fail: ${fail}`);

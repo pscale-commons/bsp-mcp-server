@@ -14,6 +14,8 @@ import {
   findNextSlot,
   findAuthorSlot,
   collectContributions,
+  headPosition,
+  entrySlotsAfter,
   extractSynthesisHint,
   floorUnderscore,
   windowOpenTs,
@@ -162,6 +164,34 @@ let deep: Block = { _: 'deep' } as Block;
 for (let i = 1; i <= 91; i++) deep = appendWithSupernest(deep, { _: `e${i}`, '1': 'a', '3': '2026-01-01T00:00:00.000Z' }).block;
 assert(floorDepth(deep) === 3, '91 appends grew the floor to 3');
 assert(collectContributions(deep, 0).contributions.length === 91, 'all 91 entries returned across three tiers');
+
+console.log('\n=== collectContributions — no ceiling: a room past 999 reads on (faults 14, 2026-11-30) ===');
+// pool:weft went to floor 4 on 27 November; the reader walked a fixed list of
+// slots up to 999, so since_position 1115 answered count 0 while 1121 and on
+// stood, and a door's room stopped at 999. Build a room past 999 by appending.
+let past: Block = { _: 'pool:past-999' } as Block;
+const pastAt: string[] = [];
+for (let i = 1; i <= 850; i++) {
+  const r = appendWithSupernest(past, { _: `beat ${i}`, '1': i % 3 ? 'someone' : 'holder', '3': '2026-11-30T00:00:00.000Z' });
+  past = r.block;
+  pastAt.push(r.address);
+}
+const pastHead = Number(pastAt.at(-1));
+assert(floorDepth(past) === 4 && pastHead > 1111, `850 appends grew the floor to 4, the head past 999 (${pastHead})`);
+assert(headPosition(past, 4) === pastHead, 'the head is found by one walk, the greatest digit at every rung');
+const since999 = collectContributions(past, 999);
+assert(since999.contributions.length > 0 && since999.contributions[0].position === 1111, 'since 999 reads on, and the first entry after 999 is 1111');
+assert(since999.contributions.at(-1)?.position === pastHead, 'and it reaches the head');
+const since1115 = collectContributions(past, 1115);
+assert(since1115.contributions.length === pastAt.filter((a) => Number(a) > 1115).length, 'since 1115 returns every entry after 1115, not count 0');
+const sinceZero = collectContributions(past, 0);
+assert(sinceZero.contributions.length === 200 && sinceZero.more_available && sinceZero.contributions[0].position === 1, 'a read from the first entry still pages at 200 and says more is available');
+assert([...entrySlotsAfter(997, 1113)].join(',') === '998,999,1111,1112,1113', 'the places after 997 skip every zero: 999 is followed by 1111');
+assert([...entrySlotsAfter(1139, 1145)].join(',') === '1141,1142,1143,1144,1145' && [...entrySlotsAfter(1145, 1145)].length === 0, 'and nothing past the head is visited');
+// The moment after a supernest only the older tier stands, down the root's underscore.
+const full3: Block = JSON.parse(JSON.stringify(deep));
+assert(headPosition({ _: full3 } as Block, 4) === headPosition(full3, 3), 'a room just wrapped finds its head down the root underscore chain');
+assert(headPosition({ _: 'empty' } as Block, 1) === 0, 'an empty room has no head');
 
 console.log('\n=== collectContributions — rider leak stays closed under the new prune (pool:keel 69/692/694) ===');
 // The prune the supernest fix replaced existed to stop an entry's object FIELD
@@ -789,6 +819,55 @@ console.log('\n=== the decision box — a voice from a grain the reader holds (2
     assert(bob.indexOf(DECISION_BOX_HINT) < bob.indexOf('## slot 1'), 'and before the voices it is about');
     const zed = await engage('zed');
     assert(!zed.includes(DECISION_BOX_HINT) && !/· grain/.test(zed), 'read as zed, who holds no grain, nothing is marked and no hint rides');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+console.log('\n=== the holder\'s door reads its room at its head, however far its marker lags (door-read.1) ===');
+{
+  // A holder's own room past 999 at floor 4, and an account that last told it at
+  // 834, as weft's did on 30 November: the door reads the head's spindle, the
+  // newest entry whole and its container's others as opening lines, and says
+  // what stands between the marker and the container — never 300 lines forward.
+  const ORIGIN = 'https://holder.test';
+  let room: Block = { _: 'pool:holder — the holder\'s own room.' } as Block;
+  const at: string[] = [];
+  for (let i = 1; i <= 850; i++) {
+    const r = appendWithSupernest(room, { _: `beat ${i}: ${'a long line of what was said. '.repeat(i % 7 === 0 ? 40 : 2)}`, '1': i % 4 ? 'someone' : 'holder', '3': '2026-11-30T00:00:00.000Z' });
+    room = r.block;
+    at.push(r.address);
+  }
+  const head = at[at.length - 1];
+  const container = at.filter((a) => a.length === head.length && a.slice(0, -1) === head.slice(0, -1));
+  const byOthers = at.filter((_, k) => (k + 1) % 4 !== 0);
+  const store: Record<string, any> = { 'pool:holder': room };
+  const answer = (v: unknown, status = 200) =>
+    new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    if (url.origin !== ORIGIN || (init?.method ?? 'GET') !== 'GET') return answer({ error: 'a read-only fixture' }, 404);
+    const name = url.searchParams.get('block');
+    if (!name) return answer({ _: 'fixture beach', origin: ORIGIN, blocks: Object.keys(store) });
+    return name in store ? answer(store[name]) : answer({ error: 'not found' }, 404);
+  }) as typeof fetch;
+  const door = async (p: Record<string, unknown>) =>
+    (await handlePoolEngage({ pool_url: ORIGIN, pool_name: 'holder', agent_id: 'holder', fold: true, arrival: true, ...p } as any)).content.map((c) => c.text).join('\n');
+  try {
+    const lagging = await door({ since_position: 834, bounded: true });
+    assert(lagging.includes(`# The room at its head, slot ${head}:`), `the holder's door reads the room at its head, ${head}, past 999`);
+    assert(lagging.includes(`## slot ${head} — `) && (lagging.match(/^## slot /gm) ?? []).length === 1, 'the newest entry rides whole, and it alone');
+    assert(container.slice(0, -1).every((a) => lagging.includes(`- slot ${a} — `)), "the rest of the head's container rides as opening lines");
+    assert(!lagging.includes('## slot 835') && !lagging.includes('- slot 999 '), 'and nothing is read forward from the marker');
+    const others = byOthers.filter((a) => Number(a) > 834 && Number(a) < Number(container[0])).length;
+    assert(others > 100 && lagging.includes(`through slot 834; ${others} entries from others stand between it and this container: pscale_pool_engage(pool_name="holder", since_position=834) reads them`), `what stands between the marker and the container is counted, ${others}, with the call that reads it`);
+    assert(/# Marker\nprevious: 834\nnew: +\d+/.test(lagging) && lagging.includes(`new:      ${head}`), 'the marker the envelope hands back is the head');
+    const fresh = await door({ since_position: 0, bounded: true });
+    assert(fresh.includes(`# The room at its head, slot ${head}:`) && !/stand between it and this container/.test(fresh), 'with no marker the holder reads the same aperture, and no line about a marker');
+    const visitor = await door({ since_position: 834 });
+    const forward = at.filter((a) => Number(a) > 834).length;
+    assert(visitor.includes(`# Contributions since position 834 (count: ${forward})`) && visitor.includes('## slot 835 — ') && visitor.includes(`## slot ${head} — `), `anyone else's read with a marker reads forward from it to the head, as before (${forward})`);
   } finally {
     globalThis.fetch = realFetch;
   }
