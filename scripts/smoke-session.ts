@@ -65,6 +65,18 @@ const initBody = (id: number) => JSON.stringify({
     });
     assert(known.status !== 404 && known.status !== 400, `status ${known.status}`);
 
+    console.log('\n=== tools/list → the door alone raises Claude Code\'s result threshold ===');
+    const listed = await fetch(BASE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: ACCEPT, 'mcp-session-id': sessionId! },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }),
+    });
+    const tools: any[] = ((await listed.json()) as any)?.result?.tools ?? [];
+    const door = tools.find((t) => t.name === 'pscale_play');
+    assert(tools.length === 12, `twelve tools listed (${tools.length})`);
+    assert(door?._meta?.['anthropic/maxResultSizeChars'] === 200_000, `pscale_play carries anthropic/maxResultSizeChars 200000 (${JSON.stringify(door?._meta)})`);
+    assert(tools.filter((t) => t._meta?.['anthropic/maxResultSizeChars'] !== undefined).length === 1, 'and no other tool does');
+
     console.log('\n=== Unknown-session POST (non-initialize) → 404, JSON-RPC error body, id echoed ===');
     const stale = await fetch(BASE, {
       method: 'POST',
