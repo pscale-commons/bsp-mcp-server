@@ -7,12 +7,13 @@
  * server redeploy wipes in-memory sessions (Railway bounce). A 400 here
  * leaves clients stale until a manual reconnect.
  *
- * Spawns the server locally on an ephemeral port — no network beyond
+ * Spawns the server locally on an ephemeral port above 10080, the highest
+ * port fetch refuses before connecting ("bad port") — no network beyond
  * localhost, no beach access. Run: npm run smoke:session
  */
 import { spawn } from 'node:child_process';
 
-const PORT = 3000 + Math.floor(Math.random() * 2000);
+const PORT = 20000 + Math.floor(Math.random() * 2000);
 const BASE = `http://localhost:${PORT}/mcp/v1`;
 const ACCEPT = 'application/json, text/event-stream';
 
