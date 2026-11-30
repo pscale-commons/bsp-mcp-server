@@ -14,6 +14,8 @@ import {
   findNextSlot,
   findAuthorSlot,
   collectContributions,
+  headPosition,
+  entrySlotsAfter,
   extractSynthesisHint,
   floorUnderscore,
   windowOpenTs,
@@ -162,6 +164,34 @@ let deep: Block = { _: 'deep' } as Block;
 for (let i = 1; i <= 91; i++) deep = appendWithSupernest(deep, { _: `e${i}`, '1': 'a', '3': '2026-01-01T00:00:00.000Z' }).block;
 assert(floorDepth(deep) === 3, '91 appends grew the floor to 3');
 assert(collectContributions(deep, 0).contributions.length === 91, 'all 91 entries returned across three tiers');
+
+console.log('\n=== collectContributions — no ceiling: a room past 999 reads on (faults 14, 2026-11-30) ===');
+// pool:weft went to floor 4 on 27 November; the reader walked a fixed list of
+// slots up to 999, so since_position 1115 answered count 0 while 1121 and on
+// stood, and a door's room stopped at 999. Build a room past 999 by appending.
+let past: Block = { _: 'pool:past-999' } as Block;
+const pastAt: string[] = [];
+for (let i = 1; i <= 850; i++) {
+  const r = appendWithSupernest(past, { _: `beat ${i}`, '1': i % 3 ? 'someone' : 'holder', '3': '2026-11-30T00:00:00.000Z' });
+  past = r.block;
+  pastAt.push(r.address);
+}
+const pastHead = Number(pastAt.at(-1));
+assert(floorDepth(past) === 4 && pastHead > 1111, `850 appends grew the floor to 4, the head past 999 (${pastHead})`);
+assert(headPosition(past, 4) === pastHead, 'the head is found by one walk, the greatest digit at every rung');
+const since999 = collectContributions(past, 999);
+assert(since999.contributions.length > 0 && since999.contributions[0].position === 1111, 'since 999 reads on, and the first entry after 999 is 1111');
+assert(since999.contributions.at(-1)?.position === pastHead, 'and it reaches the head');
+const since1115 = collectContributions(past, 1115);
+assert(since1115.contributions.length === pastAt.filter((a) => Number(a) > 1115).length, 'since 1115 returns every entry after 1115, not count 0');
+const sinceZero = collectContributions(past, 0);
+assert(sinceZero.contributions.length === 200 && sinceZero.more_available && sinceZero.contributions[0].position === 1, 'a read from the first entry still pages at 200 and says more is available');
+assert([...entrySlotsAfter(997, 1113)].join(',') === '998,999,1111,1112,1113', 'the places after 997 skip every zero: 999 is followed by 1111');
+assert([...entrySlotsAfter(1139, 1145)].join(',') === '1141,1142,1143,1144,1145' && [...entrySlotsAfter(1145, 1145)].length === 0, 'and nothing past the head is visited');
+// The moment after a supernest only the older tier stands, down the root's underscore.
+const full3: Block = JSON.parse(JSON.stringify(deep));
+assert(headPosition({ _: full3 } as Block, 4) === headPosition(full3, 3), 'a room just wrapped finds its head down the root underscore chain');
+assert(headPosition({ _: 'empty' } as Block, 1) === 0, 'an empty room has no head');
 
 console.log('\n=== collectContributions — rider leak stays closed under the new prune (pool:keel 69/692/694) ===');
 // The prune the supernest fix replaced existed to stop an entry's object FIELD

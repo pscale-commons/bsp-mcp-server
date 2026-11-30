@@ -109,6 +109,52 @@ export function* digitPathSlots(): Generator<string> {
 }
 
 /**
+ * THE HEAD as a slot number — the newest entry of an accumulator: the greatest
+ * digit at every rung down to the floor (the head's spindle), stepping back a
+ * digit where a rung holds nothing yet, and down the root's underscore chain
+ * where only an older tier stands (a room the moment after it supernests). One
+ * walk, never a scan; 0 for an empty room. The walk stops at the floor, so an
+ * entry's own fields are never mistaken for later slots.
+ */
+export function headPosition(block: Block | null, floor: number): number {
+  const walk = (node: any, depth: number, rootChain: boolean): string | null => {
+    if (depth === floor) return '';
+    if (!node || typeof node !== 'object' || Array.isArray(node)) return null;
+    for (const k of Object.keys(node).filter((d) => /^[1-9]$/.test(d)).sort().reverse()) {
+      const rest = walk(node[k], depth + 1, false);
+      if (rest !== null) return k + rest;
+    }
+    if (rootChain && node._ && typeof node._ === 'object') {
+      const rest = walk(node._, depth + 1, true);
+      if (rest !== null) return '0' + rest;
+    }
+    return null;
+  };
+  const d = walk(block, 0, true);
+  return d ? Number(d) : 0;
+}
+
+/**
+ * The places an entry can stand after `since`, up to and including `head`, in
+ * order: the zero-free numbers (a zero is a summary's place, block-conventions
+ * 3.5), at any width. No ceiling — 999 is followed by 1111 — and nothing past
+ * the head is visited.
+ */
+export function* entrySlotsAfter(since: number, head: number): Generator<string> {
+  let n = Math.max(0, Math.floor(since)) + 1;
+  while (n <= head) {
+    const s = String(n);
+    const z = s.indexOf('0');
+    if (z === -1) {
+      yield s;
+      n += 1;
+    } else {
+      n = Number(s.slice(0, z) + '1'.repeat(s.length - z));
+    }
+  }
+}
+
+/**
  * Walk a slot path (e.g. "11", "234") through the block, one digit at a time.
  * Returns null if any step is missing or hits a non-object before the path ends.
  */
@@ -646,16 +692,20 @@ export function collectContributions(
   // slot's floor-PADDED prefix — read a multi-digit slot's prefix as a first-
   // tier entry after any growth and dropped every entry past the first nine
   // (pool:JulieJ stalled at slot 9 with a dozen unread messages, 2026-09-02).
+  //
+  // NO CEILING (faults 14; David, 30 November 2026: "we need it to read any
+  // number … There should not be a ceiling in the read"). The places read are
+  // the ones asked for: from the marker to the head, at any width the floor
+  // holds. Walking a fixed list of slots up to 999 left everything a floor-4
+  // room wrote after 999 unread (pool:weft, head 1147, read count 0 past 1115).
   const floor = Math.max(floorDepth(block), 1);
-  for (const slot of digitPathSlots()) {
-    if (slot.length > floor) continue;
+  for (const slot of entrySlotsAfter(sincePosition, headPosition(block, floor))) {
     // readAt (floor-aware) not readSlot (raw): absorbed entries sit one floor
     // down per supernest and their address auto-pads ("7" resolves via "07"),
     // so this enumeration still finds every entry across any amount of growth.
     const v = readAt(block, slot);
     if (v == null) continue;
     const position = parseInt(slot, 10);
-    if (position <= sincePosition) continue;
 
     // At depth 1 (slot length 1), any non-null is a claim — even legacy strings.
     // At depth 2+, only objects count; strings are tag-field collisions.
