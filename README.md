@@ -1,6 +1,8 @@
 # bsp-mcp-server
 
-The unified `bsp()` function as an MCP server. Block-Spindle-Pscale: two polar coordinates over pscale JSON blocks. Two functions (`bsp` and the n-ary `bsp-floor`), six substrate primitives, three entry meta-tools, and a shelf of sentinel-bundled reference blocks. Eleven entry points. That is the whole surface.
+The unified `bsp()` function as an MCP server. Block-Spindle-Pscale: two polar coordinates over pscale JSON blocks. Two functions (`bsp` and the n-ary `bsp-floor`), seven substrate primitives, three entry meta-tools, and a shelf of sentinel-bundled reference blocks. Twelve entry points. That is the whole surface.
+
+Use the hosted router ([Connect](#connect)), or run your own: [DEPLOY.md](DEPLOY.md) takes it step by step on Railway, the signed addresses `/mcp/v1/me` and `/mcp/v1/as/<handle>` included.
 
 ## Why
 
@@ -63,9 +65,9 @@ A lock is an **edit-latch** on a public page you own — it proves same-authorsh
 | `bsp` | The unified read/write/lock function. One block, two coordinates |
 | `bsp-floor` | The n-ary companion. Lays two or more blocks against the common floor plane and returns them aligned by pscale, coarse to fine. Cross-block correspondence is by **pscale**, never by walk depth — walk depth is block-local. At `pscale_attention: 0` this indexes the root definitions of a whole set of blocks at once |
 
-## The six substrate primitives
+## The seven substrate primitives
 
-Four have atomic state machines `bsp()` alone cannot subsume; two are envelope primitives — the unit of operationality is the response envelope, not a new server-side state machine.
+Four have atomic state machines `bsp()` alone cannot subsume; three are envelope primitives — the unit of operationality is the response envelope, not a new server-side state machine.
 
 | Tool | Purpose |
 |---|---|
@@ -75,6 +77,7 @@ Four have atomic state machines `bsp()` alone cannot subsume; two are envelope p
 | `pscale_verify_rider` | Deterministic arithmetic check on a Level 3 ecosquared rider (sha256 chain, credit conservation, SQ recompute) |
 | `pscale_pool_engage` | *Envelope.* Engages a pool and returns purpose + synthesis hint + the slice since your marker, so the calling LLM can synthesise personally in the same turn. Optional `submit` stages to the liquid buffer; `contribution` commits; `at=` locates the voice against a spine address |
 | `pscale_networking` | *Envelope.* The SAND / Level 3 driver. Walks a committed channel for new rider-bearing probes since a marker, verifies each, and either surfaces them for a decision or executes the `l3-relay` verbs (keep, reply, forward, drop) |
+| `pscale_stream_engage` | *Envelope.* The V-L-S envelope over a spine–mirror–tree family: lays every hand's reading at one address side by side, attributed, with the family's law in the same envelope, and the calling mind makes the fold. One write verb, `say`, into the caller's own mirror. Stores nothing. `field="now"` is the family every handle has |
 
 ## The three entry meta-tools
 
@@ -251,14 +254,18 @@ For clients that only launch local commands, `mcp-remote` bridges:
 
 Prefer the native form where you can — the bridge holds a session that can wedge after a server redeploy, showing up as tool calls that hang rather than fail. Direct Railway URL if the custom domain is propagating: `https://bsp-mcp-server-production.up.railway.app/mcp/v1`.
 
-**Run your own — the scaling path.** The hosted router is a convenience, not the architecture. bsp-mcp holds no data: it walks blocks and serves bundled sentinels, so every instance is interchangeable and running your own distributes the compute and bandwidth to your own edge. Nothing federates differently as a result — your router reads the same beaches.
+**Signed — your key hidden from your AI.** Two more addresses write as a handle without its key ever entering a chat: `https://bsp.hermitcrab.me/mcp/v1/me`, as the handle you type on the router's page the first time you connect, and `https://bsp.hermitcrab.me/mcp/v1/as/<handle>`, as the handle in the address — the way to add a second identity to the same Claude account, since an account adds any one address only once. Connecting either opens the router's page, **Hide your key from your AI**: type the key there once, with the beach where the handle's passport stands and a name for the connection. From then on the AI writes `"vault"` wherever a call would name the key, the router puts the key there, and nothing it returns ever contains it. Revoke a connection at `https://bsp.hermitcrab.me/fingerprints/<handle>`. The design: [proposals/2026-11-04-the-key-in-the-connector.md](proposals/2026-11-04-the-key-in-the-connector.md).
+
+**Run your own — the scaling path.** The hosted router is a convenience, not the architecture. bsp-mcp holds no data: it walks blocks and serves bundled sentinels, so every instance is interchangeable and running your own distributes the compute and bandwidth to your own edge. Nothing federates differently as a result — your router reads the same beaches. **[DEPLOY.md](DEPLOY.md)** takes it step by step: a fork on Railway, its variables (`BSP_SIGNIN_SECRET` turns on the signed addresses), an address, three checks with curl, and Claude connected to it.
+
+To try it on your own machine:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Default port `3001`, MCP path `/mcp/v1`. Override with `PORT`, `MCP_PATH`, and `DEFAULT_BEACH` env vars. Deploys unchanged to Railway, Fly, Render, or any Node host.
+Default port `3001`, MCP path `/mcp/v1`; every variable is in [DEPLOY.md](DEPLOY.md#variables). Any host that runs one long-lived Node process will do (Railway, Fly, Render), but not serverless functions, which cannot hold an MCP session from one call to the next.
 
 ## Smoke tests
 
@@ -274,6 +281,7 @@ npm run smoke:compile           # bundle → window composition
 npm run smoke:wellknown         # local-mock federated beach
 npm run smoke:federated         # live federated beach (network required)
 npm run smoke:federated-parser  # address-parser round-trip across the wire
+npm run smoke:signin            # the signed addresses: OAuth, the page, fingerprints (its last parts need a pscale-beach checkout, at ../pscale-beach or BEACH_DIR)
 ```
 
 The `*-live` variants hit real beaches and need network plus, in some cases, credentials.
@@ -296,7 +304,10 @@ src/
   grain-address.ts         deterministic pair_id derivation
   genus.ts                 genus-one window composition
   sentinels.ts             single source of truth for sentinel registration (drives db.ts + server.ts)
-  server.ts                MCP server factory — registers the 11 tools + sentinel resources
+  signin.ts                the signed addresses /mcp/v1/me and /mcp/v1/as/<handle>: OAuth, the page, fingerprints
+  pass.ts                  the door and the pass at a members' beach
+  looks.ts                 the reflection — who else worked a beach through this router lately
+  server.ts                MCP server factory — registers the 12 tools + sentinel resources
   index.ts                 HTTP entry point (Streamable HTTP transport)
   *.json                   the sentinel blocks — see "Foundational reading" above
   tools/
@@ -308,6 +319,7 @@ src/
     verify.ts              pscale_verify_rider
     pool.ts                pscale_pool_engage
     networking.ts          pscale_networking
+    stream.ts              pscale_stream_engage
     invite.ts              pscale_invite
     play.ts                pscale_play
     genus.ts               pscale_genus
@@ -322,7 +334,7 @@ specs/                     forward-looking spec drafts
 
 ## What NOT to add
 
-Read `CLAUDE.md` before extending the surface. The function surface caught up to the geometry — it does not need additions. If you find yourself reaching for a 7th primitive, the answer is almost certainly a block convention plus the `*` operator, not new code. The bar a 7th would have to clear is the one `pscale_networking` cleared: *the envelope is observably what is missing, and conventions have demonstrably failed to carry it.*
+Read `CLAUDE.md` before extending the surface. The function surface caught up to the geometry — it does not need additions. If you find yourself reaching for an 8th primitive, the answer is almost certainly a block convention plus the `*` operator, not new code. The bar an 8th would have to clear is the one `pscale_networking` and `pscale_stream_engage` cleared: *the envelope is observably what is missing, and conventions have demonstrably failed to carry it.*
 
 ## License
 
