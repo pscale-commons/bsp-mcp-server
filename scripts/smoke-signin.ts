@@ -37,7 +37,8 @@
  * only elsewhere is told so; named, an open beach and a members' beach each take the ring, the
  * session's instructions name that beach, and a signed write lands there, never at the router's own.
  *
- * Localhost only; never the live beach. Run: npm run smoke:signin
+ * Localhost only; never the live beach. Every port it draws at random stands above 10080, the
+ * highest port fetch refuses before connecting ("bad port"). Run: npm run smoke:signin
  *   (BEACH_DIR=<a pscale-beach checkout> for part 3; default ../pscale-beach)
  */
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -175,7 +176,7 @@ function client(O: string, handle: string, at = `as/${handle}`) {
 // ── Part 2: the router with no beach behind it ──
 
 async function router() {
-  const PORT = 3000 + Math.floor(Math.random() * 2000);
+  const PORT = 23000 + Math.floor(Math.random() * 2000);
   const O = `http://127.0.0.1:${PORT}`;
   const c = client(O, 'ada');
   const child = await start(PORT, { BSP_SIGNIN_SECRET: 'smoke-signin-secret-' + 'x'.repeat(40), DEFAULT_BEACH: 'http://127.0.0.1:9' });
@@ -270,14 +271,14 @@ async function realBeach() {
   const script = join(BEACH_DIR, 'scripts', 'local-beach.mjs');
   if (!existsSync(script)) { console.log(`\n=== the real beach handler: skipped — no pscale-beach checkout at ${BEACH_DIR} (set BEACH_DIR) ===`); return; }
   console.log('\n=== the whole life of a fingerprint, through the real beach handler ===');
-  const BP = 6000 + Math.floor(Math.random() * 2000);
+  const BP = 26000 + Math.floor(Math.random() * 2000);
   const B = `http://127.0.0.1:${BP}`;
   /** The beach as the router's page names it. */
   const HERE = `127.0.0.1:${BP}`;
   const W = `${B}/.well-known/pscale-beach`;
   const dir = mkdtempSync(join(os.tmpdir(), 'signin-'));
   const beach = spawn('node', [script, '--dir', dir, '--port', String(BP), '--origin', 'signin.test'], { stdio: ['ignore', 'ignore', 'inherit'] });
-  const RP = 5000 + Math.floor(Math.random() * 900);
+  const RP = 25000 + Math.floor(Math.random() * 900);
   const O = `http://127.0.0.1:${RP}`;
   let rtr: ChildProcess | null = null;
   try {
@@ -457,7 +458,7 @@ const problemOf = (html: string) => (html.match(/class="problem">([^<]*)/) ?? []
 /** A local beach through the real handler, open or a members' beach. A members' beach's wall goes
  *  up once its settings are latched, so what is founded before that is founded as the keeper would. */
 async function localBeach(name: string, gated: boolean) {
-  const port = 6000 + Math.floor(Math.random() * 2000);
+  const port = 26000 + Math.floor(Math.random() * 2000);
   const B = `http://127.0.0.1:${port}`;
   const W = `${B}/.well-known/pscale-beach`;
   const dir = mkdtempSync(join(os.tmpdir(), `signin-${name}-`));
@@ -506,7 +507,7 @@ async function gatedBeach() {
   if (!existsSync(BEACH_SCRIPT())) { console.log(`\n=== a members' beach behind the router: skipped — no pscale-beach checkout (set BEACH_DIR) ===`); return; }
   console.log("\n=== a router whose own beach is a members' beach ===");
   const g = await localBeach('gated', true);
-  const RP = 5000 + Math.floor(Math.random() * 900);
+  const RP = 25000 + Math.floor(Math.random() * 900);
   const O = `http://127.0.0.1:${RP}`;
   const SECRET = 'smoke-signin-secret-' + 'z'.repeat(40);
   let rtr: ChildProcess | null = null;
@@ -576,7 +577,7 @@ async function otherBeach() {
   const d = await localBeach('home', false);
   const o = await localBeach('open', false);
   const g = await localBeach('salt', true);
-  const RP = 5000 + Math.floor(Math.random() * 900);
+  const RP = 25000 + Math.floor(Math.random() * 900);
   const O = `http://127.0.0.1:${RP}`;
   let rtr: ChildProcess | null = null;
   try {
