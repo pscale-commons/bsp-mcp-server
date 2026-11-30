@@ -24,6 +24,19 @@ What changes is whose machine the traffic crosses:
 - For the signed addresses: a handle whose passport stands on a beach, and its key. Nothing needs setting up on the beach: the first sign-in creates `fingerprints:<handle>` there.
 - Optional: a domain, for an address such as `bsp.<your-domain>`. A custom domain needs Railway's Hobby plan.
 
+## If you are an AI walking someone through this
+
+Take the person through one step at a time, and check each step's result before the next.
+
+- **They do the clicks.** The fork on GitHub, and the Railway project, variables and domain, are theirs to do on their own accounts. Say exactly what to press, and ask what they see.
+- **Keys and secrets never enter the chat.** Have them make `BSP_SIGNIN_SECRET` themselves, in their own terminal or password manager, and paste it straight into Railway. Don't run the command for them: its output would enter your context. Their handle's key is typed only on their router's own sign-in page.
+- **Settle three choices with them before Step 3:**
+  - Railway's Free plan or Hobby (see [Cost](#cost));
+  - whether their own beach should be the router's home (`DEFAULT_BEACH`);
+  - which address they will connect at: `/me` for their own handle, or `/as/<handle>` for another.
+- **Use [Verify](#verify) as the test of each stage.** If you can run commands, run the three checks yourself; they need nothing secret. Otherwise give the person the commands and read what comes back.
+- **When something goes wrong,** start at [When something is wrong](#when-something-is-wrong).
+
 ## Deploy on Railway
 
 ### Step 1: Fork the repository
