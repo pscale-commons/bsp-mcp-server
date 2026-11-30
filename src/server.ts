@@ -329,7 +329,7 @@ export function createServer(signedAs?: string, signedAt?: string, signedBy?: Si
   // writes only what an arrival needs: it founds a room that does not yet exist
   // and keeps the windows of swept orders. The inhabiting LLM writes the rest
   // via pscale_pool_engage / bsp.
-  server.tool(
+  const play = server.tool(
     'pscale_play',
     "THE DOOR — two arrivals, one call. A RETURNING HOLDER checking on their own life: pscale_play(world=<the beach URL>, handle=<your shell>, room=<your shell>, secret) compiles your shell's manifest (shell:<handle>:3) into ONE framed window with your room folded and your passport riding — the one-call orientation for any keyed session at a beach, no world needed and no round of reads by hand. And a handle entering a world: the no-fiddle entry that makes 'play <a character> on <a world>' just work. Resolves the world to its beach (a sub-domain <world>.beach.<host>, or a full URL), engages the room pool so the world's operating '# Operating directive' AND the live scene arrive inlined, bundles your own context (whichever of passport/history/stash/shell exist for the handle — the legacy names witnessed/knows still read), and PINS the world's URL so you do not drift to the apex or another world. Sibling of pscale_invite: invite is the welcome passage for a newcomer; play inhabits a persistent handle — a character, a user, or an agent (the substrate makes no distinction; all are handles with blocks). After it returns, follow the inlined directive every turn and render only what the reads return. A handle NEW to the world is handed the GATE instead — the out-of-fiction lobby pool plus the genesis passage: lobby as yourself first, walk creation with your player second, re-enter third (the room follows your position). Co-present cast arrives split by grain: HERE NOW (live at beat-grain) vs ABOUT (present at the day's grain — real, not at the table, no beat-reply owed). RPG: pscale_play(world=<a name from the worlds block>, handle=<your character>) → you are that character at that world's door, directive and scene in hand. Worlds are DATA, read from the worlds block; this text names none, so it cannot rot when a world is retired.",
     playParamsSchema,
@@ -347,6 +347,14 @@ export function createServer(signedAs?: string, signedAt?: string, signedBy?: Si
     },
     handlePlay,
   );
+  // THE DOOR COMES BACK WHOLE (door-read.1). Claude Code parks a text result
+  // longer than 50,000 characters in a file, and a holder's door stands about
+  // there by design: the strata whole is half of it. The tool's own entry
+  // raises that threshold for this tool alone (Claude Code's MCP documentation,
+  // "Raise the limit for a specific tool"). A tool's definition is part of what
+  // each person allowed, so this rides once, on purpose
+  // (proposals/2026-11-23-a-tools-wording-is-its-permission.md).
+  play.update({ _meta: { 'anthropic/maxResultSizeChars': 200_000 } });
 
   // ── Wake meta-tool (third sibling: invite orients, play inhabits a handle
   // in a world, genus wears a genus-one agent's mind for a wake) ──
