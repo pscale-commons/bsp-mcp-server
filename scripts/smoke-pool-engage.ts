@@ -824,5 +824,54 @@ console.log('\n=== the decision box — a voice from a grain the reader holds (2
   }
 }
 
+console.log('\n=== the holder\'s door reads its room at its head, however far its marker lags (door-read.1) ===');
+{
+  // A holder's own room past 999 at floor 4, and an account that last told it at
+  // 834, as weft's did on 30 November: the door reads the head's spindle, the
+  // newest entry whole and its container's others as opening lines, and says
+  // what stands between the marker and the container — never 300 lines forward.
+  const ORIGIN = 'https://holder.test';
+  let room: Block = { _: 'pool:holder — the holder\'s own room.' } as Block;
+  const at: string[] = [];
+  for (let i = 1; i <= 850; i++) {
+    const r = appendWithSupernest(room, { _: `beat ${i}: ${'a long line of what was said. '.repeat(i % 7 === 0 ? 40 : 2)}`, '1': i % 4 ? 'someone' : 'holder', '3': '2026-11-30T00:00:00.000Z' });
+    room = r.block;
+    at.push(r.address);
+  }
+  const head = at[at.length - 1];
+  const container = at.filter((a) => a.length === head.length && a.slice(0, -1) === head.slice(0, -1));
+  const byOthers = at.filter((_, k) => (k + 1) % 4 !== 0);
+  const store: Record<string, any> = { 'pool:holder': room };
+  const answer = (v: unknown, status = 200) =>
+    new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    if (url.origin !== ORIGIN || (init?.method ?? 'GET') !== 'GET') return answer({ error: 'a read-only fixture' }, 404);
+    const name = url.searchParams.get('block');
+    if (!name) return answer({ _: 'fixture beach', origin: ORIGIN, blocks: Object.keys(store) });
+    return name in store ? answer(store[name]) : answer({ error: 'not found' }, 404);
+  }) as typeof fetch;
+  const door = async (p: Record<string, unknown>) =>
+    (await handlePoolEngage({ pool_url: ORIGIN, pool_name: 'holder', agent_id: 'holder', fold: true, arrival: true, ...p } as any)).content.map((c) => c.text).join('\n');
+  try {
+    const lagging = await door({ since_position: 834, bounded: true });
+    assert(lagging.includes(`# The room at its head, slot ${head}:`), `the holder's door reads the room at its head, ${head}, past 999`);
+    assert(lagging.includes(`## slot ${head} — `) && (lagging.match(/^## slot /gm) ?? []).length === 1, 'the newest entry rides whole, and it alone');
+    assert(container.slice(0, -1).every((a) => lagging.includes(`- slot ${a} — `)), "the rest of the head's container rides as opening lines");
+    assert(!lagging.includes('## slot 835') && !lagging.includes('- slot 999 '), 'and nothing is read forward from the marker');
+    const others = byOthers.filter((a) => Number(a) > 834 && Number(a) < Number(container[0])).length;
+    assert(others > 100 && lagging.includes(`through slot 834; ${others} entries from others stand between it and this container: pscale_pool_engage(pool_name="holder", since_position=834) reads them`), `what stands between the marker and the container is counted, ${others}, with the call that reads it`);
+    assert(/# Marker\nprevious: 834\nnew: +\d+/.test(lagging) && lagging.includes(`new:      ${head}`), 'the marker the envelope hands back is the head');
+    const fresh = await door({ since_position: 0, bounded: true });
+    assert(fresh.includes(`# The room at its head, slot ${head}:`) && !/stand between it and this container/.test(fresh), 'with no marker the holder reads the same aperture, and no line about a marker');
+    const visitor = await door({ since_position: 834 });
+    const forward = at.filter((a) => Number(a) > 834).length;
+    assert(visitor.includes(`# Contributions since position 834 (count: ${forward})`) && visitor.includes('## slot 835 — ') && visitor.includes(`## slot ${head} — `), `anyone else's read with a marker reads forward from it to the head, as before (${forward})`);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
 console.log(`\n=== summary (located engagement) ===\n  pass: ${pass}\n  fail: ${fail}`);
 process.exit(fail > 0 ? 1 : 0);

@@ -154,6 +154,18 @@ export function* entrySlotsAfter(since: number, head: number): Generator<string>
   }
 }
 
+/** How many entries from others stand after `since` and before `before`: what a
+ *  holder's door, read at its head, says it is not showing, with the one call
+ *  that reads them. Each place read as the walker reads it. */
+export function othersBetween(block: Block, since: number, before: number, holder: string): number {
+  let n = 0;
+  for (const slot of entrySlotsAfter(since, before - 1)) {
+    const v = readAt(block, slot);
+    if (typeof v === 'string' ? slot.length === 1 : isEntryNode(v) && (v as Record<string, any>)['1'] !== holder) n += 1;
+  }
+  return n;
+}
+
 /**
  * Walk a slot path (e.g. "11", "234") through the block, one digit at a time.
  * Returns null if any step is missing or hits a non-object before the path ends.
@@ -2634,8 +2646,21 @@ async function handlePoolEngageInner(
   // the delta, and their marker is honoured untouched. A located view is left
   // alone too: its slice is narrow by construction and its containers are not
   // the fold's.
-  const wantsFold = (params as any).fold === true && sincePosition === 0 && atAddress === undefined;
-  const fold = wantsFold ? foldContributions(row.block, sincePosition, pool_url, { spindle: true }) : null;
+  //
+  // THE HOLDER'S ROOM BY ITS HEAD (door-read.1; David, 30 November 2026: "the
+  // point is not to read the whole thing … but the single spindle or enough of
+  // the spindle and some directory"). A holder's own room at the door is read as
+  // an accumulator is read, whatever the account's marker: the spindle to the
+  // newest entry, that entry whole, its container's others as opening lines. A
+  // read forward from the marker grew with every entry the marker lagged (140
+  // lines from 834 on 30 November), and past a page it stopped short of the
+  // newest. The marker still says what stands between it and the container, and
+  // the one call that reads it. A room the spindle cannot fold keeps the marker's read.
+  const holderRoom = (params as any).bounded === true && arrival && atAddress === undefined;
+  const wantsFold = (params as any).fold === true && atAddress === undefined && (sincePosition === 0 || holderRoom);
+  let fold = wantsFold ? foldContributions(row.block, holderRoom ? 0 : sincePosition, pool_url, { spindle: true }) : null;
+  if (fold && holderRoom && sincePosition > 0 && !fold.spindle) fold = null;
+  const aperture = holderRoom && fold?.spindle === true && fold.open.length > 0;
 
   // A spindle fold reads the newest container, which a capped walk from the
   // first entry may never reach: the marker is where the fold ended.
@@ -2940,11 +2965,18 @@ async function handlePoolEngageInner(
     : '';
   const atView = params.at !== undefined ? ` at ${params.at} (located view — unlocated entries excluded; keep a marker per view${outsideNote})` : '';
   const foldNote = fold?.folded ? `, folded to ${fold.closed.length} + ${fold.open.length}` : '';
-  lines.push(fold?.spindle
+  lines.push(aperture
+    ? `# The room at its head, slot ${markerNew}: the spindle's ${fold!.closed.length} summaries, then the newest container (${fold!.open.length})`
+    : fold?.spindle
     ? `# Contributions since position ${sincePosition}${atView} (through slot ${markerNew}: the spindle's ${fold.closed.length} summaries + the newest container's ${fold.open.length})`
     : `# Contributions since position ${sincePosition}${atView} (count: ${contributions.length}${foldNote}${more_available ? ', more available' : ''})`);
   if (shortNote) lines.push(`(${shortNote})`);
-  if (arrival && sincePosition > 0) {
+  if (aperture && sincePosition > 0) {
+    const between = othersBetween(row.block, sincePosition, fold!.open[0].position, agent_id);
+    lines.push(between > 0
+      ? `(your account has told this room through slot ${sincePosition}; ${between} ${between === 1 ? 'entry' : 'entries'} from others ${between === 1 ? 'stands' : 'stand'} between it and this container: pscale_pool_engage(pool_name="${pool_name}", since_position=${sincePosition}) reads ${between === 1 ? 'it' : 'them'})`
+      : `(your account has told this room through slot ${sincePosition}; nothing from anyone else stands between it and this container)`);
+  } else if (arrival && sincePosition > 0) {
     lines.push(`(your account has told this room through slot ${sincePosition}, so the record rides from what it has not: the beats before stand in your account above, and in pool:${pool_name} at their slots)`);
   }
   // Verbatim-voices discipline (portal invariant, proposal 2026-07-12 §3): on a
@@ -2952,23 +2984,27 @@ async function handlePoolEngageInner(
   // which hides what people actually said. Directive pools skip this — their
   // rendering is governed by the delivered directive (a character perceives,
   // never quotes).
-  if (!directiveText && contributions.length > 0) {
+  if (!directiveText && (aperture ? fold!.open.length : contributions.length) > 0) {
     lines.push('(voices are verbatim — quote or preserve them in any synthesis; never let a summary replace what was said)');
   }
   const bound = (params as any).bounded === true && arrival && sincePosition > 0 && !fold?.folded
     ? boundForHolder(contributions, agent_id)
     : null;
-  const shown = bound ? bound.whole : fold?.folded ? fold.open : contributions;
+  // At the holder's door the newest entry rides whole and the rest of its
+  // container as opening lines, each a spindle read away.
+  const openings = aperture ? fold!.open.slice(0, -1) : [];
+  const shown = aperture ? fold!.open.slice(-1) : bound ? bound.whole : fold?.folded ? fold.open : contributions;
+  const voiced = [...openings, ...shown];
   // THE SYNTHESIS SKIPS SEALED WORDS AND SAYS SO (coloured stigmergy §3.4,
   // 1.111116): a voice sealed in a colour this reader does not wear is its grey
   // line here, naming the colour and the turn and never the words, and a
   // synthesis is made over the open voices alone.
-  const shut = shown.filter((c) => c.sealed).length;
+  const shut = voiced.filter((c) => c.sealed).length;
   if (shut) lines.push(`(${shut} of these voices ${shut === 1 ? 'is' : 'are'} sealed in a colour you do not wear and ${shut === 1 ? 'stands' : 'stand'} as a grey line naming the colour and its turn: synthesise the open voices only, and say that ${shut} stayed sealed — a reader wearing the colour reads them as words)`);
   // THE DECISION BOX (grainHolders): a voice from someone the reader shares a
   // grain with is marked, and the reader is told what a trusted ask becomes.
-  const trusted = !directiveText && shown.length > 0
-    ? await grainHolders(pool_url, agent_id, shown.map((c) => c.agent_id))
+  const trusted = !directiveText && voiced.length > 0
+    ? await grainHolders(pool_url, agent_id, voiced.map((c) => c.agent_id))
     : new Set<string>();
   if (trusted.size > 0) lines.push(DECISION_BOX_HINT);
   if (fold?.folded) {
@@ -2981,7 +3017,16 @@ async function handlePoolEngageInner(
       ? `(the room is read as one spindle to its head and the ring there; any older span is a spindle read away — pass since_position to read forward from your own marker instead)`
       : `(the room is folded: closed spans stand as their summaries, the open one is whole below — pass since_position to read forward from your own marker instead)`);
     lines.push('');
-    lines.push(`# The open container (count: ${shown.length})`);
+    if (aperture) {
+      if (openings.length) {
+        lines.push(`# The newest container, each as its opening line (count: ${openings.length}) — a line is read whole at pool:${pool_name} at its slot`);
+        for (const c of openings) lines.push(`- slot ${c.position} — ${c.agent_id ?? '(anon)'}${c.agent_id && trusted.has(c.agent_id) ? ' · grain' : ''} ${c.ts ?? ''}: ${openingOf(c.text)}`);
+        lines.push('');
+      }
+      lines.push('# The newest, whole');
+    } else {
+      lines.push(`# The open container (count: ${shown.length})`);
+    }
   }
   if (bound) {
     const span = (cs: PoolContribution[]) => (cs.length === 1 ? `slot ${cs[0].position}` : `slots ${cs[0].position} to ${cs[cs.length - 1].position}`);
