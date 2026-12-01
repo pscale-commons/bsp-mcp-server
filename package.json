@@ -83,6 +83,7 @@
     "smoke:temporal-envelope": "tsx scripts/smoke-temporal-envelope.ts",
     "smoke:temporal-address": "tsx scripts/smoke-temporal-address.ts",
     "smoke:door-orientation": "tsx scripts/smoke-door-orientation.ts",
+    "smoke:handle-surface": "tsx scripts/smoke-handle-surface.ts",
     "smoke:human-time": "tsx scripts/smoke-human-time.ts",
     "smoke:span": "tsx scripts/smoke-span.ts",
     "smoke:here": "tsx scripts/smoke-here.ts",

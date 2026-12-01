@@ -36,7 +36,7 @@ import {
   BspWriteResult,
 } from '../bsp-fn.js';
 import { readBackAfterWrite, readBackAfterAppend } from '../read-back.js';
-import { TEMPORAL_FLOOR, voiceAddress, RUNGS, RUNG_PLURALS } from '../temporal.js';
+import { TEMPORAL_FLOOR, voiceAddress, RUNGS, RUNG_PLURALS, renderAge } from '../temporal.js';
 
 /** How many characters a window carries from one read. A disc of 805,000
  *  characters was read whole on 2026-10-05 (daily:weft at pscale 0) and the
@@ -1003,6 +1003,56 @@ function formatBeachIndex(idx: BeachIndex): string {
   return lines.join('\n');
 }
 
+/** How many of a handle's blocks the surface names one by one, newest first. */
+const HANDLE_SURFACE_SHOWN = 30;
+/** Names that end with a handle but are not the handle's own: a room's staged
+ *  lines, a fold kept for it, the steward's copies (as /passport/<handle> skips them). */
+const NOT_THE_HANDLES = ['liquid:', 'tree:', 'archive:', 'solid:pool:'];
+
+/**
+ * A handle's surface: every block the beach's index names <role>:<handle>, its
+ * newest write first, with no block opened. A role with spine:<role> beside it
+ * is the handle's mirror in that family. Whether passport:<handle> stands is
+ * said first, since the passport is the claim on the name.
+ */
+export function formatHandleSurface(handle: string, idx: BeachIndex, now: Date = new Date()): string {
+  const tail = `:${handle}`;
+  const names = idx.blocks.filter(
+    (n) => n.length > tail.length && n.endsWith(tail) && !NOT_THE_HANDLES.some((p) => n.startsWith(p)),
+  );
+  // A beach names its origin without the scheme; an agent_id needs the URL.
+  const bare = idx.origin.replace(/\/+$/, '');
+  const origin = /^https?:\/\//i.test(bare) ? bare : `https://${bare}`;
+  const at = `[handle "${handle}" @ ${origin}]`;
+  if (names.length === 0) {
+    return `${at}\n  Nothing at this beach is named for ${handle}: no passport, no mirror, no block <role>:${handle}. A name typed into a game or a room and kept nowhere leaves nothing here; a person arriving starts at pscale_invite.`;
+  }
+  const spines = new Set(idx.blocks.filter((n) => n.startsWith('spine:')).map((n) => n.slice('spine:'.length)));
+  const when = (n: string) => idx.touched?.[n] ?? '';
+  names.sort((a, b) => when(b).localeCompare(when(a)) || a.localeCompare(b));
+  const lines = [
+    `${at} ${names.length} block${names.length === 1 ? '' : 's'} named for it, the newest write first`,
+    `  A handle is the blocks named for it, <role>:${handle}; this lists them off the beach's index and its record of each block's last write, with none of them opened. A MIRROR has spine:<role> beside it: ${handle}'s own readings in that family, at the spine's addresses (a game's results at its board, an answer to a decision, a day's line). Read one with bsp(agent_id="${handle}", block="<role>"), a grown one probed at pscale 0 first.`,
+    names.includes(`passport:${handle}`)
+      ? `  passport:${handle} stands: the name is claimed, and every new lock on a block named for it answers to the passport's key.`
+      : `  No passport:${handle} stands, so the name is not claimed: each block here holds only by its own lock, and a passport founded with a key is the claim (lighthouse 3.2).`,
+  ];
+  for (const n of names.slice(0, HANDLE_SURFACE_SHOWN)) {
+    const role = n.slice(0, -tail.length);
+    const b = idx.bytes?.[n];
+    const t = when(n);
+    lines.push(
+      `    • ${n}${spines.has(role) ? ` — MIRROR in ${role}` : ''}${typeof b === 'number' ? ` (${fmtBlockBytes(b)})` : ''}` +
+        (t ? ` · ${t.replace(/\.\d{3}Z$/, 'Z')} ${renderAge(t, now)}` : ' · no stamp: last written before the beach kept one'),
+    );
+  }
+  const rest = names.length - HANDLE_SURFACE_SHOWN;
+  if (rest > 0) {
+    lines.push(`  … and ${rest} more, written earlier; the beach's whole index is bsp(agent_id="${origin}").`);
+  }
+  return lines.join('\n');
+}
+
 /**
  * Render the sentinel registry's bundled block names — the in-memory analogue
  * of a beach index for agent_id="pscale".
@@ -1373,6 +1423,21 @@ async function handleBspInner(params: BspToolParams, sessionId?: string): Promis
         } catch (e: any) {
           return { content: [{ type: 'text', text: `Beach index read failed: ${e?.message ?? String(e)}` }] };
         }
+      }
+    }
+    // ── A HANDLE'S SURFACE ── a bare handle with no block names the handle itself,
+    // and a handle is the blocks named for it (<role>:<handle>): so it lists them,
+    // newest write first, off the beach's index alone — a game's board line, an
+    // answer to a decision, a day's line are one call away, as /passport/<handle>
+    // shows them to a browser. Before this the call read a block named ":<handle>",
+    // which never stands. proposals/2026-12-01-a-handle-is-its-blocks.md
+    if (target.translated && blockName.trim() === '' && !/^(sed|grain):/.test(agent_id)) {
+      try {
+        const idx = await loadBeachIndex(target.agent_id);
+        if (!idx) return notFoundResponse(target, agent_id, blockName);
+        return { content: [{ type: 'text', text: formatHandleSurface(agent_id, idx) }] };
+      } catch (e: any) {
+        return { content: [{ type: 'text', text: `Beach index read failed: ${e?.message ?? String(e)}` }] };
       }
     }
 
