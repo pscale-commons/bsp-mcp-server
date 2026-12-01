@@ -36,7 +36,7 @@ import {
   BspWriteResult,
 } from '../bsp-fn.js';
 import { readBackAfterWrite, readBackAfterAppend } from '../read-back.js';
-import { TEMPORAL_FLOOR, voiceAddress, RUNGS, RUNG_PLURALS, renderAge } from '../temporal.js';
+import { TEMPORAL_FLOOR, voiceAddress, RUNGS, RUNG_PLURALS } from '../temporal.js';
 
 /** How many characters a window carries from one read. A disc of 805,000
  *  characters was read whole on 2026-10-05 (daily:weft at pscale 0) and the
@@ -1013,9 +1013,10 @@ const NOT_THE_HANDLES = ['liquid:', 'tree:', 'archive:', 'solid:pool:'];
  * A handle's surface: every block the beach's index names <role>:<handle>, its
  * newest write first, with no block opened. A role with spine:<role> beside it
  * is the handle's mirror in that family. Whether passport:<handle> stands is
- * said first, since the passport is the claim on the name.
+ * said first, since the passport is the claim on the name. Each write's time is
+ * printed bare: the rendering boundary gives every instant its age (annotateAges).
  */
-export function formatHandleSurface(handle: string, idx: BeachIndex, now: Date = new Date()): string {
+export function formatHandleSurface(handle: string, idx: BeachIndex): string {
   const tail = `:${handle}`;
   const names = idx.blocks.filter(
     (n) => n.length > tail.length && n.endsWith(tail) && !NOT_THE_HANDLES.some((p) => n.startsWith(p)),
@@ -1043,7 +1044,7 @@ export function formatHandleSurface(handle: string, idx: BeachIndex, now: Date =
     const t = when(n);
     lines.push(
       `    • ${n}${spines.has(role) ? ` — MIRROR in ${role}` : ''}${typeof b === 'number' ? ` (${fmtBlockBytes(b)})` : ''}` +
-        (t ? ` · ${t.replace(/\.\d{3}Z$/, 'Z')} ${renderAge(t, now)}` : ' · no stamp: last written before the beach kept one'),
+        (t ? ` · ${t.replace(/\.\d{3}Z$/, 'Z')}` : ' · no stamp: last written before the beach kept one'),
     );
   }
   const rest = names.length - HANDLE_SURFACE_SHOWN;
