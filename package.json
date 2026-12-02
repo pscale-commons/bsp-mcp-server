@@ -60,6 +60,7 @@
     "smoke:colour-default": "tsx scripts/smoke-colour-default.ts",
     "smoke:pass": "tsx scripts/smoke-pass.ts",
     "smoke:derived-latch": "tsx scripts/smoke-derived-latch.ts",
+    "smoke:shared-lock": "tsx scripts/smoke-shared-lock.ts",
     "smoke:gray-guard": "tsx scripts/smoke-gray-guard.ts",
     "smoke:gray-append-live": "tsx scripts/smoke-gray-append-live.ts",
     "smoke:group": "tsx scripts/smoke-group.ts",

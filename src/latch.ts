@@ -27,7 +27,8 @@
 
 import * as wire from './pscale-wire.js';
 import { doorHere } from './pass.js';
-import { deriveKeypair, deriveLatch, formatPublicKeys, keysMatch, publicKeysFromSpine, type PublicKeyPair } from './keys.js';
+import { deriveKeypair, deriveLatch, formatPublicKeys, grayMode, isGrayEnvelope, keysMatch, publicKeysFromSpine, selfDecrypt, type PublicKeyPair } from './keys.js';
+import { signedHand, type SignedHand } from './hand.js';
 
 const TIMEOUT = 8000;
 const NAME = /^[A-Za-z0-9_-]{1,64}$/;
@@ -175,6 +176,75 @@ export async function sendUnder<T extends { ok: boolean; status?: number; error?
   if (t.swept) throw sweptRefusal(origin, block, t.hand);
   if (await moveOnTheSpot(origin, block, t)) r = await post(t.send);
   return refusedForKey(r) ? post(t.word) : r;
+}
+
+/** THE SHARED LOCK (proposals/2026-12-02-the-shared-lock-at-the-router.md; David, 2 December 2026: "when it
+ *  says it's a shared lock, you bloody well just open it and just start using it"). The blocks both of a
+ *  venture's hands keep stand under one phrase (function:proposal 1), and a signed connection carries its own
+ *  hand's key alone, so the hand keeps that phrase in its own vault at the beach: a labelled entry whose label
+ *  opens "the shared project lock", the phrase alone sealed at its 1 under the hand's key (ways:vault 1.3). A
+ *  write the router put the hand's key into, refused there for its key, goes once more under that phrase,
+ *  opened here and named on the hand so nothing the call returns carries it; never with a lock change, which
+ *  the caller decides (db.ts sends a write with new_lock by sendUnder alone). A block the phrase opened is
+ *  remembered, so its next write goes under the phrase first and hears no wrong key for it: past a beach's
+ *  cap_wrong_keys_per_hour no key is tried, the right one included. */
+const SHARED = /^the shared project lock\b/i;
+const sharedAt = new Set<string>();
+/** Refused for its key, a write or an append (the beach words an accumulator's refusal its own way). */
+const refusedHere = (r: { ok: boolean; status?: number; error?: string }): boolean =>
+  refusedForKey(r) || (!r.ok && r.status === 403 && /requires the accumulator secret/.test(String(r.error ?? '')));
+
+/** The hand's shared-lock entry: the first labelled one, its key sealed to the hand alone, never one marked
+ *  RETIRED (ways:vault, the archive); a vault supernested past nine keeps its older entries beneath its _. */
+function sharedEntry(n: any, depth = 0): any {
+  if (!n || typeof n !== 'object' || depth > 4) return null;
+  for (const d of ['1', '2', '3', '4', '5', '6', '7', '8', '9']) {
+    const e = n[d];
+    if (!e || typeof e !== 'object') continue;
+    if (typeof e._ === 'string' && SHARED.test(e._) && !/\bRETIRED\b/.test(e._) && grayMode(e['1']) === 'self') return e;
+    if (!isGrayEnvelope(e)) { const inner = sharedEntry(e, depth + 1); if (inner) return inner; }
+  }
+  return n._ && typeof n._ === 'object' ? sharedEntry(n._, depth + 1) : null;
+}
+
+/** The phrase, opened from vault:<hand> at this beach with the hand's key, salted as the vault was sealed:
+ *  by the beach's address (ways:vault 2.3). Null where no such entry stands or it does not open. */
+async function sharedPhrase(origin: string, hand: SignedHand): Promise<string | null> {
+  if (!NAME.test(hand.handle)) return null;
+  try {
+    const vault = await wire.loadBlock(origin, `vault:${hand.handle}`, { timeoutMs: TIMEOUT });
+    const e = sharedEntry(vault);
+    const phrase = e ? await selfDecrypt(e['1'], hand.key, String(origin).trim().replace(/\/+$/, '')) : null;
+    return phrase && phrase !== hand.key ? phrase : null;
+  } catch {
+    return null;
+  }
+}
+
+/** sendUnder, with the shared lock behind it for a signed hand (above). `guard` refuses the phrase in the
+ *  payload before it is sent, as the router refuses every key a call carries (db.ts refuseKeyInPayload). */
+export async function sendShared<T extends { ok: boolean; status?: number; error?: string }>(
+  origin: string, block: string, t: Latch, post: (secret: string | undefined) => Promise<T>, guard: (phrase: string) => void,
+): Promise<T> {
+  const hand = signedHand.getStore();
+  const k = `${at(origin)}|${block}`;
+  const under = async (phrase: string) => { guard(phrase); (hand!.opened ??= []).push(phrase); return post(phrase); };
+  if (hand && sharedAt.has(k)) {
+    const phrase = await sharedPhrase(origin, hand);
+    if (phrase) {
+      const r = await under(phrase);
+      if (!refusedHere(r)) return r;
+      sharedAt.delete(k);   // moved off the shared phrase since: the hand's own key goes next, as ever
+    }
+  }
+  const r = await sendUnder(origin, block, t, post);
+  if (!hand || !refusedHere(r)) return r;
+  const phrase = await sharedPhrase(origin, hand);
+  if (!phrase) return r;
+  const again = await under(phrase);
+  if (refusedHere(again)) return r;   // not the shared lock either: the first refusal stands
+  sharedAt.add(k);
+  return again;
 }
 
 /** The sweep: every candidate probed with no key, then its root rotated from one form to the other.
