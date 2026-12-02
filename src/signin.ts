@@ -52,7 +52,6 @@
  * deploy carries BSP_SIGNIN_SECRET (32 characters at least); /mcp/v1 is untouched either way.
  */
 
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import nacl from 'tweetnacl';
@@ -62,6 +61,7 @@ import { DEFAULT_BEACH, canonicaliseOrigin, loadBlock, resolveFederationOrigin, 
 import { declareHand, handOf } from './looks.js';
 import { atTheDoor, forgetPass, isDoorRefusal, type Door } from './pass.js';
 import { deriveLatch } from './keys.js';
+import { signedHand as fromSignIn, type SignedHand } from './hand.js';
 
 const SECRET = process.env.BSP_SIGNIN_SECRET ?? '';
 /** Sign-in stands only on a deploy that carries its secret. */
@@ -770,8 +770,6 @@ export function signedLine(handle: string, beach: string = DEFAULT_BEACH, by?: {
 
 // ── The tools ──
 
-const fromSignIn = new AsyncLocalStorage<true>();
-
 /** The key that seals, opens or signs for this call: its enc_secret, else its secret, unless that
  *  secret came from the sign-in, which seals nothing unless asked (enc_secret: "vault"). The stream
  *  and room doors have no enc_secret to ask with and do not come here: there the call's secret, the
@@ -792,10 +790,11 @@ const VAULT = 'vault';
 const KEY_FIELDS = ['secret', 'enc_secret', 'new_lock'] as const;
 /** Every text a signed call returns, with the key taken out wherever it stands — and the latch
  *  derived from it (proposals/2026-11-05-the-derived-latch.md §6), derived only when the text
- *  holds a 44-character base64 run that could be it, once a session. */
-async function withoutKey(res: any, who: { handle: string; key: string }): Promise<any> {
+ *  holds a 44-character base64 run that could be it, once a session — and every phrase the router
+ *  opened from the hand's vault for the call (the shared lock, src/latch.ts sendShared). */
+async function withoutKey(res: any, who: SignedHand): Promise<any> {
   if (who.key.length < 6 || !res || !Array.isArray(res.content)) return res;
-  const keys = [who.key];
+  const keys = [who.key, ...(who.opened ?? []).filter((p) => p.length >= 6)];
   if (res.content.some((c: any) => c && typeof c.text === 'string' && /[A-Za-z0-9+/]{43}=/.test(c.text))) keys.push(await deriveLatch(who.key, who.handle));
   return {
     ...res,
@@ -856,8 +855,11 @@ export function installSignedIn(server: McpServer): void {
         if (takesLock && params.new_lock === VAULT) params.new_lock = who.key;
       }
       const call = params ? [params, ...h.slice(1)] : h;
-      const res = injected ? await fromSignIn.run(true, () => handler(...call)) : await handler(...call);
-      return withoutKey(res, who);
+      // The hand rides the call down to the wire, where a write its key is refused at may open the
+      // shared lock from its own vault (src/latch.ts sendShared); what that opens is named on it.
+      const hand: SignedHand = { handle: who.handle, key: who.key };
+      const res = injected ? await fromSignIn.run(hand, () => handler(...call)) : await handler(...call);
+      return withoutKey(res, hand);
     };
     return (orig as any)(...args);
   };

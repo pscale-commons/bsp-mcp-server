@@ -27,7 +27,7 @@
 import { Block, readAt, floorDepth, parseSpindle } from './bsp.js';
 import { SENTINEL_BLOCK_MAP } from './sentinels.js';
 import { publicKeysFromSpine } from './keys.js';
-import { latchFor, sendUnder } from './latch.js';
+import { latchFor, sendShared, sendUnder } from './latch.js';
 import type { BlockStore, PMap } from './genus.js';
 // The wire — ONE implementation of the beach HTTP contract (canonical here;
 // xstream re-vendors it at each WIRE_VERSION; battery in pscale-wire-contract.ts).
@@ -616,7 +616,11 @@ async function saveBlockToBeach(
       ? wire.saveWhole(origin, blockName, block, wireOpts)
       : wire.writeAt(origin, blockName, cleanedSpindle, value, { ...wireOpts, pscaleAttention: opts.pscale_attention ?? null });
   };
-  const r = await sendUnder(origin, blockName, sec, post);
+  // THE SHARED LOCK (src/latch.ts sendShared): a signed hand's write the beach refuses for its key goes
+  // once more under the shared phrase in the hand's own vault; never a write that changes a lock.
+  const r = opts.new_lock === undefined
+    ? await sendShared(origin, blockName, sec, post, (p) => refuseKeyInPayload(value, [p]))
+    : await sendUnder(origin, blockName, sec, post);
   if (!r.ok) throw beachRejection('save', r, origin);
   const born = (r as { born?: boolean }).born === true;
   const now = new Date().toISOString();
@@ -723,13 +727,13 @@ export async function appendToBeach(
   // fields) and hands the two 409s that are ANSWERS — already_resolved,
   // window_moved — back discriminated; this door reshapes them into its
   // existing return contract.
-  const r = await sendUnder(origin, t.block, sec, (s) => wire.append(origin, t.block, entry, {
+  const r = await sendShared(origin, t.block, sec, (s) => wire.append(origin, t.block, entry, {
     timeoutMs: BEACH_TIMEOUT_MS,
     secret: s,
     spindle,
     resolveWindow,
     resolveSeen,
-  }));
+  }), (p) => refuseKeyInPayload(entry, [p]));
   if (r.alreadyResolved) {
     return { alreadyResolved: true, resolvedBy: r.resolvedBy ?? null, window: r.window, landed: r.landed ?? null };
   }
