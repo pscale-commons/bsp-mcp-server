@@ -22,7 +22,6 @@ const check = (what: string, ok: boolean, got?: string) => {
   console.log(`  FAIL ${what}${got ? `\n${got}` : ''}`);
 };
 
-const now = new Date('2026-12-01T17:40:00Z');
 const idx: BeachIndex = {
   origin: 'beach.example.org',
   blocks: [
@@ -45,27 +44,27 @@ const idx: BeachIndex = {
 };
 
 console.log('a handle with a passport');
-const hsu = formatHandleSurface('happyseaurchin', idx, now);
+const hsu = formatHandleSurface('happyseaurchin', idx);
 const rows = hsu.split('\n').filter((l) => l.startsWith('    • '));
 check('the URL is named whole, scheme and all', hsu.startsWith('[handle "happyseaurchin" @ https://beach.example.org] 6 blocks'), hsu);
 check('its own blocks only: no liquid:, tree: or archive: copy', !/liquid:|tree:|archive:/.test(hsu), hsu);
 check('the newest write first', rows[0]?.includes('history:happyseaurchin') && rows[1]?.includes('ghost-racer:happyseaurchin'), rows.join('\n'));
 check('a role with a spine beside it is a MIRROR', /ghost-racer:happyseaurchin — MIRROR in ghost-racer \(285b\)/.test(hsu) && /now:happyseaurchin — MIRROR in now/.test(hsu), hsu);
 check('a role with no spine is not marked', /• pool:happyseaurchin · /.test(hsu), hsu);
-check('each stamp carries its age', /2026-12-01T17:05:37Z \(\+0 — /.test(hsu), hsu);
+check('each write\'s time stands bare, for the boundary to age once', /ghost-racer:happyseaurchin — MIRROR in ghost-racer \(285b\) · 2026-12-01T17:05:37Z$/m.test(hsu) && !/ago\)/.test(hsu), hsu);
 check('a block with no stamp says so, last', rows[rows.length - 1]?.includes('old:happyseaurchin') && rows[rows.length - 1]?.includes('no stamp'), rows.join('\n'));
 check('the claim is said', hsu.includes('passport:happyseaurchin stands: the name is claimed'), hsu);
 
 console.log('a typed name, kept in one game, never claimed');
-const moha = formatHandleSurface('Moha msk', idx, now);
+const moha = formatHandleSurface('Moha msk', idx);
 check('the space belongs to the name', /1 block named for it/.test(moha) && moha.includes('ghost-racer:Moha msk — MIRROR in ghost-racer'), moha);
 check('a shorter handle that ends the same is not this one', !moha.includes('ghost-racer:msk'), moha);
 check('no passport: not claimed', moha.includes('No passport:Moha msk stands, so the name is not claimed'), moha);
-const msk = formatHandleSurface('msk', idx, now);
+const msk = formatHandleSurface('msk', idx);
 check('nor is this one the longer', /1 block named for it/.test(msk) && !msk.includes('Moha'), msk);
 
 console.log('nothing named for it');
-const none = formatHandleSurface('nobody', idx, now);
+const none = formatHandleSurface('nobody', idx);
 check('says so, and where a newcomer starts', none.includes('Nothing at this beach is named for nobody') && none.includes('pscale_invite'), none);
 
 console.log('a grown handle');
@@ -75,7 +74,7 @@ for (let i = 0; i < 40; i++) {
   many.blocks.push(n);
   many.touched![n] = `2026-11-${String(1 + (i % 28)).padStart(2, '0')}T12:00:00.000Z`;
 }
-const big = formatHandleSurface('big', many, now);
+const big = formatHandleSurface('big', many);
 check('thirty named, the rest counted', big.split('\n').filter((l) => l.startsWith('    • ')).length === 30 && big.includes('… and 10 more'), big);
 check('the whole index is one call, its URL clean', big.includes('bsp(agent_id="https://beach.example.org")'), big);
 
