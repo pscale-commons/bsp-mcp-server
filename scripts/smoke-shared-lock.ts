@@ -12,7 +12,9 @@
  * passed; the next writes cost the block no wrong key; an append lands the same way; a RETIRED entry is
  * never used; a write that changes a lock is never retried; a block under a key the hand does not hold
  * is refused as before; an unsigned call and a hand with no entry are refused as before; a payload
- * carrying the phrase is refused before sending; and nothing a call returns carries the key or the phrase.
+ * carrying the phrase is refused before sending; at a /w/<world> path of the beach the phrase is opened from
+ * the vault the hand keeps at the beach, and only the shared lock is reached that way; and nothing a call
+ * returns carries the key or the phrase.
  *
  *   BEACH_DIR=<a pscale-beach checkout> npm run smoke:shared-lock
  *   (default BEACH_DIR: ../pscale-beach beside this repository)
@@ -34,12 +36,12 @@ let passed = 0, failed = 0;
 const ok = (label: string, cond: boolean, detail = '') => {
   if (cond) { passed++; console.log(`  ✓ ${label}`); } else { failed++; console.error(`  ✗ ${label}${detail ? ' — ' + detail.slice(0, 400) : ''}`); }
 };
-async function post(block: string, body: any) {
-  const r = await fetch(`${wk(OPEN)}?block=${encodeURIComponent(block)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+async function post(block: string, body: any, o = OPEN) {
+  const r = await fetch(`${wk(o)}?block=${encodeURIComponent(block)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return { status: r.status, body: await r.json().catch(() => null) as any };
 }
-async function get(block: string) {
-  const r = await fetch(`${wk(OPEN)}?block=${encodeURIComponent(block)}`);
+async function get(block: string, o = OPEN) {
+  const r = await fetch(`${wk(o)}?block=${encodeURIComponent(block)}`);
   return r.status === 200 ? await r.json() as any : null;
 }
 async function up() {
@@ -130,6 +132,19 @@ async function main() {
     await bsp({ block: 'spine:fam-guard', spindle: '1', content: 'first, to remember the block' }, as('ada', W_ADA));
     t = await bsp({ block: 'spine:fam-guard', spindle: '2', content: `the phrase is ${SHARED}` }, as('ada', W_ADA));
     ok('a payload carrying the phrase is refused before it is sent', (await get('spine:fam-guard'))?.['2'] === undefined && /refused before sending/.test(t), t);
+
+    console.log('\nat a world on a path of the beach, with the vault the hand keeps at the beach');
+    const WORLD = `${OPEN}/w/fam-world`;
+    await post('spine:fam-world', { spindle: '', content: { _: 'a world block both hands keep' }, new_lock: SHARED }, WORLD);
+    await post('notes:carol', { spindle: '', content: { _: "carol's notes in the world" }, new_lock: OTHER }, WORLD);
+    ok('the world holds no vault of ada’s: hers stands at the beach alone', (await get('vault:ada', WORLD)) === null);
+    t = await bsp({ agent_id: WORLD, block: 'spine:fam-world', spindle: '1', content: 'written at a world through the shared lock' }, as('ada', W_ADA));
+    ok('a signed write at /w/<world> lands under the shared lock, the phrase opened from her vault at the beach',
+      (await get('spine:fam-world', WORLD))?.['1'] === 'written at a world through the shared lock', t);
+    t = await bsp({ agent_id: WORLD, block: 'notes:carol', spindle: '1', content: 'not ada’s to write' }, as('ada', W_ADA));
+    ok('a world block under a key ada does not hold is refused as before', (await get('notes:carol', WORLD))?.['1'] === undefined, t);
+    t = await bsp({ agent_id: WORLD, block: 'spine:fam-world', spindle: '2', content: 'bob has no entry' }, as('bob', W_BOB));
+    ok('a hand with no shared entry at the beach is refused at the world as before', (await get('spine:fam-world', WORLD))?.['2'] === undefined, t);
 
     console.log('\nnothing returned carries a key');
     const echo = text(await tools.echo({}, as('ada', W_ADA)));

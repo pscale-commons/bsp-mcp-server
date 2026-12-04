@@ -47,3 +47,11 @@ With the router's memory switched off, the second write is refused at the cap, s
 ## 5. Deploy
 
 `src/` changes, so Railway redeploys on merge, and every live MCP session ends once and reconnects. No variable, address or page a deployer sets or meets changes, so `DEPLOY.md` stands.
+
+## 6. At a world on a path of the beach (4 December 2026)
+
+A world at `/w/<name>` is part of its beach's origin (`db.ts` `canonicaliseOrigin`), and the router looked for the hand's vault there, in the world. No world holds a hand's vault: a hand keeps one, at the beach. So a world block under the shared lock refused weft every time, and the retry never ran. `/w/brackenfoot`'s `keeper:brackenfoot` and `/w/brackenfoot-clock`'s rules are two such blocks; on 4 December `rules:nomad` at `/w/brackenfoot` refused weft's key once, and the retry was never tried.
+
+`sharedPhrase` now looks where the hand's vault may stand: at the origin first, then, for a `/w/<name>` origin, at the beach itself. It opens each with the address that vault was sealed under (ways:vault 2.3). It never looks on another host.
+
+`smoke:shared-lock` adds four checks, 17 in all. The world holds no vault of ada's. A signed write at `/w/<world>` lands under the shared lock, the phrase opened from her vault at the beach. A world block under a key she does not hold is still refused, and so is a hand with no shared entry at the beach. Against the router before this change, the second of those checks fails, and the others pass.
