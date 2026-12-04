@@ -9,6 +9,7 @@
  * per-world copy. Run: npx tsx scripts/check-grit-wiring.ts
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { mkdtempSync } from 'node:fs';
@@ -18,7 +19,7 @@ import { handlePlay } from '../src/tools/play.js';
 const BEACH_REPO = process.env.BEACH_REPO || fileURLToPath(new URL('../../pscale-beach', import.meta.url));
 const PORT = 8799;
 const BEACH = `http://localhost:${PORT}`;
-const SECRET = 'thorn142';
+const SECRET = randomBytes(8).toString('hex'); // a throwaway lock for this run's local beach
 
 let beachProc: ChildProcess | null = null;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
