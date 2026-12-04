@@ -58,6 +58,7 @@ import { handOf } from '../looks.js';
 import { isGrayEnvelope, colourBlockName, type GrayEnvelope } from '../keys.js';
 import { sealer, colourLine, colourOfLaw, voicedIn, wearFor, readSeal, type Sealed } from '../colour.js';
 import { pairId } from '../locks.js';
+import { readingLine } from '../nomad-reading.js';
 
 // ── Defaults ──
 
@@ -67,18 +68,46 @@ export const DEFAULT_SYNTHESIS_HINT =
 const READ_PAGE_LIMIT = 200;
 
 /**
+ * THE FAIR DRAW begins at this instant (proposals/2026-12-04-fair-dice-and-the-reading.md).
+ * A face was `byte % 10 + 1`, and 256 bytes do not split into ten: faces 1–6
+ * came 26 times in 256 and 7–10 only 25, so a ten, and so an explosion, came
+ * 2.3% too rarely. A roll made from this instant skips bytes 250–255, so each
+ * face is exactly 1/10; a roll made before it keeps the legacy draw, so every
+ * roll already made re-derives from its seed as it was dealt. It must not be
+ * earlier than the deploy (a roll the old code made after it would re-derive
+ * differently): when this merges, move it to the deploy day, at the midnight
+ * that ends it or any instant after the deploy. Later is always safe: a roll
+ * before it keeps the legacy draw in the old code and the new alike.
+ */
+export const FAIR_DICE_FROM = '2026-12-07T00:00:00Z';
+
+/** Whether a roll made at `at` takes the fair draw: from FAIR_DICE_FROM on,
+ *  the legacy draw before it, and the fair draw where no instant is known
+ *  (none given, or a stamp that does not parse) — nothing dates such a roll. */
+export function fairDiceAt(at: string | Date | null | undefined): boolean {
+  const ms = at instanceof Date ? at.getTime() : typeof at === 'string' ? Date.parse(at) : NaN;
+  return !Number.isFinite(ms) || ms >= Date.parse(FAIR_DICE_FROM);
+}
+
+/**
  * Deterministic exploding-d10 luck (rules:nomad:2), sha256-seeded so a window's
  * roll is fixed before any resolver reads it — honest dice HANDED by the
  * envelope, not chosen by the resolving LLM. A pure function of the seed; no
  * synthesis, no semantic interpretation (the legitimate substrate concern is
- * entropy, like a checksum). Mirrors nomad-bsp's daemon.
+ * entropy, like a checksum). Mirrors nomad-bsp's daemon, whose copy keeps the
+ * legacy draw. The draw is fair unless `fair: false` asks for the legacy one;
+ * every caller decides by the roll's own instant (fairDiceAt).
  */
-export function deterministicLuck(seed: string): { pos: number; neg: number; luck: number } {
+export function deterministicLuck(seed: string, opts: { fair?: boolean } = {}): { pos: number; neg: number; luck: number } {
+  const fair = opts.fair !== false;
   let h = createHash('sha256').update(seed).digest();
   let i = 0;
   const byte = (): number => {
-    if (i >= h.length) { h = createHash('sha256').update(h).digest(); i = 0; }
-    return h[i++];
+    for (;;) {
+      if (i >= h.length) { h = createHash('sha256').update(h).digest(); i = 0; }
+      const b = h[i++];
+      if (!fair || b < 250) return b;   // fair: 250..255 skipped, each face exactly 1/10
+    }
   };
   const d10 = (): number => (byte() % 10) + 1;
   const explode = (): number => { let total = 0, roll: number; do { roll = d10(); total += roll; } while (roll === 10); return total; };
@@ -1613,16 +1642,18 @@ export function windowOpenTs(liquidBlock: Block | null): string | null {
  * slot can neither reroll the dice nor move the clock. Legacy buffers (no stamp)
  * fall back to the earliest live timestamp — the mutable inference this trace
  * supersedes; they heal on their next window, which gets stamped at opening.
+ * `at` is the instant the seed names: the open stamp, or on a legacy buffer the
+ * earliest live stamp; null where it names none (no stamp anywhere).
  */
 export function windowSeed(
   blockName: string,
   liquidBlock: Block | null,
   liveSlots: PoolContribution[],
-): { seed: string; openTs: string | null } {
+): { seed: string; openTs: string | null; at: string | null } {
   const openTs = windowOpenTs(liquidBlock);
-  if (openTs) return { seed: `${blockName}:window:${openTs}`, openTs };
+  if (openTs) return { seed: `${blockName}:window:${openTs}`, openTs, at: openTs };
   const stamps = liveSlots.map(s => s.ts).filter((t): t is string => !!t).sort();
-  return { seed: `${blockName}:window:${stamps[0] ?? liveSlots[0]?.text.slice(0, 24) ?? 'empty'}`, openTs: null };
+  return { seed: `${blockName}:window:${stamps[0] ?? liveSlots[0]?.text.slice(0, 24) ?? 'empty'}`, openTs: null, at: stamps[0] ?? null };
 }
 
 /**
@@ -1635,16 +1666,23 @@ export function windowSeed(
  * weave: rules:nomad's CF and difficulty are already per-actor — the dice now
  * match. The d10 SHAPE is RPG (rules:nomad); the substrate's honest concern is
  * the per-actor seed, like a checksum. Returns one entry per live slot, in order.
+ *
+ * The draw goes by the window's own instant, the one its seed names: a window
+ * opened before FAIR_DICE_FROM keeps the legacy draw, so its dice re-derive as
+ * they were dealt, and one opened from it draws fair. A seed that names no
+ * instant (a legacy buffer with no stamp on it or on any live slot) draws fair,
+ * since nothing dates it.
  */
 export function windowDicePerAuthor(
   blockName: string,
   liquidBlock: Block | null,
   liveSlots: PoolContribution[],
 ): Array<{ agent_id: string | null; pos: number; neg: number; luck: number }> {
-  const { seed } = windowSeed(blockName, liquidBlock, liveSlots);
+  const { seed, at } = windowSeed(blockName, liquidBlock, liveSlots);
+  const fair = fairDiceAt(at);
   return liveSlots.map((s) => {
     const who = s.agent_id ?? `slot${s.position}`;
-    const { pos, neg, luck } = deterministicLuck(`${seed}:${who}`);
+    const { pos, neg, luck } = deterministicLuck(`${seed}:${who}`, { fair });
     return { agent_id: s.agent_id, pos, neg, luck };
   });
 }
@@ -2937,6 +2975,8 @@ async function handlePoolEngageInner(
     lines.push('# Window dice (for the resolver — exploding-d10 luck PER ACTOR, rules:nomad:2)');
     for (const d of perActor) {
       lines.push(`- ${d.agent_id}: positive ${d.pos}, negative ${d.neg}, luck ${d.luck > 0 ? '+' : ''}${d.luck}`);
+      // The roll's reading beneath it, indented so the dice lines parse as before.
+      lines.push(`  reading: ${readingLine(d.pos, d.neg)}`);
     }
     lines.push("Each actor's luck is fixed for this window — use these, never invent dice. Resolve each actor's own band (CF + SF + their luck − difficulty), then weave ONE event-skeleton from the separate outcomes.");
     // (The window's open-stamp rides with the liquid mirror above — one emission.)
