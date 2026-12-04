@@ -1,6 +1,6 @@
 # Fair dice from a cutoff, and each roll's reading beneath it (2026-12-04)
 
-**Status**: BUILT on branch `claude/nomad-dice-evaluation-9ll1e1`, at David's word (4 December 2026), as items 4 and 5 of the study published on pscale-mcp-server's branch of the same name at `docs/proposals/2026-12-04-nomad-dice.md` ("A tie is 1 roll in 11, a win 5 in 11, and the tails are no bell's"), with each die's colour as David decided it that day. Not merged. Before the merge, `FAIR_DICE_FROM` moves to the deploy day (section 6). A `src/` merge redeploys the router and ends every live MCP session.
+**Status**: BUILT on branch `claude/nomad-dice-evaluation-9ll1e1`, at David's word (4 December 2026), as items 4 and 5 of the study published on pscale-mcp-server's branch of the same name at `docs/proposals/2026-12-04-nomad-dice.md` ("A tie is 1 roll in 11, a win 5 in 11, and the tails are no bell's"), with each die's colour as David decided it that day. MERGED at David's word the same day ('Pr and merge'), with `FAIR_DICE_FROM` set to `2026-12-05T00:00:00Z`, the midnight that ends the deploy day (section 6). The merge redeployed the router, which ended every live MCP session once.
 
 ## 1. What was wrong
 
@@ -15,7 +15,7 @@ The study found two faults in the router's dice. The dice are rules:nomad 2: one
 
 `deterministicLuck(seed, { fair })` skips bytes 250 to 255 and draws the next byte, hashing again when a digest's 32 bytes run out, so every face comes exactly 1 time in 10. `fair: false` gives the legacy draw, byte for byte. The default is fair.
 
-A roll is worked out again from its seed every time it is read, so the draw cannot simply change: a roll dealt yesterday has to read the same tomorrow. `FAIR_DICE_FROM` (exported from pool.ts; `2026-12-07T00:00:00Z` on this branch) is the cutoff. `fairDiceAt(at)` says which draw a roll made at `at` takes: the legacy draw before the cutoff, the fair draw from it. Every caller decides by the roll's own instant, never by the time it is read.
+A roll is worked out again from its seed every time it is read, so the draw cannot simply change: a roll dealt yesterday has to read the same tomorrow. `FAIR_DICE_FROM` (exported from pool.ts; `2026-12-05T00:00:00Z`, set at the merge) is the cutoff. `fairDiceAt(at)` says which draw a roll made at `at` takes: the legacy draw before the cutoff, the fair draw from it. Every caller decides by the roll's own instant, never by the time it is read.
 
 ### 2.2 Which instant a roll has
 
@@ -119,4 +119,4 @@ Every instant the checks place near the cutoff is taken from `FAIR_DICE_FROM`. T
 
 Six smokes need a pscale-beach checkout this seat does not have: `smoke:colour`, `smoke:private-room`, `smoke:colour-default`, `smoke:pass`, `smoke:derived-latch` and `smoke:shared-lock`. `genus-one/test_doorman.py` and `test_temporal.py` pass.
 
-**To go live**, move `FAIR_DICE_FROM` to the deploy day: the midnight that ends it, or any instant after the deploy. Never set it earlier than the deploy, because a roll the old code dealt after the cutoff would then work out differently. A later cutoff is always safe, because before it the old code and the new draw alike. Then merge. `src/` changes, so Railway redeploys and every live MCP session ends once. No variable, address or page that a deployer sets or meets changes, so `DEPLOY.md` stands.
+**To go live**, move `FAIR_DICE_FROM` to the deploy day: the midnight that ends it, or any instant after the deploy. It was set to `2026-12-05T00:00:00Z` at the merge on 4 December, and `smoke:nomad-dice` joined the offline gate in `.github/workflows/smoke.yml`. Never set it earlier than the deploy, because a roll the old code dealt after the cutoff would then work out differently. A later cutoff is always safe, because before it the old code and the new draw alike. Then merge. `src/` changes, so Railway redeploys and every live MCP session ends once. No variable, address or page that a deployer sets or meets changes, so `DEPLOY.md` stands.

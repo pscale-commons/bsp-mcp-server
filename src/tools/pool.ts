@@ -75,11 +75,11 @@ const READ_PAGE_LIMIT = 200;
  * face is exactly 1/10; a roll made before it keeps the legacy draw, so every
  * roll already made re-derives from its seed as it was dealt. It must not be
  * earlier than the deploy (a roll the old code made after it would re-derive
- * differently): when this merges, move it to the deploy day, at the midnight
- * that ends it or any instant after the deploy. Later is always safe: a roll
- * before it keeps the legacy draw in the old code and the new alike.
+ * differently), so at the merge it was set to the midnight that ends the
+ * deploy day, 4 December 2026. Later is always safe: a roll before it keeps
+ * the legacy draw in the old code and the new alike.
  */
-export const FAIR_DICE_FROM = '2026-12-07T00:00:00Z';
+export const FAIR_DICE_FROM = '2026-12-05T00:00:00Z';
 
 /** Whether a roll made at `at` takes the fair draw: from FAIR_DICE_FROM on,
  *  the legacy draw before it, and the fair draw where no instant is known
