@@ -36,8 +36,10 @@
  * publishes a clock call exactly as it publishes a pool's. Reads only.
  */
 import { Block, floorDepth, parseSpindle } from '../bsp.js';
-import { loadBlock } from '../db.js';
-import { beachIndex, deterministicLuck, passportLocation, passportLocationRef, passportAppearance, renderWays } from './pool.js';
+import { loadBlock, readIndex } from '../db.js';
+import { readingLine } from '../nomad-reading.js';
+import { TEMPORAL_FLOOR, addressToSpan } from '../temporal.js';
+import { deterministicLuck, fairDiceAt, passportLocation, passportLocationRef, passportAppearance, renderWays } from './pool.js';
 import {
   P, joinParts, blockOf, lawAt, placeWalk, wholeText, rulesFraming, registerWalk, sheetOf, sheetLines, nameOf,
   tableWorld, passportsAt, worldBlock, REGISTER_RINGS, type Composed, type Part, type TableWorld,
@@ -57,13 +59,19 @@ export interface ClockTable {
   /** THE NIGHT — null until the first fold is kept. */
   night: Block | null;
   tw: TableWorld;
+  /** When the beach first stamped the clock: its index's born stamp for
+   *  spine:temporal, null where it gives none. The instant a table's own clock
+   *  has for its dice (clockDiceFair). */
+  born?: string | null;
 }
 
 /** A clock table: a beach that keeps the clock, the law and a keeper's hold.
  *  Null anywhere else, and every caller then says so plainly rather than
  *  composing a call for a family that is not played. */
 export async function clockTable(origin: string, index?: string[]): Promise<ClockTable | null> {
-  const names = index ?? (await beachIndex(origin));
+  const surface = index ? null : await readIndex(origin);
+  const names = index ?? (surface?.blocks ?? []).map(String);
+  const born = (surface as { born?: Record<string, unknown> } | null)?.born?.[`spine:${CLOCK_FIELD}`];
   if (!names.includes(`spine:${CLOCK_FIELD}`) || !names.includes(`function:${CLOCK_FIELD}`)) return null;
   if (!names.some((b) => b.startsWith('keeper:'))) return null;
   const spine = blockOf(await loadBlock(origin, `spine:${CLOCK_FIELD}`));
@@ -73,7 +81,24 @@ export async function clockTable(origin: string, index?: string[]): Promise<Cloc
     names.includes(CLOCK_FIELD) ? loadBlock(origin, CLOCK_FIELD).then(blockOf) : Promise.resolve(null),
     tableWorld(origin, names),
   ]);
-  return { origin, index: names, spine, floor: floorDepth(spine), law, night, tw };
+  return { origin, index: names, spine, floor: floorDepth(spine), law, night, tw, born: typeof born === 'string' ? born : null };
+}
+
+/** Which draw the dice on this clock take (pool.ts FAIR_DICE_FROM), so that a
+ *  roll already made re-derives as it was. A clock at the sundial's ten rungs
+ *  names real time, so each beat goes by its own start. A table's own clock,
+ *  a bubble of time tied to no other (floor 3 at every table
+ *  scripts/clock-table.ts founds), names no instant, so the table goes by its
+ *  clock's birth at the beach: founded before the cutoff, every roll there
+ *  keeps the legacy draw and every fold kept there re-derives as it was;
+ *  founded from it, every roll is fair. A clock the beach gives no birth stamp
+ *  is read as founded before the cutoff, since the index's own law says an
+ *  absent stamp means the block came before stamps existed. */
+export function clockDiceFair(floor: number, atAddr: string, born: string | null | undefined): boolean {
+  if (floor === TEMPORAL_FLOOR) {
+    try { return fairDiceAt(addressToSpan(atAddr).start); } catch { /* not a sundial address: go by the birth */ }
+  }
+  return typeof born === 'string' && Number.isFinite(Date.parse(born)) && fairDiceAt(born);
 }
 
 // ── addresses on the clock ──────────────────────────────────────────────────
@@ -368,8 +393,10 @@ export async function composeClockMedium(origin: string, at: string, agentId: st
   const ladder = ladderOf(t.spine, digits);
 
   // dice — one luck per character whose line stands here, seeded exactly as the
-  // trial's instrument was (temporal:<address>:<Handle>), so anyone recomputes it
-  const dice = actors.filter((a) => a.said).map((a) => ({ name: a.name, ...deterministicLuck(`${CLOCK_FIELD}:${atAddr}:${a.handle}`) }));
+  // trial's instrument was (temporal:<address>:<Handle>), so anyone recomputes it,
+  // in the draw this clock's rolls take (clockDiceFair)
+  const fair = clockDiceFair(t.floor, atAddr, t.born);
+  const dice = actors.filter((a) => a.said).map((a) => ({ name: a.name, ...deterministicLuck(`${CLOCK_FIELD}:${atAddr}:${a.handle}`, { fair }) }));
   const w = t.tw.world ?? 'world';
   const nomad = dice.length ? (blockOf(await loadBlock(origin, 'rules:nomad')) ?? (t.tw.masterOrigin ? blockOf(await loadBlock(t.tw.masterOrigin, 'rules:nomad')) : null)) : null;
   const worldRules = t.tw.world ? await worldBlock(origin, t.tw, `rules:${t.tw.world}`, t.index) : null;
@@ -408,7 +435,7 @@ export async function composeClockMedium(origin: string, at: string, agentId: st
       `[THE ACTORS — the characters at this table]\n${actors.length ? actors.map((a) => `${sheetLines(sheetOf(a.passport, a.handle))}\n  stands: ${a.location ? `[${a.location}]` : 'nowhere'} at Beat ${a.beat ?? 'unset'}`).join('\n') : '(no character stands at this table)'}`),
     P(2, 'chemistry', '4.2', `spatial:${w}:walk`, 'the place: faces only, two rings down', `[THE PLACE — where it happens, in its own words; the figures standing in it by appearance]\n${placesOf(t, actors, false)}`),
     P(2, 'chemistry', '2', `${CLOCK_FIELD}:${atAddr}:dice`, "each actor's own luck at this address, already rolled",
-      `[THE DICE — each actor's own luck at ${atAddr}, seeded from the address and the handle]\n${dice.length ? dice.map((d) => `- ${d.name}: luck ${d.luck >= 0 ? '+' : ''}${d.luck} (positive ${d.pos}, negative ${d.neg})`).join('\n') : '(no character said here — no dice)'}`),
+      `[THE DICE — each actor's own luck at ${atAddr}, seeded from the address and the handle]\n${dice.length ? dice.map((d) => `- ${d.name}: luck ${d.luck >= 0 ? '+' : ''}${d.luck} (positive ${d.pos}, negative ${d.neg})\n  reading: ${readingLine(d.pos, d.neg)}`).join('\n') : '(no character said here — no dice)'}`),
     P(2, 'chemistry', '2', [nomad ? 'rules:nomad' : '', worldRules ? `rules:${w}:framing` : ''].filter(Boolean).join(' + ') || 'no rules', "how an act resolves here — the dice system where dice were dealt, and the world's framing",
       `[THE RULES — how an act resolves here]\n${[nomad ? wholeText(nomad) : '', worldRules ? rulesFraming(worldRules) : ''].filter(Boolean).join('\n\n') || '(no rules block — every act is simple)'}`),
     P(2, 'physics', '2.1', 'tier:medium:claim', 'which address is ripe, the keep, the ways', `# THE CLAIM\n\n${claim}`),

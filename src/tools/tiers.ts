@@ -42,6 +42,7 @@
 import { Block, floorDepth, formatAddress, parseSpindle } from '../bsp.js';
 import { loadBlock } from '../db.js';
 import type { Stratum } from '../flow.js';
+import { readingLine } from '../nomad-reading.js';
 import {
   beachIndex,
   collectContributions,
@@ -1098,7 +1099,7 @@ export async function composeMedium(origin: string, room: string, agentId: strin
         : '(nothing staged)'}`),
     P(2, 'chemistry', '2', `liquid:pool:${room}:dice`, "each actor's own luck, already rolled",
       `[THE DICE — each actor's own luck, already rolled]\n${dice.length
-        ? dice.map((d) => `- ${d.agent_id && isCharacter(d.agent_id) ? nameFor(d.agent_id) : d.agent_id}: luck ${d.luck >= 0 ? '+' : ''}${d.luck} (positive ${d.pos}, negative ${d.neg})`).join('\n')
+        ? dice.map((d) => `- ${d.agent_id && isCharacter(d.agent_id) ? nameFor(d.agent_id) : d.agent_id}: luck ${d.luck >= 0 ? '+' : ''}${d.luck} (positive ${d.pos}, negative ${d.neg})\n  reading: ${readingLine(d.pos, d.neg)}`).join('\n')
         : '(no dice dealt — every act here is simple)'}`),
     P(2, 'chemistry', '2', [nomad ? 'rules:nomad' : '', worldRules ? `rules:${w}:framing` : ''].filter(Boolean).join(' + ') || 'no rules', 'how an act resolves here — the dice system where dice were dealt, and the world\'s framing',
       `[THE RULES — how an act resolves here]\n${[nomad ? wholeText(nomad) : '', worldRules ? rulesFraming(worldRules) : ''].filter(Boolean).join('\n\n') || '(no rules block — every act is simple)'}`),

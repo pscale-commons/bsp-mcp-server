@@ -34,6 +34,7 @@
     "smoke:key-guard": "tsx scripts/smoke-key-guard.ts",
     "smoke:signin": "tsx scripts/smoke-signin.ts",
     "smoke:envelope": "tsx scripts/smoke-envelope.ts",
+    "smoke:nomad-dice": "tsx scripts/smoke-nomad-dice.ts",
     "habits": "python3 scripts/bsp-habits.py",
     "count": "python3 scripts/count-calls.py",
     "redial": "python3 scripts/redial.py",
