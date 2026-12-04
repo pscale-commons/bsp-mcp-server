@@ -24,6 +24,7 @@
  * else a deterministic stub so the whole loop verifies with no key.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { promises as fs, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import os from 'node:os';
@@ -63,9 +64,9 @@ const BEACH_REPO = process.env.BEACH_REPO || fileURLToPath(new URL('../../pscale
 const PORT = parseInt(process.env.RIG_PORT || '8799', 10);
 const BEACH = `http://localhost:${PORT}`;
 const ROOM = String(arg('room', '111'));
-const SECRET = String(arg('secret', 'thorn142'));
+const SECRET = String(arg('secret', randomBytes(8).toString('hex'))); // a throwaway lock for this run's local beach
 // --pack <name|path>: which cartridge to seed (a bare name resolves under <beach-repo>/packs/).
-// Default thornwood; pass --pack thousand-valleys --room thousand-valleys-commons --secret valleys142
+// Default thornwood; pass --pack thousand-valleys --room thousand-valleys-commons
 // --chars orvel,tessavar,sable to rig a different world.
 const PACK = (() => { const p = String(arg('pack', 'thornwood')); return p.includes('/') ? p : join(BEACH_REPO, 'packs', p); })();
 const CHARS = String(arg('chars', 'cyrus,anya,fenn')).split(',').map((s) => s.trim()).filter(Boolean);

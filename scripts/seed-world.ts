@@ -8,15 +8,17 @@
  * purpose(drive) + witnessed(one in-world opening beat) + knows(in-world seed) +
  * stats(the NOMAD sheet, condition intact — the home damage/death will write to).
  *
- *   npx tsx scripts/seed-world.ts --world <name> [--beach <url>] [--secret <lock>]
+ *   npx tsx scripts/seed-world.ts --world <name> [--beach <url> --secret <lock>]
  *                                 [--chars N] [--validate] [--keep]
  *
  * Default --beach spins a LOCAL beach and runs --validate (a fresh character enters
  * and plays; the run asserts no foreign-world leak). Point --beach at a live sub-beach
- * (e.g. https://thousand-valleys.beach.happyseaurchin.com) to seed it for real.
+ * (e.g. https://thousand-valleys.beach.happyseaurchin.com) to seed it for real, under
+ * the lock you hold (--secret, or WORLD_SECRET in .env.rig): there is no default lock.
  * Needs ANTHROPIC_API_KEY (.env.rig).
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { promises as fs, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import os from 'node:os';
@@ -34,7 +36,9 @@ const arg = (n: string, d: any) => { const i = process.argv.indexOf(`--${n}`); r
 const WORLD = String(arg('world', 'thousand-valleys'));
 const TITLE = WORLD.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 const NCHARS = parseInt(arg('chars', '3'), 10);
-const SECRET = String(arg('secret', 'valleys142'));
+// A live beach takes the lock you hold and never a default (a lock written in this file is public);
+// a local beach takes a throwaway for the run. Neither is printed.
+const SECRET = String(arg('secret', process.env.WORLD_SECRET || (process.argv.includes('--beach') ? '' : randomBytes(8).toString('hex'))));
 const MODEL = String(arg('model', 'claude-sonnet-4-6'));
 const KEEP = process.argv.includes('--keep');
 const VALIDATE = process.argv.includes('--validate') || !process.argv.includes('--beach');
@@ -124,10 +128,11 @@ function GENERIC_RULES(): any {
 }
 
 async function main() {
+  if (!SECRET) { console.error('A live --beach needs the lock its world is written under: --secret <lock>, or WORLD_SECRET in .env.rig.'); process.exit(1); }
   if (!KEY) { console.error('Needs ANTHROPIC_API_KEY (.env.rig)'); process.exit(1); }
   await ensureBeach();
   const live = !beachProc;
-  console.log(`[seed-world] world="${WORLD}" → ${BEACH} ${live ? '(LIVE)' : '(local validate)'} · ${NCHARS} characters · engine locked under "${SECRET}"\n`);
+  console.log(`[seed-world] world="${WORLD}" → ${BEACH} ${live ? '(LIVE)' : '(local validate)'} · ${NCHARS} characters · engine latched under ${live ? 'the lock you gave' : 'a throwaway lock'}\n`);
 
   // 1. engine
   const engine = generaliseEngine();

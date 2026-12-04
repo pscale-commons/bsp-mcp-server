@@ -207,18 +207,28 @@ function sharedEntry(n: any, depth = 0): any {
   return n._ && typeof n._ === 'object' ? sharedEntry(n._, depth + 1) : null;
 }
 
-/** The phrase, opened from vault:<hand> at this beach with the hand's key, salted as the vault was sealed:
- *  by the beach's address (ways:vault 2.3). Null where no such entry stands or it does not open. */
+/** Where the hand's vault may stand for a write at `origin`: there first, and for a world on a path of its
+ *  beach (/w/<world>, db.ts canonicaliseOrigin), the beach itself, where a hand keeps one vault for every
+ *  world beneath it. Never another host. (4 December 2026: a world block under the shared lock refused weft,
+ *  because the phrase was looked for in a vault the world does not hold.) */
+function vaultHomes(origin: string): string[] {
+  const here = String(origin).trim().replace(/\/+$/, '');
+  const beach = here.replace(/\/w\/[a-z0-9-]{1,64}$/i, '');
+  return beach === here ? [here] : [here, beach];
+}
+
+/** The phrase, opened from vault:<hand> with the hand's key, salted as that vault was sealed: by the address
+ *  it stands at (ways:vault 2.3). Null where no such entry stands or it does not open. */
 async function sharedPhrase(origin: string, hand: SignedHand): Promise<string | null> {
   if (!NAME.test(hand.handle)) return null;
-  try {
-    const vault = await wire.loadBlock(origin, `vault:${hand.handle}`, { timeoutMs: TIMEOUT });
-    const e = sharedEntry(vault);
-    const phrase = e ? await selfDecrypt(e['1'], hand.key, String(origin).trim().replace(/\/+$/, '')) : null;
-    return phrase && phrase !== hand.key ? phrase : null;
-  } catch {
-    return null;
+  for (const home of vaultHomes(origin)) {
+    try {
+      const e = sharedEntry(await wire.loadBlock(home, `vault:${hand.handle}`, { timeoutMs: TIMEOUT }));
+      const phrase = e ? await selfDecrypt(e['1'], hand.key, home) : null;
+      if (phrase && phrase !== hand.key) return phrase;
+    } catch { /* no vault here: the next home */ }
   }
+  return null;
 }
 
 /** sendUnder, with the shared lock behind it for a signed hand (above). `guard` refuses the phrase in the

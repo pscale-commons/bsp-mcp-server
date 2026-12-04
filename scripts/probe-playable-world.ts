@@ -14,6 +14,7 @@
  * Local + offline (a temp beach); no live beach touched. Needs ANTHROPIC_API_KEY.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { promises as fs, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import os from 'node:os';
@@ -34,7 +35,7 @@ const KEEP = process.argv.includes('--keep');
 const BEACH_REPO = process.env.BEACH_REPO || fileURLToPath(new URL('../../pscale-beach', import.meta.url));
 const PORT = parseInt(process.env.PLAYABLE_PORT || '8803', 10);
 const BEACH = `http://localhost:${PORT}`;
-const SECRET = 'thorn142';
+const SECRET = randomBytes(8).toString('hex'); // a throwaway lock for this run's local beach
 const CHARS = ['cyrus', 'anya', 'fenn'];
 const KEY = process.env.ANTHROPIC_API_KEY;
 const BASE = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');

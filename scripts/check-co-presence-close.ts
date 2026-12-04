@@ -14,6 +14,7 @@
  *   tsx scripts/check-co-presence-close.ts
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import os from 'node:os';
@@ -25,7 +26,7 @@ const BEACH_REPO = process.env.BEACH_REPO || fileURLToPath(new URL('../../pscale
 const PORT = parseInt(process.env.CHECK_PORT || '8801', 10);
 const BEACH = `http://localhost:${PORT}`;
 const ROOM = '111';
-const SECRET = 'thorn142';
+const SECRET = randomBytes(8).toString('hex'); // a throwaway lock for this run's local beach
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let beachProc: ChildProcess | null = null;

@@ -2,7 +2,9 @@
  * fix-town.ts — re-author + seed JUST the spatial town for a world (robust extraction),
  * for when seed-world's town write was rejected (author wrapped the JSON). Does not touch
  * the already-seeded engine or characters.
- *   npx tsx scripts/fix-town.ts [--world thousand-valleys] [--beach <url>] [--secret valleys142]
+ *   npx tsx scripts/fix-town.ts [--world thousand-valleys] [--beach <url>] --secret <lock>
+ * The lock is the one the world's blocks are latched under (--secret, or WORLD_SECRET in
+ * .env.rig); there is no default, because a lock written in this file is public.
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +14,7 @@ const arg = (n: string, d: any) => { const i = process.argv.indexOf(`--${n}`); r
 const WORLD = String(arg('world', 'thousand-valleys'));
 const TITLE = WORLD.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 const BEACH = String(arg('beach', 'https://thousand-valleys.beach.happyseaurchin.com')).replace(/\/$/, '');
-const SECRET = String(arg('secret', 'valleys142'));
+const SECRET = String(arg('secret', process.env.WORLD_SECRET || ''));
 const MODEL = String(arg('model', 'claude-sonnet-4-6'));
 const KEY = process.env.ANTHROPIC_API_KEY;
 const BASE = (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
@@ -38,6 +40,7 @@ async function post(name: string, content: any, lock?: string) {
 }
 
 async function main() {
+  if (!SECRET) { console.error('Needs the lock the world is latched under: --secret <lock>, or WORLD_SECRET in .env.rig.'); process.exit(1); }
   if (!KEY) { console.error('Needs ANTHROPIC_API_KEY'); process.exit(1); }
   const sys = `You are the Author generating ONLY the spatial map of the town for the world "${WORLD}" — a remote upland settlement where many small valleys fold into the hills, drove-roads link them, the high passes are closing, and stock has been going missing with talk of lights on the far ridges.
 Output ONLY one JSON object — the bare spatial content. Do NOT wrap it under any key like "spatial" or "content"; the TOP LEVEL itself must be the map (its keys are "_" and digits 1-9).

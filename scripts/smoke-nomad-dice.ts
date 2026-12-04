@@ -332,8 +332,8 @@ const DIE_LINE = /^-\s+(.+?):\s+positive\s+(-?\d+),\s+negative\s+(-?\d+),\s+luck
 const NOMAD = {
   _: 'NOMAD — action resolution mechanics. Read by position: 1 the formula, 2 the dice, 4 the outcome bands.',
   '1': 'The formula — outcome = CF + SF + dice - difficulty.',
-  '2': 'The dice — exploding d10 luck. Roll one positive and one negative d10; a 10 explodes. The dice carry colour.',
-  '4': 'Outcome bands — above 10 overwhelming; 5 to 10 clear; 0 to 5 marginal.',
+  '2': 'The dice — exploding d10 luck. Roll one positive and one negative d10; a 10 explodes. Each die carries its own colour.',
+  '4': 'Outcome bands, their edges in whole numbers — +11 and above overwhelming; +5 to +10 clear; +1 to +4 marginal; 0 stalemate.',
 };
 const section = (text: string, head: RegExp): string[] => {
   const lines = text.split('\n');
