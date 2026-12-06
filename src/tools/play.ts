@@ -1031,15 +1031,16 @@ async function handlePlayInner(
     out.push(...strataSection(blockOf(way), blockOf(keel)));
     out.push('');
   }
-  // THE PLEX AT THE HOLDER'S DOOR (function:plex 8): once the holder has met the ladder (plex:<handle>
-  // stands), the door hands over the law walked to their rung, as the first call does (invite.ts
-  // plexSection). An agent's own shell, and a holder who has not met the ladder yet, keep the door they had.
+  // THE PLEX AT THE HOLDER'S DOOR (function:plex 8): the law walked to the holder's rung, as the first call
+  // hands it (invite.ts plexSection). A holder with no rung is plex 0 and is treated as such (David, 6 December
+  // 2026: 'a non-rung LLM or page request is plex 0'), an agent's own shell among them; a plex that could not
+  // be read is left out, never told as 0.
   if (holderDoor) {
     const [mirror, law] = await Promise.all([
-      read(resolved, `plex:${handle}`).catch(() => null),
+      read(resolved, `plex:${handle}`).catch(() => undefined),
       read(resolved, 'function:plex').catch(() => null),
     ]);
-    const plex = mirror?.block ? plexSection(law?.block, mirror.block, handle) : [];
+    const plex = mirror === undefined ? [] : plexSection(law?.block, mirror?.block ?? null, handle);
     if (plex.length) out.push(...plex, '');
   }
   out.push(holderDoor
