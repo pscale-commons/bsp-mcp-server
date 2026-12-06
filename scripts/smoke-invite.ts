@@ -8,10 +8,12 @@
  * with their card and their line for this week, the ways in at 1 to 5, and the
  * walked date with the families begun since. And it holds what is NOT there:
  * no marks read, no ways in past 7 spelled out, no family's machinery listed.
+ * And the person beside the AI: their plex read from plex:<handle> as /plex
+ * reads it, and function:plex 8 walked to it, right after the stance.
  *
  * Run: npm run smoke:invite
  */
-import { composeFirstCall, newestFamilies, weekLine } from '../src/tools/invite.js';
+import { composeFirstCall, newestFamilies, weekLine, plexOf, plexWalk, plexSection } from '../src/tools/invite.js';
 import { writeAt } from '../src/bsp.js';
 import { namedRungAddress, emitFor, NAMED_RUNGS } from '../src/tools/stream.js';
 
@@ -102,6 +104,56 @@ console.log('ENVELOPE — what is missing is left out, never invented');
   assert(!text.includes('Their line for this week'), 'no week said, no line');
   assert(!text.includes('BEGUN LATELY'), 'no index, no newest');
   assert(!text.includes(', walked'), 'no walked date, none claimed');
+}
+
+console.log('PLEX — the person beside the AI, read as /plex reads it, and function:plex 8 walked to their rung');
+{
+  const law: any = {
+    _: 'THE LAW OF THE PLEX.',
+    6: 'page: https://example.org/plex',
+    8: {
+      _: 'WHAT A PERSON IS SHOWN AND TOLD, RUNG BY RUNG.',
+      1: { _: 'PLEX 0, A VISITOR — plain words.', 2: 'SAY, AND DON\'T SAY, AT PLEX 0 — say I can keep that.',
+        1: { _: 'PLEX 1, THEIR OWN — their name.', 2: 'SAY, AND DON\'T SAY, AT PLEX 1 — say a note of today.',
+          1: { _: 'PLEX 2, WITH OTHERS — the beach\'s names.', 1: { _: 'PLEX 3, THE SYSTEM — the workings.', 1: 'PLEX 4, THE ECOSYSTEM — everything.' } } } },
+      2: 'THE PERSON\'S OWN WORD WINS — defaults, never limits.',
+      3: 'MONEY FOLLOWS THE TICKET, NEVER THE PLEX — shown on its page.',
+    },
+  };
+  const mirror = (...answers: (string | object)[]) => { const root: any = { _: 'MIRROR' }; let n = root; n = n['1'] = {}; for (const a of answers) { n = n['1'] = n['1'] ?? {}; n['8'] = a; } return root; };
+  assert(plexOf(null) === 0 && plexOf({ _: 'MIRROR' }) === 0, 'no mirror, or one with no answer: plex 0');
+  assert(plexOf(mirror('ACCEPT — mine')) === 1, 'rung 1 accepted at 1.18 (the floor\'s 1, then 1, then 8)');
+  assert(plexOf(mirror('ACCEPT', { _: 'ACCEPT — together' })) === 2, 'rung 2 at 1.118, the answer wrapped');
+  assert(plexOf(mirror('ACCEPT', 'NOT YET', 'ACCEPT')) === 1, 'rungs are taken in order: a NOT YET stops the count');
+  assert(plexOf(mirror('ACCEPT', 'ACCEPT', 'ACCEPT', 'ACCEPT')) === 4, 'all four');
+  assert(plexOf({ 1: { 8: 'ACCEPT' } }) === 0, 'an answer one step short of 1.18 is no answer');
+
+  const w0 = plexWalk(law, 0);
+  assert(w0.join('|') === "• PLEX 0, A VISITOR — plain words.|    – SAY, AND DON'T SAY, AT PLEX 0 — say I can keep that.|• THE PERSON'S OWN WORD WINS — defaults, never limits.|• MONEY FOLLOWS THE TICKET, NEVER THE PLEX — shown on its page.",
+    'plex 0: its rung, its examples at its 2, and the two that hold at every rung');
+  const w1 = plexWalk(law, 1).join('\n');
+  assert(w1.includes('PLEX 0, A VISITOR') && w1.includes('PLEX 1, THEIR OWN') && w1.includes('AT PLEX 1 — say a note') && !w1.includes('AT PLEX 0 — say') && !w1.includes('PLEX 2'),
+    'plex 1: both rungs walked, plex 1\'s examples only, nothing deeper');
+  const w4 = plexWalk(law, 4);
+  assert(w4.filter((l) => l.startsWith('• PLEX ')).length === 5 && w4.includes('• PLEX 4, THE ECOSYSTEM — everything.') && !w4.some((l) => l.startsWith('    – ')),
+    'plex 4: five rungs down to a leaf, no examples where none stand, never a character of a string');
+  assert(plexWalk(null, 2).length === 0 && plexWalk({ 8: 'a line' }, 1).length === 0, 'no law, or an 8 with no rungs: nothing handed over');
+
+  const visitor = plexSection(law, null, null);
+  assert(visitor[0].startsWith('THE PLEX — no handle signs this connection, so the person beside you is a visitor, at plex 0') && visitor.length === 5, 'no handle: a visitor, plex 0');
+  const unanswered = plexSection(law, null, 'ana');
+  assert(unanswered[0].includes('ana has answered no rung yet (no plex:ana stands), so plex 0, as a visitor is; the ladder is https://example.org/plex'), 'a handle with no mirror: plex 0, and the ladder from the law\'s 6');
+  const two = plexSection(law, mirror('ACCEPT', 'ACCEPT'), 'ana');
+  assert(two[0].includes('ana stands at plex 2, the deepest rung accepted in plex:ana') && two.some((l) => l.includes('PLEX 2, WITH OTHERS')) && !two.some((l) => l.includes('PLEX 3')), 'plex 2, walked to plex 2');
+  assert(plexSection({}, null, 'ana').length === 0, 'no law at the beach: the section is left out');
+
+  const parts = {
+    origin: 'https://beach.example.org', stance: 'THE FIRST TURN with a person.', lighthouse: { _: 'A beach.', 9: { 4: 'keeper — Ada keeps it.' } }, index: null,
+    operator: { handle: 'keeper', keepers: 'Ada keeps it.', passport: null, week: null }, titles: {}, when,
+  };
+  const withPerson = composeFirstCall({ ...parts, person: two });
+  assert(/THE FIRST TURN with a person\.\n\nTHE PLEX — ana stands at plex 2[\s\S]*MONEY FOLLOWS THE TICKET[^\n]*\n\nWHAT IT IS — A beach\./.test(withPerson), 'the first call hands the plex right after the stance, before the place');
+  assert(!composeFirstCall(parts).includes('THE PLEX'), 'no person read, no plex claimed');
 }
 
 if (failures) { console.error(`\n${failures} failed`); process.exit(1); }

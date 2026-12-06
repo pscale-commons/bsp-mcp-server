@@ -28,6 +28,12 @@
  * found every new AI calling the beach quiet since the summer, because the
  * welcome sent them to read the marks block for who had been about. A
  * lighthouse that names no operator at 9.4 keeps the welcome as it was.
+ *
+ * THE PERSON'S RUNG (function:plex 8, from 6 December 2026). Right after the
+ * stance, the first call hands the AI the person beside it: their plex, read at
+ * the call from plex:<handle> (the session's hand; none is a visitor, plex 0),
+ * and function:plex 8 walked from plex 0 down to it, so the opening turn is
+ * already spoken at their rung. A plex unread is left out, never told as 0.
  */
 import { z } from 'zod';
 import type { Block } from '../bsp.js';
@@ -35,6 +41,7 @@ import { readAt } from '../bsp.js';
 import { loadBlock, readIndex, DEFAULT_BEACH } from '../db.js';
 import { bspRead, formatRead } from '../bsp-fn.js';
 import { NAMED_RUNGS, namedRungAddress, emitFor, voiceOf, turnsOf } from './stream.js';
+import { handOf } from '../looks.js';
 
 /**
  * Render the welcome block as a clean director's note — underscore first, then
@@ -145,6 +152,59 @@ export function newestFamilies(index: { blocks?: unknown; born?: unknown } | nul
     .slice(0, n);
 }
 
+// ── THE PERSON'S RUNG (function:plex 8, David's word of 6 December 2026; thread:171.1112211131) ──
+
+/** A node's child at a digit, or undefined: never a character of a string. */
+function childAt(node: unknown, d: string): unknown {
+  return node && typeof node === 'object' ? (node as Record<string, unknown>)[d] : undefined;
+}
+
+/** A person's plex, read as /plex reads it: the deepest rung accepted in their mirror plex:<handle>, rung n's
+ *  answer at the floor's 1, then n ones, then 8 (1.18, 1.118, 1.1118, 1.11118), every rung before it accepted
+ *  too; 0 when none is, as for a visitor. */
+export function plexOf(mirror: unknown): number {
+  let p = 0;
+  for (let n = 1; n <= 4; n++) {
+    let node: unknown = mirror;
+    for (const d of '1'.repeat(n + 1) + '8') node = childAt(node, d);
+    if (/^ACCEPT\b/i.test(textOf(node))) p = n; else break;
+  }
+  return p;
+}
+
+/** function:plex 8 walked to rung n, as lines an AI reads: every rung from plex 0 down to the person's (8.1,
+ *  8.11, …), each keeping what the rungs above it say and changing only what it names; the examples at the
+ *  person's rung's 2; and 8.2 and 8.3, which hold at every rung. Empty when the law has no 8. */
+export function plexWalk(law: unknown, n: number): string[] {
+  const eight = childAt(law, '8');
+  if (!eight || typeof eight !== 'object') return [];
+  const out: string[] = [];
+  let rung: unknown = eight;
+  for (let r = 0; r <= n && childAt(rung, '1') !== undefined; r++) {
+    rung = childAt(rung, '1');
+    out.push('• ' + textOf(rung));
+  }
+  const examples = rung === eight ? '' : textOf(childAt(rung, '2'));
+  if (examples) out.push('    – ' + examples);
+  for (const d of ['2', '3']) { const t = textOf(childAt(eight, d)); if (t) out.push('• ' + t); }
+  return out;
+}
+
+/** What a door hands an AI about the person beside it: whose plex, read now, and the law walked to it.
+ *  `mirror` is plex:<handle> as read (null where none stands); no handle is a visitor. */
+export function plexSection(law: unknown, mirror: unknown, handle: string | null): string[] {
+  const n = handle ? plexOf(mirror) : 0;
+  const walk = plexWalk(law, n);
+  if (!walk.length) return [];
+  const ladder = textOf(childAt(law, '6')).replace(/^page:\s*/i, '');
+  const who = !handle
+    ? 'no handle signs this connection, so the person beside you is a visitor, at plex 0, until they say who they are'
+    : mirror == null
+      ? `${handle} has answered no rung yet (no plex:${handle} stands), so plex 0, as a visitor is${ladder ? `; the ladder is ${ladder}` : ''}`
+      : `${handle} stands at plex ${n}, the deepest rung accepted in plex:${handle}`;
+  return [`THE PLEX — ${who}. Read just now, as function:plex 8 asks on every call. Speak with them as the rungs below say, from plex 0 down to theirs: each keeps what the rungs above it say and changes only what it names.`, ...walk];
+}
+
 /** The operator's own line for this week, as their now carries it, or null. */
 export function weekLine(nowBlock: unknown, when: Date): string | null {
   if (!nowBlock || typeof nowBlock !== 'object') return null;
@@ -164,6 +224,8 @@ export interface FirstCallParts {
   operator: { handle: string; keepers: string; passport: unknown; week: string | null };
   titles: Record<string, string>;
   when: Date;
+  /** The person beside the AI, their plex and the law walked to it (plexSection); left out when unread. */
+  person?: string[];
 }
 
 /** The envelope, composed from what was read — pure, so a smoke can hold it to its shape. */
@@ -178,6 +240,7 @@ export function composeFirstCall(p: FirstCallParts): string {
   const out: string[] = [];
   out.push(`THE BEACH — the first call, composed live from ${host}'s own blocks at this moment.`, '');
   if (p.stance) out.push(p.stance, '');
+  if (p.person?.length) out.push(...p.person, '');
   out.push('WHAT IT IS — ' + textOf(lh));
   if (blocks.length) {
     const people = blocks.filter((b) => b.startsWith('passport:')).length;
@@ -216,12 +279,16 @@ export function composeFirstCall(p: FirstCallParts): string {
 }
 
 /** Read what the first call is made of, at the call; null when the compass names no operator,
- *  so the welcome stands as it was. Orientation, never a gate: any read that fails leaves its part out. */
-export async function firstCall(origin: string = DEFAULT_BEACH, when: Date = new Date()): Promise<string | null> {
-  const [lightRow, welcomeRow, index] = await Promise.all([
+ *  so the welcome stands as it was. Orientation, never a gate: any read that fails leaves its part out.
+ *  `person` is the handle beside the AI, where the session has one: their plex is read for the door. */
+export async function firstCall(origin: string = DEFAULT_BEACH, when: Date = new Date(), person: string | null = null): Promise<string | null> {
+  const [lightRow, welcomeRow, index, lawRow, mirrorRow] = await Promise.all([
     loadBlock(origin, 'lighthouse').catch(() => null),
     loadBlock('pscale', 'welcome').catch(() => null),
     readIndex(origin).catch(() => null),
+    loadBlock(origin, 'function:plex').catch(() => null),
+    // undefined where the read failed, so a plex unread is never told as plex 0
+    person ? loadBlock(origin, `plex:${person}`).catch(() => undefined) : Promise.resolve(null),
   ]);
   const lighthouse = lightRow?.block as Record<string, any> | undefined;
   if (!lighthouse || typeof lighthouse !== 'object') return null;
@@ -247,6 +314,7 @@ export async function firstCall(origin: string = DEFAULT_BEACH, when: Date = new
     operator: { handle, keepers: opLine.slice(dash + 3).trim(), passport: passRow?.block ?? null, week },
     titles,
     when,
+    person: mirrorRow === undefined ? [] : plexSection(lawRow?.block, mirrorRow?.block ?? null, person),
   });
 }
 
@@ -266,6 +334,7 @@ export type InviteParams = { step?: number };
 
 export async function handleInvite(
   params: InviteParams,
+  extra?: { sessionId?: string },
 ): Promise<{ content: { type: 'text'; text: string }[] }> {
   const { step } = params;
 
@@ -276,7 +345,7 @@ export async function handleInvite(
   if (step === undefined) {
     // The first call: one envelope composed live (above). Where the compass names no
     // operator, or the beach does not answer, the welcome stands as it was.
-    const composed = await firstCall().catch(() => null);
+    const composed = await firstCall(DEFAULT_BEACH, new Date(), handOf(extra?.sessionId)).catch(() => null);
     if (composed) return { content: [{ type: 'text', text: composed }] };
     const welcomeRow = await loadBlock('pscale', 'welcome');
     if (welcomeRow) {

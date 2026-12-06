@@ -45,6 +45,7 @@ import { compile, completeDialed, orderSweep, renderCompletions, renderFramedVal
 import { toPNode, pyDumps, type Loader, type PNode, type PMap } from '../genus.js';
 import { SENTINELS } from '../sentinels.js';
 import { clockTable, composeClockDoor } from './clock.js';
+import { plexSection } from './invite.js';
 import { atTheDoor, mintedLine, isDoorRefusal, refusedAtDoor, membersOnlyLine, type Door } from '../pass.js';
 
 /** THE STRATA WHOLE AT A HOLDER'S DOOR (proposals/2026-11-20-door-health.md; David,
@@ -1029,6 +1030,17 @@ async function handlePlayInner(
     const blockOf = (r: typeof way) => (r?.block && typeof r.block === 'object' ? (r.block as Block) : null);
     out.push(...strataSection(blockOf(way), blockOf(keel)));
     out.push('');
+  }
+  // THE PLEX AT THE HOLDER'S DOOR (function:plex 8): once the holder has met the ladder (plex:<handle>
+  // stands), the door hands over the law walked to their rung, as the first call does (invite.ts
+  // plexSection). An agent's own shell, and a holder who has not met the ladder yet, keep the door they had.
+  if (holderDoor) {
+    const [mirror, law] = await Promise.all([
+      read(resolved, `plex:${handle}`).catch(() => null),
+      read(resolved, 'function:plex').catch(() => null),
+    ]);
+    const plex = mirror?.block ? plexSection(law?.block, mirror.block, handle) : [];
+    if (plex.length) out.push(...plex, '');
   }
   out.push(holderDoor
     ? 'Follow the operating directive below every turn. Say only what these reads return, and invent nothing.'
