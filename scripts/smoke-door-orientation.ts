@@ -115,13 +115,13 @@ console.log('\nA HOLDER\'S OWN ROOM, BOUNDED');
   ok('a short line is its own opening', openingOf('a short ask') === 'a short ask');
 }
 
-console.log('\nEVERY OTHER WALK CUTS AS BEFORE');
+console.log('\nEVERY WALK CARRIES ITS RUNGS WHOLE (proposals/2026-12-10-the-walk-whole.md)');
 {
   const strata = SENTINELS.find((s) => s.name === 'strata')!.json;
   const usual = formatRead(bspRead(strata, '21111', null), { onClock: false });
-  ok('a plain walk still shows a long ancestor as its headline', usual.includes('the beach moves SEMANTICS betwee') && !usual.includes('it acts BY BEING READ'));
+  ok('a plain walk carries a long ancestor in full, as the door does', usual.includes('it acts BY BEING READ') && !usual.includes('...'));
   const whole = formatRead(bspRead(strata, '21111', null), { onClock: false, wholeRungs: true });
-  ok('the whole walk carries it in full', whole.includes('it acts BY BEING READ'));
+  ok('the door\'s whole walk is the same walk', whole === usual);
 }
 
 console.log('\nWHAT A BUNDLE CAN NAME');
