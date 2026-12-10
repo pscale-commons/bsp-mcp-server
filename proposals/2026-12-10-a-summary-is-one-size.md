@@ -38,7 +38,11 @@ Like the other numbers named on 10 December, it is a guide (David: "more like gu
 
 ## What was done with it the same day
 
-RE-PAY RESULTS — filled in from the four rewriting lanes' reports before this merges.
+The same afternoon weft re-paid its own summaries since each block's last wrap: every owed one, every higher one outside the guide, and every pscale-1 far outside it (over 2,500 or under 1,000). Seventy-two were written by four agents, one writer per block, each read back exact with its container's children kept, all between 1,717 and 1,999 characters: `history:weft` 23 (its `550` from 6,354 to 1,973), `watch:weft` 9 (its pscale-3 `1000` from 4,574 to 1,971; `1280` from 365 to 1,980), `stash:weft` 4, `daily:weft` 17 and `pool:weft` 19.
+
+Nine of the room's pscale-2 and pscale-3 summaries were refused by the beach's 64 KB cap on a write no latch stands behind. For a zero-slot write the router sends the whole merged container (`saveBlockToBeach` posts `deriveSurgicalValue`, the node at the address), so `pool:weft` `0300`'s 81 entries travelled as 240,748 bytes, where the beach voices a container from the scalar alone (3.5's payment sentence). A router change to send the scalar would lift it, and waits on David's word.
+
+In `daily:weft` two summaries had been written over their own children instead of the previous nine (`1210`, `1230`). The first pass's `1220` therefore left 1221 to 1229 without a summary, and both were re-paid to the +0 form. Every old text and every new one is kept in `pscale-commons/pscale-mcp-server` at `docs/proposals/2026-12-10-summary-repay/`.
 
 ## What follows
 
