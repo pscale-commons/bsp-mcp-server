@@ -79,6 +79,10 @@ export interface WriteOptions {
    *  2026-08-25. Lock-only saves legitimately post without content (claiming
    *  an empty position is the roster pattern), so they pass false. */
   hasContent?: boolean;
+  /** The line a plain point write set: a string, never gray, a group's, or
+   *  one that shed an envelope (tools/bsp.ts). Where it voiced a position
+   *  holding entries, the wire sends the line alone (lineOrNode). */
+  line?: string;
 }
 
 // ── URL-prefix dispatch helpers ──
@@ -535,6 +539,28 @@ export function deriveSurgicalValue(block: Block, spindle: string, hasContent: b
 }
 
 /**
+ * A LINE TRAVELS ALONE. A string written at a position holding entries voices
+ * that position: bspWriteInPlace sets its `_` and leaves the entries, so the
+ * value derived at the address is the whole node, and every entry beneath it
+ * went to the beach with the one line. A zero-slot summary is the commonest
+ * such write: pool:weft's at 1000 carried the whole container, some 240 KB, and
+ * the beach's cap on an unlatched write refused it (2026-12-10). The beach
+ * voices a position the same way when it is sent a scalar (pscale-beach
+ * writeAt: a scalar at a position holding a subtree sets its `_`), so the line
+ * alone lands what the local merge did, and an entry another hand wrote beneath
+ * the node since this read is no longer replaced by the copy read before it.
+ * Nothing else changes: a leaf, an empty position, an object write, a gray
+ * envelope, and a node whose voicing is not the line just written all travel
+ * as derived.
+ *
+ * Exported for the smoke battery (scripts/smoke-line-alone.ts); pure.
+ */
+export function lineOrNode(derived: unknown, line: string | undefined): unknown {
+  if (typeof line !== 'string' || derived === null || typeof derived !== 'object' || Array.isArray(derived)) return derived;
+  return (derived as Record<string, unknown>)._ === line ? line : derived;
+}
+
+/**
  * THE KEY GUARD: a key is a pointer, never a value (whetstone 9). On
  * 2026-10-24 keys were found standing in plain text in public blocks, written
  * there mostly by the sessions that had just used them, and every one had to
@@ -601,7 +627,7 @@ async function saveBlockToBeach(
   const userSpindle = opts.spindle;
   const isWholeBlock = !userSpindle || userSpindle === '' || userSpindle === '*';
   const cleanedSpindle = isWholeBlock ? '' : userSpindle.replace(/\*$/, '');
-  const value = isWholeBlock ? block : deriveSurgicalValue(block, cleanedSpindle, opts.hasContent === true);
+  const value = isWholeBlock ? block : lineOrNode(deriveSurgicalValue(block, cleanedSpindle, opts.hasContent === true), opts.line);
   // THE DERIVED LATCH (src/latch.ts): where the hand's passport says its latch is derived and the
   // string derives its halves, the beach is sent the latch derived from the word, never the word.
   const sec = await latchFor(origin, blockName, opts.secret);
