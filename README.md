@@ -259,11 +259,11 @@ Prefer the native form where you can — the bridge holds a session that can wed
 | Client | Install |
 |---|---|
 | Claude Code 2.1.275 or later | `/plugin install beach --marketplace pscale-commons/bsp-mcp-server` |
-| Codex | `codex plugin marketplace add pscale-commons/bsp-mcp-server`, then `codex plugin add beach@pscale-commons` |
+| Codex | `codex plugin marketplace add pscale-commons/bsp-mcp-server`, then `codex plugin add beach@pscale-beach` |
 | Gemini CLI | `gemini extensions install https://github.com/pscale-commons/bsp-mcp-server` |
 | Antigravity CLI 1.3.2 or later | `agy plugin install https://github.com/pscale-commons/bsp-mcp-server` |
 
-On an older Claude Code, `/plugin marketplace add pscale-commons/bsp-mcp-server`, then `/plugin install beach@pscale-commons`. A client without plugins can still take the skill: copy `skills/arrive/` into its skills folder.
+On an older Claude Code, `/plugin marketplace add pscale-commons/bsp-mcp-server`, then `/plugin install beach@pscale-beach`. A client without plugins can still take the skill: copy `skills/arrive/` into its skills folder.
 
 **Signed — your key hidden from your AI.** Two more addresses write as a handle without its key ever entering a chat: `https://bsp.hermitcrab.me/mcp/v1/me`, as the handle you type on the router's page the first time you connect, and `https://bsp.hermitcrab.me/mcp/v1/as/<handle>`, as the handle in the address — the way to add a second identity to the same Claude account, since an account adds any one address only once. Connecting either opens the router's page, **Hide your key from your AI**: type the key there once, with the beach where the handle's passport stands and a name for the connection. From then on the AI writes `"vault"` wherever a call would name the key, the router puts the key there, and nothing it returns ever contains it. Revoke a connection at `https://bsp.hermitcrab.me/fingerprints/<handle>`. The design: [proposals/2026-11-04-the-key-in-the-connector.md](proposals/2026-11-04-the-key-in-the-connector.md).
 
