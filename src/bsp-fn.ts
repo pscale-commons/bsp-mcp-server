@@ -946,20 +946,45 @@ function beneathLine(r: BspReadResult): string {
   return `  beneath (pscale ${r.beneath_pscale}): ${(r.beneath ?? []).map((a) => anchoredLabel(a, fl, r.beneath_pscale, walked)).join(' · ')}${r.head ? ` · head ${r.head}` : ''}`;
 }
 
-/** THE RUNGS OF A WALK, RENDERED. An ancestor rides whole when it is short
- *  (under WHOLE_RUNG characters) and as its headline above that — the 150
- *  characters a fold's first line is written for — and a run of ancestors with
+/** THE RUNGS OF A WALK, RENDERED WHOLE. A walk delivers every ancestor's
+ *  underscore whole above its terminus, so the reader arrives
+ *  self-contextualised in one call (strata 1.11), and a run of ancestors with
  *  no content collapses to one line naming its span, so a ten-rung clock walk
- *  with two voiced rungs is a few lines, not ten. The terminus is always whole.
- *  Keel's third sitting spent three of its twelve calls re-reading rungs the
- *  walk had cut (2026-10-06); the collapse is the other half of the same cost. */
-export const WHOLE_RUNG = 400;
-/** `whole` lifts the cut for a walk delivered as teaching (the strata at the
- *  holder's door), where an ancestor cut at its headline drops the sentence
- *  the rungs beneath it depend on. */
-export function walkLines(entries: PathWalkEntry[], fl: ReturnType<typeof floorOf>, walked: ReturnType<typeof walkedDigits>, indent: string, onClock = true, whole = WHOLE_RUNG): string[] {
+ *  with two voiced rungs is a few lines, not ten. From 17 May to 10 December
+ *  2026 an ancestor arrived cut: every rung at 150 characters, then the
+ *  terminus whole (#159), then an ancestor whole under 400 and its first 150
+ *  above that (#508) — which hid 51% of the framing text of the bundled law,
+ *  57% of the beach's law and ways blocks and 91% of the histories' summaries,
+ *  and taught writers to keep frames under
+ *  400 (proposals/2026-12-10-the-walk-whole.md). One long self-contextualising
+ *  spindle costs less than a cut one, which sends every reader back for the
+ *  rest (David, 10 December 2026), so the one cut left is WALK_BUDGET: the
+ *  window's own 30,000 (tools/bsp.ts WINDOW_CHARS) less room for the labels
+ *  and the ring, which none of the 4,997 walks measured reaches. Only a walk
+ *  the window would otherwise refuse is cut: its longest ancestors are
+ *  shortened first, never below RUNG_FLOOR, each saying what it held and
+ *  where it stands whole. The terminus is never cut. */
+export const WALK_BUDGET = 28000;
+const RUNG_FLOOR = 600;
+/** The room each voiced ancestor may take: unlimited while the rungs together
+ *  fit the budget, else the largest equal room that fits, never below
+ *  RUNG_FLOOR (the window's own refusal, tooLarge, stands behind it). */
+function rungRoom(entries: PathWalkEntry[], budget: number): number {
+  const len = (e: PathWalkEntry | undefined) => String(e?.content ?? '').trim() ? String(e!.content).length : 0;
+  const ancestors = entries.slice(0, -1).map(len);
+  const terminus = len(entries[entries.length - 1]);
+  const fits = (room: number) => ancestors.reduce((a, n) => a + Math.min(n, room), terminus) <= budget;
+  if (!ancestors.length || fits(Infinity)) return Infinity;
+  let lo = RUNG_FLOOR, hi = Math.max(...ancestors);
+  while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (fits(mid)) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+/** `budget` is Infinity for a walk delivered as teaching (the strata at the
+ *  holder's door), which is whole by design. */
+export function walkLines(entries: PathWalkEntry[], fl: ReturnType<typeof floorOf>, walked: ReturnType<typeof walkedDigits>, indent: string, onClock = true, budget = WALK_BUDGET): string[] {
   const out: string[] = [];
   let run: PathWalkEntry[] = [];
+  const room = rungRoom(entries, budget);
   const label = (e: PathWalkEntry) => addrLabel(e.address, fl, e.pscale, walked, onClock);
   const flush = () => {
     if (!run.length) return;
@@ -978,7 +1003,8 @@ export function walkLines(entries: PathWalkEntry[], fl: ReturnType<typeof floorO
     if (empty && !last) { run.push(e); continue; }
     flush();
     const content = empty ? '(no content)' : String(e.content);
-    const text = last || content.length <= whole ? content : truncate(content, 150);
+    const text = last || content.length <= room ? content
+      : `${content.slice(0, room)}… [cut at ${room.toLocaleString('en-GB')} of ${content.length.toLocaleString('en-GB')} characters, the walk past its ${budget.toLocaleString('en-GB')}; whole as a point: spindle='${e.address}', pscale_attention=${e.pscale}]`;
     out.push(`${indent}d${e.depth} p${e.pscale} ${label(e)}: ${text}${stampSuffix(e.stamp)}`);
   }
   flush();
@@ -1102,7 +1128,7 @@ export function formatRead(r: BspReadResult, opts: { onClock?: boolean; wholeRun
       const entries = (r.entries as PathWalkEntry[]) ?? [];
       const fl = floorOf(r);
       const walked = walkedDigits(r, fl);
-      lines.push(...walkLines(entries, fl, walked, '  ', onClock, opts.wholeRungs ? Infinity : WHOLE_RUNG));
+      lines.push(...walkLines(entries, fl, walked, '  ', onClock, opts.wholeRungs ? Infinity : WALK_BUDGET));
       if (unframed(entries, fl ?? 0)) lines.push(UNFRAMED);
       if (r.beneath?.length) lines.push(beneathLine(r));
       return lines.join('\n');

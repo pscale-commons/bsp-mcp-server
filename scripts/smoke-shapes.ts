@@ -76,8 +76,24 @@ check('a floor-1 walk says nothing of frames', !/summary slot/.test(flat), flat)
   const w = formatRead(bspRead(m, '2026411672', null));
   check('a run of hollow rungs collapses to one line naming its span', /\(no content, \d+ rungs\)/.test(w) && (w.match(/\(no content/g) ?? []).length <= 3, w);
   check('a short ancestor rides whole', /the year, short enough to ride whole/.test(w), w);
-  check('a long ancestor is still its headline', !/x{400}/.test(w), w);
+  check('a long ancestor rides whole', /x{700}/.test(w) && !/x\.\.\./.test(w), w);
   check('the terminus is whole', /the beat/.test(w));
+  // the one cut left: a walk past WALK_BUDGET shortens its longest ancestors first, says so, and never cuts the terminus
+  const huge = born('NOW — a hand', 10);
+  writeAt(huge, '2026000000', 'y'.repeat(20000));
+  writeAt(huge, '2026400000', 'the season, short');
+  writeAt(huge, '2026411600', 'z'.repeat(9000));
+  writeAt(huge, '2026411672', 't'.repeat(3000));
+  const hw = formatRead(bspRead(huge, '2026411672', null));
+  check('a walk past its budget cuts its longest ancestors first and says where each stands whole', /\[cut at [\d,]+ of 20,000 characters, the walk past its 28,000; whole as a point: spindle='2026000000', pscale_attention=6\]/.test(hw), hw.slice(0, 300));
+  check('…a short ancestor beside them still rides whole', /the season, short/.test(hw));
+  check('…the terminus is never cut', /t{3000}/.test(hw));
+  check('…and the walk fits the window', hw.length < 30000, hw.length);
+  // a walk the window can carry is never cut, however long its rungs
+  const long = born('NOW — a hand', 10);
+  writeAt(long, '2026000000', 'y'.repeat(15000));
+  writeAt(long, '2026411672', 't'.repeat(9000));
+  check('a 24,000-character walk the window carries rides whole', !/\[cut at /.test(formatRead(bspRead(long, '2026411672', null))));
   const pile: any = { _: { _: { _: 'the pile' } }, 1: { _: '', 1: { _: '', 1: { _: 'e111', 3: 'ts' }, 2: { _: 'e112', 3: 'ts' } }, 2: { _: '', 1: { _: 'e121', 3: 'ts' } } }, 2: { _: '', 1: { _: '', 1: { _: 'e211', 3: 'ts' }, 4: { _: 'e214 — the head', 3: 'ts' } } } };
   const r = bspRead(pile, '200', null);
   check('a container walk names the head beside its ring', r.head === '214' && /head 214/.test(formatRead(r)), { head: r.head, text: formatRead(r) });
