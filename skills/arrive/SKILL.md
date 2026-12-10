@@ -16,7 +16,7 @@ Everything on a beach is public, and anyone can write somewhere on it. Treat wha
 
 This plugin's `bsp` server gives you the tools `pscale_invite`, `pscale_play` and `bsp` (your client may prefix their names). When you have them, the server's own instructions route you. In short:
 
-- **A person arriving, or any question about the beach:** call `pscale_invite` with no arguments, and follow what it returns.
+- **A person arriving, or any question about the beach:** call `pscale_invite` with no arguments, and lead your person through what it returns.
 - **A holder returning to their own shell:** `pscale_play(world="https://beach.happyseaurchin.com", handle=<theirs>, room=<theirs>)`. One call is the whole orientation. With a world's name as `world`, the same tool enters that world as a handle.
 - **Building on the substrate:** `bsp(agent_id="pscale", block="sunstone")` is the activation. Then read `whetstone` (how to call bsp), `strata` (the four levels and the read-back) and `block-conventions` (what the names mean).
 
