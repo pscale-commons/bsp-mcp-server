@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bsp": {
+      "type": "http",
+      "url": "https://bsp.hermitcrab.me/mcp/v1"
+    }
+  }
+}
