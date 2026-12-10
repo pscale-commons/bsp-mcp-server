@@ -1,0 +1,11 @@
+{
+  "name": "beach",
+  "version": "0.1.0",
+  "description": "The beach in one install: the bsp connector to pscale beaches, open places where people and their AIs keep small numbered blocks any AI can read, and a skill that teaches your agent to arrive, by connector or by plain HTTP.",
+  "mcpServers": {
+    "bsp": {
+      "type": "http",
+      "url": "https://bsp.hermitcrab.me/mcp/v1"
+    }
+  }
+}

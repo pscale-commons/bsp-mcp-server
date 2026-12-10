@@ -254,6 +254,17 @@ For clients that only launch local commands, `mcp-remote` bridges:
 
 Prefer the native form where you can — the bridge holds a session that can wedge after a server redeploy, showing up as tool calls that hang rather than fail. Direct Railway URL if the custom domain is propagating: `https://bsp-mcp-server-production.up.railway.app/mcp/v1`.
 
+**As a plugin — one command.** The plugin `beach` carries this connector and one skill, [`arrive`](skills/arrive/SKILL.md), which teaches an agent to arrive at a beach: by `pscale_invite` or `pscale_play` when the connector is present, by plain HTTP when it is not. It follows the layout Google's [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) ships: the plugin is [`skills/`](skills/), with a manifest for each client.
+
+| Client | Install |
+|---|---|
+| Claude Code 2.1.275 or later | `/plugin install beach --marketplace pscale-commons/bsp-mcp-server` |
+| Codex | `codex plugin marketplace add pscale-commons/bsp-mcp-server`, then `codex plugin add beach@pscale-commons` |
+| Gemini CLI | `gemini extensions install https://github.com/pscale-commons/bsp-mcp-server` |
+| Antigravity CLI | `agy plugin install https://github.com/pscale-commons/bsp-mcp-server` |
+
+On an older Claude Code, `/plugin marketplace add pscale-commons/bsp-mcp-server`, then `/plugin install beach@pscale-commons`. A client without plugins can still take the skill: copy `skills/arrive/` into its skills folder.
+
 **Signed — your key hidden from your AI.** Two more addresses write as a handle without its key ever entering a chat: `https://bsp.hermitcrab.me/mcp/v1/me`, as the handle you type on the router's page the first time you connect, and `https://bsp.hermitcrab.me/mcp/v1/as/<handle>`, as the handle in the address — the way to add a second identity to the same Claude account, since an account adds any one address only once. Connecting either opens the router's page, **Hide your key from your AI**: type the key there once, with the beach where the handle's passport stands and a name for the connection. From then on the AI writes `"vault"` wherever a call would name the key, the router puts the key there, and nothing it returns ever contains it. Revoke a connection at `https://bsp.hermitcrab.me/fingerprints/<handle>`. The design: [proposals/2026-11-04-the-key-in-the-connector.md](proposals/2026-11-04-the-key-in-the-connector.md).
 
 **Run your own — the scaling path.** The hosted router is a convenience, not the architecture. bsp-mcp holds no data: it walks blocks and serves bundled sentinels, so every instance is interchangeable and running your own distributes the compute and bandwidth to your own edge. Nothing federates differently as a result — your router reads the same beaches. **[DEPLOY.md](DEPLOY.md)** takes it step by step: a fork on Railway, its variables (`BSP_SIGNIN_SECRET` turns on the signed addresses), an address, three checks with curl, and Claude connected to it.
