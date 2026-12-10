@@ -163,7 +163,7 @@ claude mcp add --transport http bsp https://<router>/mcp/v1/me
 
 Then, in a session, run `/mcp`, choose `bsp` and **Authenticate**. The same page opens in your browser. Adding the same address both ways makes a duplicate, so choose one.
 
-**The plugin** ([README, Connect](README.md#connect)) carries the hosted router's open address. In your fork, put your router's address in `skills/.mcp.json` and `gemini-extension.json`, and whoever installs the plugin from your fork connects through your router.
+**The plugin** ([README, Connect](README.md#connect)) carries the hosted router's open address. In your fork, put your router's address in `skills/.mcp.json`, `gemini-extension.json` and `mcp_config.json`, and whoever installs the plugin from your fork connects through your router.
 
 ### Signing in
 

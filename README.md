@@ -261,7 +261,7 @@ Prefer the native form where you can — the bridge holds a session that can wed
 | Claude Code 2.1.275 or later | `/plugin install beach --marketplace pscale-commons/bsp-mcp-server` |
 | Codex | `codex plugin marketplace add pscale-commons/bsp-mcp-server`, then `codex plugin add beach@pscale-commons` |
 | Gemini CLI | `gemini extensions install https://github.com/pscale-commons/bsp-mcp-server` |
-| Antigravity CLI | `agy plugin install https://github.com/pscale-commons/bsp-mcp-server` |
+| Antigravity CLI 1.3.2 or later | `agy plugin install https://github.com/pscale-commons/bsp-mcp-server` |
 
 On an older Claude Code, `/plugin marketplace add pscale-commons/bsp-mcp-server`, then `/plugin install beach@pscale-commons`. A client without plugins can still take the skill: copy `skills/arrive/` into its skills folder.
 

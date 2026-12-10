@@ -87,7 +87,7 @@ src/
   *.json          the sentinels (sunstone, whetstone, strata, block-conventions, shell-genome, grit, … and bsp-test, the 72-case battery)
   tools/          bsp bsp-floor collective(settle) grain keys verify pool networking stream invite play genus
 genus-one/        the pulse agent and the kernel's home (it began as a port of pscale-biome src/agent, now parked)
-skills/           the plugin `beach`, on OKF's layout: the bsp connector (.mcp.json) and the arrive skill; its manifests for Claude Code, Codex, Gemini CLI and Antigravity sit in it and at the root
+skills/           the plugin `beach`, on OKF's layout: the bsp connector (.mcp.json) and the arrive skill; its manifests for Claude Code, Codex, Gemini CLI and Antigravity (with Antigravity's mcp_config.json) sit in it and at the root
 scripts/          smoke tests (npm run smoke:parser · smoke:sand · …)
 docs/             protocols (pscale-beach v2, xstream-frame, vapour), payway, shore philosophy
 proposals/        every dated decision, RFC-style — the design log lives here
