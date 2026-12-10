@@ -1587,6 +1587,9 @@ async function handleBspInner(params: BspToolParams, sessionId?: string): Promis
   let grayVoiced: number | undefined;
   // Set when an open line took a gray envelope's place (shedGray).
   let degrayed = false;
+  // Set to the line a plain point write landed, so where it voiced a position
+  // holding entries the line travels alone (db.ts lineOrNode).
+  let plainLine: string | undefined;
   if (isGroupOp && colour === null && params.gray !== false && (content !== undefined || params.members !== undefined)) {
     // ── Group: create / invite / private content ──
     try {
@@ -1659,6 +1662,9 @@ async function handleBspInner(params: BspToolParams, sessionId?: string): Promis
         if (typeof content === 'string' && writeResult.landed !== undefined) {
           degrayed = shedGray(block, writeResult.landed);
         }
+        // A line that shed an envelope takes its node whole, or the envelope's
+        // fields would outlive it at the beach.
+        if (typeof content === 'string' && writeResult.shape === 'point' && !degrayed) plainLine = content;
       } catch (e: any) {
         return { content: [{ type: 'text', text: `Write rejected: ${e.message}` }] };
       }
@@ -1735,6 +1741,7 @@ async function handleBspInner(params: BspToolParams, sessionId?: string): Promis
         // The never-hollow guard (db.ts deriveSurgicalValue) fires only for
         // content writes; lock-only saves post without content by design.
         hasContent: writeResult !== null,
+        line: plainLine,
       },
     );
     if (saved.born) bornNote = formatBorn(target.block);
