@@ -56,9 +56,25 @@ Rules the five keep:
 
 ## Signing in: read open, write signed
 
-- The address answers reads without a token.
-- A call to `beach_write` or `room_say` without one is answered **401 with `WWW-Authenticate: Bearer resource_metadata=…`**, as `/mcp/v1/me` answers today (`refuseUnsigned` in `src/signin.ts`). The client then signs in through the same OAuth pages, S256 PKCE included ("Hide your key from your AI"), and calls again.
-- This is the directory's "Required when the server asks". How Claude handles it is set out in `docs.claude.com` "lazy authentication", and this section is checked against it before any build.
+This is Claude's lazy authentication, checked on 14 December against claude.com/docs/connectors/building/lazy-authentication and authentication, and the directory portal's "Required when the server asks".
+
+- **The gate.** Claude starts sign-in only when an HTTP request fails with 401 and a `WWW-Authenticate` header. It then shows the sign-in inline in the conversation and retries the same tool call ("after the person signs in it retries the same tool call").
+  - The router answers a `tools/call` to `beach_write` or `room_say` that carries no valid token with 401 and `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/beach/v1", scope="<the scope>"`.
+  - It does this before the request reaches the MCP SDK, or the refusal turns into an ordinary tool result and no sign-in starts.
+  - `initialize`, `tools/list` and every reading call pass without a token. After sign-in every request carries the token, and the gate does nothing.
+- **What the router already has** (`src/signin.ts`, built for `/mcp/v1/me`):
+  - RFC 8414 authorization-server metadata;
+  - dynamic client registration at `/oauth/register` (stateless: the client id is sealed, nothing is stored);
+  - S256 PKCE, public clients (`token_endpoint_auth_methods_supported: ["none"]`) and refresh tokens;
+  - `invalid_grant` for a bad code or refresh;
+  - the 401 with `WWW-Authenticate` (`refuseUnsigned`).
+- **What beach-mcp adds:**
+  - Protected-resource metadata whose `resource` is exactly `<origin>/beach/v1`: Claude requires it to equal the URL as the person enters it, path included. It is served at `/.well-known/oauth-protected-resource/beach/v1` and at the bare `/.well-known/oauth-protected-resource`.
+  - Tokens issued for that resource and checked against it, as `/me`'s are.
+  - The gate itself, which reads the request's body for the tool's name before the SDK does.
+- **Later, if directory traffic grows:** Client ID Metadata Documents (CIMD), which Claude prefers because dynamic registration makes a new client on every fresh connection. The router's registration is stateless, so that costs nothing in the meantime.
+- **Timing.** Claude waits up to 10 seconds for discovery, registration and token answers, and up to 30 for a refresh. The endpoints answer at once; only the sign-in page waits on the person.
+- **Reviewers.** A Community listing needs no test account. A Verified review asks by email for test access, so the test handle must reach both writing tools.
 - **A newcomer has no passport yet,** and a fingerprint is minted only where a passport stands (`passportStands` in `src/signin.ts`). The sign-in page gains one line: "No name here yet? Make one", which goes to https://happyseaurchin.com/welcome and comes back. Making the name on the page itself is the other way (open question 3).
 
 ## Which beaches
