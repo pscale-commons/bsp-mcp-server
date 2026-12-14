@@ -46,7 +46,12 @@
  * forward, reply and hau always surface — trust is earned before delegated.
  *
  * v2 channel support: grain (side-aware) and pool/marks (flat digit-path).
- * sed: sub-position scanning remains future work.
+ *
+ * A sed (14 Dec 2026, network-sed:keel 5, pool:weft 1262) is scanned, never
+ * acted on: every member reads the one block, so an ask beneath its asker's
+ * own position has reached everyone the moment it is written, and nothing in a
+ * sed is relayed. The scan returns what is new since an arrival-stamp cursor
+ * (scanSed, below); each reader's own AI judges what fits its person.
  */
 
 import { z } from 'zod';
@@ -153,10 +158,6 @@ function scanChannel(
     return { probes };
   }
 
-  if (channelName.startsWith('sed:')) {
-    return { probes, note: 'sed: sub-position scanning is future work — point pscale_networking at a grain or pool for now.' };
-  }
-
   // pool / marks / flat accumulator — probes are the digit-path slots.
   collectFrom(channelBlock, '');
   return { probes };
@@ -197,6 +198,129 @@ function walkPath(block: any, slot: string): any {
     if (cur === undefined) return null;
   }
   return cur;
+}
+
+// ── The sed scan (network-sed:keel 5) ──
+
+/** One ask or reply in a sed: a rider-bearing slot beneath a member's position,
+ *  in the slot shape of sand-rider 3.1 ({_: words, 1: from, 2: reply-to, 3: stamp, 9: rider}). */
+export interface SedItem {
+  address: string;      // '21.2': the position, then the slot beneath it
+  position: string;     // '21'
+  declaration: string;  // the first line of the position's underscore, its member's own words
+  from: string | null;  // field 1, the slot's author
+  text: string;         // the slot's underscore
+  rider: string;        // the rider's own line
+  topic: string | null; // the rider's 5
+  stamp: string | null; // field 3, the arrival stamp (ISO)
+  ms: number;           // that instant, 0 when the slot carries none
+  re: string | null;    // a reply's ask: field 2, else 're: <address>' in its rider
+}
+
+const lineOf = (v: any): string => { while (v && typeof v === 'object') v = v._; return typeof v === 'string' ? v : ''; };
+const firstLine = (s: string, n = 160): string => { const l = s.split('\n')[0].trim(); return l.length > n ? l.slice(0, n - 1) + '…' : l; };
+
+/** The ask a reply names, as '<position>.<slot>': 'sed:network:11.2', '11/2' and '11,2' all read '11.2'. */
+function askAddress(raw: string): string | null {
+  const m = /(\d+)(?:[./,](\d+))?$/.exec(raw.trim().replace(/^sed:[^:\s]+:/, '').replace(/[).,;:]+$/, ''));
+  return m ? (m[2] ? `${m[1]}.${m[2]}` : m[1]) : null;
+}
+
+/**
+ * Scan a sed for what is new since `sinceMs` (epoch milliseconds of the newest
+ * arrival stamp already seen; 0 for everything). Positions are the two-digit
+ * places the beach gives in landing order (11 to 19, 21 …); the root's 9 is the
+ * collective's own, never a member's. The scanner's own positions are the one
+ * its agent_id names ('sed:<collective>:<position>'), every position whose
+ * shell_ref ends in its handle, and every position holding a slot it wrote
+ * (field 1). Returned: the others' asks, and the replies that name one of the
+ * scanner's own asks, oldest first, at most `cap` of them, the marker moving
+ * only as far as what was returned.
+ */
+export function scanSed(block: Block, agentId: string, sinceMs: number, cap = 60) {
+  const items: SedItem[] = [];
+  const declarations = new Map<string, string>();
+  const shells = new Map<string, string>();
+  for (const d1 of '12345678') {
+    const row = (block as any)[d1];
+    if (!row || typeof row !== 'object') continue;
+    for (const d2 of '123456789') {
+      const pos = row[d2];
+      if (pos == null) continue;
+      const position = d1 + d2;
+      const declaration = firstLine(lineOf(pos));
+      declarations.set(position, declaration);
+      if (typeof pos !== 'object') continue;
+      const hidden = pos._ && typeof pos._ === 'object' ? pos._ : null;
+      const ref = typeof pos['1'] === 'string' ? pos['1'] : hidden && typeof hidden['1'] === 'string' ? hidden['1'] : '';
+      if (ref) shells.set(position, ref);
+      for (const d3 of '123456789') {
+        const node = pos[d3];
+        if (!isRider(node)) continue;
+        const rider = lineOf(node['9']);
+        const stamp = typeof node['3'] === 'string' && !isNaN(Date.parse(node['3'])) ? node['3'] : null;
+        const reRaw = typeof node['2'] === 'string' && node['2'].trim() ? node['2'] : (/\bre:\s*(\S+)/i.exec(rider)?.[1] ?? '');
+        items.push({
+          address: `${position}.${d3}`, position, declaration,
+          from: typeof node['1'] === 'string' ? node['1'] : null,
+          text: lineOf(node), rider,
+          topic: typeof node['9']['5'] === 'string' ? node['9']['5'] : null,
+          stamp, ms: stamp ? Date.parse(stamp) : 0,
+          re: reRaw ? askAddress(reRaw) : null,
+        });
+      }
+    }
+  }
+  const handle = agentId.toLowerCase().replace(/^.*[/:]/, '');
+  const named = /^sed:[^:]+:(\d{2,})$/.exec(agentId)?.[1];
+  const mine = new Set<string>(named ? [named] : []);
+  for (const [p, ref] of shells) if (handle && ref.toLowerCase().replace(/^.*[/:]/, '') === handle) mine.add(p);
+  for (const i of items) if (i.from && i.from === agentId) mine.add(i.position);
+  const fresh = (i: SedItem) => (i.ms ? i.ms > sinceMs : sinceMs === 0);
+  const wanted = items
+    .filter((i) => !mine.has(i.position) && fresh(i)
+      && (i.re ? mine.has(i.re.split('.')[0]) && i.re.includes('.') : true))
+    .sort((a, b) => a.ms - b.ms);
+  const shown = wanted.slice(0, cap);
+  return {
+    members: declarations.size,
+    mine: [...mine].sort(),
+    asks: shown.filter((i) => !i.re),
+    replies: shown.filter((i) => i.re),
+    more: wanted.length - shown.length,
+    marker: shown.reduce((m, i) => Math.max(m, i.ms), sinceMs),
+  };
+}
+
+function sedReport(block: Block, channel: string, beach: string, agentId: string, sinceMs: number, hadVerbs: boolean): string {
+  const s = scanSed(block, agentId, sinceMs);
+  const when = (ms: number) => (ms ? new Date(ms).toISOString() : 'the start');
+  const item = (i: SedItem, head: string) => [
+    `## ${i.address}${head} — from ${i.position}: ${i.declaration || '(no declaration)'} — ${i.stamp ?? 'no arrival stamp at its 3'}`,
+    `  ${i.text.length > 600 ? i.text.slice(0, 600) + '…' : i.text}`,
+    ...(i.rider ? [`  rider: ${i.rider}${i.topic ? ` · topic ${i.topic}` : ''}`] : []),
+  ];
+  const L: string[] = [];
+  L.push(`pscale_networking — ${channel} @ ${beach}  (neuron: ${agentId}; a sed broadcasts, so this scan only reads)`);
+  L.push(`${s.members} member${s.members === 1 ? '' : 's'} · your position${s.mine.length === 1 ? '' : 's'}: ${s.mine.length ? s.mine.join(', ') : `none found, so no replies can be yours: pass agent_id "${channel}:<your position>"`}`);
+  L.push('');
+  L.push(`# Asks since the cursor (${s.asks.length})`);
+  for (const a of s.asks) L.push(...item(a, ''));
+  if (!s.asks.length) L.push('(no new asks from the others since the cursor)');
+  L.push('');
+  L.push(`# Replies to your asks (${s.replies.length})`);
+  for (const r of s.replies) L.push(...item(r, ` re ${r.re}`));
+  if (!s.replies.length) L.push('(no new replies to your asks)');
+  L.push('');
+  if (s.more > 0) { L.push(`${s.more} more stand past the new marker: scan again with it.`); L.push(''); }
+  L.push('# Marker');
+  L.push(`previous: ${sinceMs} (${when(sinceMs)})`);
+  L.push(`new:      ${s.marker} (${when(s.marker)})`);
+  L.push(`(a sed's cursor is the newest arrival stamp seen, in milliseconds: store marker_new and pass it back as since_marker)`);
+  L.push('');
+  L.push(`Nothing here is matched or ranked: read each ask against your person's declaration and passport, and tell them only what fits. With their yes, reply beneath your own position, the slot shape of sand-rider 3.1 with the ask at its 2: bsp(agent_id="${beach}", block="${channel}", spindle="<your position>", append=true, content={_: "<your reply>", 1: "<you>", 2: "<the ask's address>", 3: "<now, ISO>", 9: {_: "rider · re: <the ask's address>"}}) (network-sed:keel 6).`);
+  if (hadVerbs) L.push(`(execute is not taken on a sed: a reply is that append, and nothing in a sed is kept, forwarded or shared on.)`);
+  return L.join('\n');
 }
 
 // ── Auto-policy — the candidate verb (substrate-native) ──
@@ -687,6 +811,10 @@ export async function handleNetworking(
   const crow = await loadBlock(beach, channel);
   if (!crow || typeof crow.block !== 'object' || crow.block === null) {
     return { content: [{ type: 'text', text: `No channel at (${beach}, ${channel}).` }] };
+  }
+
+  if (channel.startsWith('sed:')) {
+    return { content: [{ type: 'text', text: sedReport(crow.block, channel, beach, agent_id, sinceMarker, (params.execute ?? []).length > 0) }] };
   }
 
   const { probes, note } = scanChannel(crow.block, channel, agent_id, sinceMarker);
