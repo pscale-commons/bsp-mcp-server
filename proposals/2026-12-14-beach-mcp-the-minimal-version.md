@@ -2,6 +2,27 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## Built (14 December 2026, late night, at David's "Ok, go ahead")
+
+- **`src/beach.ts`:** the five tools, the beach list (`BEACH_MCP_HOME`, default the default beach, and the hosts beneath it), and the rule that writes go only to blocks named for the signer. It also keeps keys, rooms and shared blocks apart, and gives plain results capped at 8,000 characters with the reflection and the full surface's hints dropped.
+  - A vault or fingerprint ring is never read: a signed read of `vault:<name>` would open sealed keys into the chat.
+  - A whole block is never replaced.
+  - A new block is latched to the signer's key.
+- **`src/index.ts`:** `/beach/v1`, with the lazy gate (a write with no key is answered 401 before the SDK) and a session table of its own. A session opened at `/mcp/v1` is never served at `/beach/v1`: otherwise a key hidden for the narrow door could reach the full twelve.
+- **`src/signin.ts`:**
+  - beach-mcp's resource document and its 401;
+  - the handshake accepting `/beach/v1` as any handle;
+  - "New here?" on the key page, which makes `passport:<name>` latched to the chosen passphrase (at least 8 characters, never a name that stands), then hides the key as for anyone.
+- **Tests:**
+  - `scripts/smoke-beach-mcp.ts`: 28 checks, in the CI suite;
+  - nine beach-mcp checks added to `scripts/smoke-signin.ts`, now 70, all passing;
+  - a local run of the router: the five tools, reads, the refusals, the 401 and the key page.
+- **Docs and listing:**
+  - `README.md`, `DEPLOY.md` (the fourth address, `BEACH_PATH`, `BEACH_MCP_HOME`), `CLAUDE.md` (the surface line, the text before it quoted) and `PRIVACY.md` (updated 14 December);
+  - `beach-mcp/server.json` (`io.github.pscale-commons/beach-mcp`, 0.1.0, `https://mcp.happyseaurchin.com/beach/v1`);
+  - the publish workflow, which now takes the folder to publish.
+- **The address:** Railway holds `mcp.happyseaurchin.com` on the router's service. happyseaurchin.com's DNS is at DreamHost, so one record is David's to add there: a `CNAME` for `mcp` pointing to `iy3pudu7.up.railway.app`. Until then, and after, beach-mcp also answers at `https://bsp.hermitcrab.me/beach/v1` once merged.
+
 ## David's answers (14 December, late evening)
 
 - **"We're going to go for the shortened version."** beach-mcp, the minimal version, is the way.
@@ -88,7 +109,7 @@ This is Claude's lazy authentication, checked on 14 December against claude.com/
   - `invalid_grant` for a bad code or refresh;
   - the 401 with `WWW-Authenticate` (`refuseUnsigned`).
 - **What beach-mcp adds:**
-  - Protected-resource metadata whose `resource` is exactly `<origin>/beach/v1`: Claude requires it to equal the URL as the person enters it, path included. It is served at `/.well-known/oauth-protected-resource/beach/v1` and at the bare `/.well-known/oauth-protected-resource`.
+  - Protected-resource metadata whose `resource` is exactly `<origin>/beach/v1`: Claude requires it to equal the URL as the person enters it, path included. It is served at `/.well-known/oauth-protected-resource/beach/v1`. The bare `/.well-known/oauth-protected-resource` stays a 404 that names no handle, as `scripts/smoke-signin.ts` holds it: every 401 this router sends names the exact document, so a client never needs to probe the bare one.
   - Tokens issued for that resource and checked against it, as `/me`'s are.
   - The gate itself, which reads the request's body for the tool's name before the SDK does.
 - **Later, if directory traffic grows:** Client ID Metadata Documents (CIMD), which Claude prefers because dynamic registration makes a new client on every fresh connection. The router's registration is stateless, so that costs nothing in the meantime.

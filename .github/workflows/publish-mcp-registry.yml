@@ -7,6 +7,11 @@
 name: publish-mcp-registry
 on:
   workflow_dispatch:
+    inputs:
+      path:
+        description: "The folder whose server.json to publish: '.' for bsp-mcp, 'beach-mcp' for beach-mcp (the minimal door)"
+        required: true
+        default: '.'
 
 permissions:
   id-token: write   # OIDC token for the registry
@@ -21,8 +26,11 @@ jobs:
         run: |
           curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m).tar.gz" | tar xz mcp-publisher
       - name: Validate server.json
-        run: ./mcp-publisher validate
-      - name: Login (OIDC) and publish
+        working-directory: ${{ inputs.path }}
         run: |
-          ./mcp-publisher login github-oidc
-          ./mcp-publisher publish
+          "$GITHUB_WORKSPACE/mcp-publisher" validate
+      - name: Login (OIDC) and publish
+        working-directory: ${{ inputs.path }}
+        run: |
+          "$GITHUB_WORKSPACE/mcp-publisher" login github-oidc
+          "$GITHUB_WORKSPACE/mcp-publisher" publish

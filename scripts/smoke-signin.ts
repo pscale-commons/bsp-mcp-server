@@ -244,6 +244,28 @@ async function router() {
     ok('a forged bearer → 401', (await c.mcp(c.RES, init(2), 'forged-token-'.repeat(5))).status === 401);
     ok('the fingerprints page says the beach did not answer', (await fetch(`${O}/fingerprints/ada`)).status === 503);
     ok('/mcp/v1 initializes with no token', (await c.mcp(`${O}/mcp/v1`, init(3))).status === 200);
+
+    console.log('\n=== beach-mcp: reading open, the key asked for at the first write (lazy) ===');
+    const BEACH = `${O}/beach/v1`;
+    ok('beach-mcp initializes with no token', (await c.mcp(BEACH, init(4))).status === 200);
+    const write = (name: string) => JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: {} } });
+    const w401 = await c.mcp(BEACH, write('beach_write'));
+    const bw = w401.headers.get('www-authenticate') ?? '';
+    ok('a write with no token → 401, before the SDK', w401.status === 401);
+    ok("…naming beach-mcp's own metadata", bw.includes(`resource_metadata="${O}/.well-known/oauth-protected-resource/beach/v1"`), bw);
+    ok('room_say is a write too', (await c.mcp(BEACH, write('room_say'))).status === 401);
+    ok('a read is let through (no 401)', (await c.mcp(BEACH, write('beach_read'))).status !== 401);
+    const bprm = await (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).json();
+    ok("beach-mcp's resource is its address as entered", bprm.resource === BEACH && bprm.authorization_servers?.[0] === O, JSON.stringify(bprm));
+    const bcl = await c.register();
+    const ask = new URLSearchParams({ response_type: 'code', client_id: bcl.client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge: 'c'.repeat(43), code_challenge_method: 'S256', state: 's', resource: BEACH });
+    const bpage = await (await fetch(`${O}/oauth/authorize?${ask}`)).text();
+    ok('the key page takes beach-mcp\'s resource, the handle left free', /Hide your key from your AI/.test(bpage) && !/readonly/.test(bpage.match(/name="handle"[^>]*/)?.[0] ?? ''));
+    ok('…and offers a newcomer a name', /New here\?/.test(bpage));
+    const full = await c.mcp(`${O}/mcp/v1`, init(6));
+    const sid = full.headers.get('mcp-session-id') ?? '';
+    const cross = await fetch(BEACH, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'mcp-session-id': sid }, body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }) });
+    ok("a full session's id is never served at beach-mcp's address", cross.status === 404);
   } finally {
     await stop(child);
   }

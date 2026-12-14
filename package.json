@@ -53,6 +53,7 @@
     "smoke:liquid-birth": "tsx scripts/smoke-liquid-birth.ts",
     "smoke:reference-table": "tsx scripts/smoke-reference-table.ts",
     "smoke:networking": "tsx scripts/smoke-networking.ts",
+    "smoke:beach-mcp": "tsx scripts/smoke-beach-mcp.ts",
     "smoke:sand": "tsx scripts/smoke-sand.ts",
     "smoke:gray": "tsx scripts/smoke-gray.ts",
     "smoke:gray-vectors": "tsx scripts/smoke-gray-vectors.ts",
