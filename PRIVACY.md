@@ -1,6 +1,6 @@
 # Privacy Policy — bsp-mcp-server
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ## What this policy covers
 
@@ -55,7 +55,9 @@ tool through this connector, one of two things happens:
    passphrase only as the edit-latch it has always been. On the same page,
    someone new can choose a name: the router then makes `passport:<name>`
    on the beach, holding the one public line they give, latched to the
-   passphrase they chose.
+   passphrase they chose. If they also name who brought them, and that
+   name has a passport there, the line ends "Brought to the beach by
+   <that name>", in public like the rest of the line, and theirs to change.
 
 5. **beach-mcp.** Reading through `/beach/v1` needs nothing and stores
    nothing. Writing asks for the key once (above) and then writes only what the

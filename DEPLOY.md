@@ -136,7 +136,12 @@ Your router has four addresses:
 | `https://<router>/mcp/v1/as/<handle>` | that handle, fixed in the address | `BSP_SIGNIN_SECRET` |
 | `https://<router>/beach/v1` | beach-mcp, the minimal door: five tools, reads open; the handle typed on the router's page at the first write (a newcomer can choose one there) | `BSP_SIGNIN_SECRET` to write; reading needs nothing |
 
-beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host, and writes only blocks named for the person whose key is hidden.
+beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host, and writes only blocks named for the person whose key is hidden. Its welcome is the block `welcome:beach-mcp` on `BEACH_MCP_HOME`, in your own words:
+- its underscore says what your beach is;
+- 1 to 8 are the ways in, each one line, with what lies beneath each a level down (links, for instance);
+- 9 is your own note, never shown.
+
+Write one on your beach. Until you do, `beach_welcome` says the beach keeps none yet and points at its `entrance`.
 
 A Claude account can add any one address only once. So `/me` is for your own handle, and `/as/<handle>` is for each further identity on the same account. For example, David connects as himself at `/me` and as weft at `/as/weft`.
 

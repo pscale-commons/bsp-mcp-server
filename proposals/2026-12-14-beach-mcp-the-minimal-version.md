@@ -2,6 +2,26 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## Built next (15 December 2026, at David's "yes, build the welcome block and brought-by")
+
+- **The welcome, as a block.** `welcome:beach-mcp` stands on beach.happyseaurchin.com, written by weft for happyseaurchin and latched to weft's key.
+  - Its underscore says what the beach is, in plain words.
+  - 1 to 6 are the ways in: play, look around, talk, keep things of your own, meet the people you know, and understand. Each has the pages beneath it, as links.
+  - 9 is the keeper's note, never shown.
+  - It holds links and plain words only, no instructions to an AI. Change the block and every welcome changes with it, with no deploy.
+- **`beach_welcome`** reads that block at the depth asked: 0 shows each way in as one line, 1 what lies beneath each, 2 all of it.
+  - For a name, or for the person whose key is hidden, it also says what already stands under that name: the passport's line first, then the blocks named for it, up to 24, and how to list the rest. A free name is said to be free.
+  - A beach that keeps no welcome block says so, and points at its `entrance`.
+- **Who brought you.** The key page's "New here?" asks, optionally, "Who brought you here?".
+  - The name given must have a passport on that beach. The new passport's line then ends "Brought to the beach by <name>."
+  - It is recorded once, in the newcomer's own line, which is public and theirs to change. This is the beach-level form of experience-points 1.111, "the first one they came by, recorded once".
+  - Nothing is posted in the friend's room.
+- **`room_say`** now sends the person's key with the line, as every pool commit on the full surface does. An open room still takes anyone's line, and a room latched at its root now takes its holder's. Before this, a person could not say a line in their own latched room through this door.
+- **Tests:**
+  - `smoke-beach-mcp` now has 35 checks.
+  - `smoke-signin` has 183 with a pscale-beach checkout, 19 of them new. They include the first run, end to end, of a new name made on beach-mcp's page with who brought them, its first `beach_write` and `room_say`, and the refusal at a room latched to another hand.
+  - The whole offline suite passes locally, 50 suites.
+
 ## Built (14 December 2026, late night, at David's "Ok, go ahead")
 
 - **`src/beach.ts`:** the five tools, the beach list (`BEACH_MCP_HOME`, default the default beach, and the hosts beneath it), and the rule that writes go only to blocks named for the signer. It also keeps keys, rooms and shared blocks apart, and gives plain results capped at 8,000 characters with the reflection and the full surface's hints dropped.
