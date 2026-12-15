@@ -12,13 +12,17 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { createServer } from './server.js';
 import { looksWindow } from './looks.js';
 import { forgetDerived } from './keys.js';
-import { SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, signinRoute, type SignedIn } from './signin.js';
+import { ANY, SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, refuseUnsignedBeach, signinRoute, type SignedIn } from './signin.js';
+import { BEACH_PATH, callsAWrite, createBeachServer } from './beach.js';
 
 const PORT = parseInt(process.env.PORT || '3001', 10);
 const MCP_PATH = process.env.MCP_PATH || '/mcp/v1';
 const REFLECTION_PATH = '/reflection';
 
 const transports = new Map<string, StreamableHTTPServerTransport>();
+// beach-mcp's sessions stand in a table of their own, so a session opened at one address is never
+// served at the other: a key hidden for the narrow door reaches only its five tools.
+const beachTransports = new Map<string, StreamableHTTPServerTransport>();
 
 // ── The silent-misroute guard: duplicate in-flight request ids ──
 //
@@ -75,6 +79,17 @@ function createSession(signedAs?: string, signedAt?: string, signedBy?: SignedIn
   return transport;
 }
 
+/** A beach-mcp session (src/beach.ts): the five tools, open to read; the key, where one rides a
+ *  request, reaches the tools through that request's own auth, never through the session. */
+function createBeachSession(): StreamableHTTPServerTransport {
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: () => randomUUID(),
+    enableJsonResponse: true,
+  });
+  createBeachServer().connect(transport);
+  return transport;
+}
+
 const httpServer = createHttpServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
@@ -103,8 +118,9 @@ const httpServer = createHttpServer(async (req, res) => {
   // is answered 401, which is what starts a client's sign-in. MCP_PATH itself is
   // untouched: open and keyless.
   if (await signinRoute(req, res, url, MCP_PATH)) return;
-  const address = asHandle(url.pathname, MCP_PATH);
-  if (url.pathname !== MCP_PATH && !address) {
+  const beachDoor = url.pathname === BEACH_PATH;
+  const address = beachDoor ? null : asHandle(url.pathname, MCP_PATH);
+  if (url.pathname !== MCP_PATH && !address && !beachDoor) {
     res.writeHead(404);
     res.end(JSON.stringify({ error: `bsp-mcp endpoint at ${MCP_PATH}` }));
     return;
@@ -146,11 +162,41 @@ const httpServer = createHttpServer(async (req, res) => {
     }
   }
 
+  // BEACH-MCP (src/beach.ts): reading is open to anyone. A call to a tool that writes, carrying no
+  // hidden key, is answered 401 here, before the SDK, so the client opens the key page and makes the
+  // same call again (Claude's lazy authentication); a 401 inside the SDK would arrive as a plain tool
+  // result and open nothing. A token riding any request is checked against this address and handed
+  // to the tools through the request's own auth.
+  if (beachDoor) {
+    const origin = originOf(req);
+    const auth = SIGNIN_ON && req.headers.authorization ? await authFor(req, ANY, `${origin}${BEACH_PATH}`) : null;
+    if (auth === 'unreachable') {
+      res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '5' });
+      res.end(JSON.stringify({ error: 'the beach did not answer while opening this key; try again' }));
+      return;
+    }
+    if (auth) (req as typeof req & { auth?: typeof auth }).auth = auth;
+    else if (req.method === 'POST' && callsAWrite(body)) {
+      if (!SIGNIN_ON) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          jsonrpc: '2.0',
+          error: { code: -32001, message: 'This router hides no keys (it has no BSP_SIGNIN_SECRET), so beach-mcp here reads but does not write.' },
+          id: (body && typeof body === 'object' && 'id' in body) ? (body as any).id : null,
+        }));
+        return;
+      }
+      refuseUnsignedBeach(res, origin);
+      return;
+    }
+  }
+  const table = beachDoor ? beachTransports : transports;
+
   const sessionId = req.headers['mcp-session-id'] as string | undefined;
 
-  console.log(`${req.method} ${MCP_PATH} | session: ${sessionId || 'none'} | known: ${sessionId ? transports.has(sessionId) : 'n/a'} | sessions: ${transports.size}`);
+  console.log(`${req.method} ${beachDoor ? BEACH_PATH : MCP_PATH} | session: ${sessionId || 'none'} | known: ${sessionId ? table.has(sessionId) : 'n/a'} | sessions: ${table.size}`);
 
-  if (sessionId && transports.has(sessionId)) {
+  if (sessionId && table.has(sessionId)) {
     const ids = req.method === 'POST' ? requestIds(body) : [];
     const live = inflight.get(sessionId) ?? new Set<string | number>();
     const clash = ids.find((id) => live.has(id));
@@ -180,7 +226,7 @@ const httpServer = createHttpServer(async (req, res) => {
         if (s.size === 0) inflight.delete(sessionId);
       });
     }
-    await transports.get(sessionId)!.handleRequest(req, res, body);
+    await table.get(sessionId)!.handleRequest(req, res, body);
     return;
   }
 
@@ -200,9 +246,9 @@ const httpServer = createHttpServer(async (req, res) => {
       return;
     }
     if (sessionId) delete req.headers['mcp-session-id'];
-    const transport = createSession(signedAs, signedAt, signedBy);
+    const transport = beachDoor ? createBeachSession() : createSession(signedAs, signedAt, signedBy);
     await transport.handleRequest(req, res, body);
-    if (transport.sessionId) transports.set(transport.sessionId, transport);
+    if (transport.sessionId) table.set(transport.sessionId, transport);
     return;
   }
 
@@ -220,10 +266,10 @@ const httpServer = createHttpServer(async (req, res) => {
   }
 
   if (req.method === 'DELETE') {
-    if (sessionId && transports.has(sessionId)) {
-      const transport = transports.get(sessionId)!;
+    if (sessionId && table.has(sessionId)) {
+      const transport = table.get(sessionId)!;
       await transport.handleRequest(req, res, body);
-      transports.delete(sessionId);
+      table.delete(sessionId);
       inflight.delete(sessionId);
       forgetDerived(sessionId); // the pairs the session derived go with it
     } else {

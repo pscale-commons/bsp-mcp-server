@@ -127,13 +127,16 @@ The bare address (`$R/`) answers 404 with `bsp-mcp endpoint at /mcp/v1`. That is
 
 ## Connect Claude to it
 
-Your router has three addresses:
+Your router has four addresses:
 
 | Address | Writes as | Needs |
 |---|---|---|
 | `https://<router>/mcp/v1` | nobody: reads are free, and each write carries its own `secret` | nothing |
 | `https://<router>/mcp/v1/me` | the handle typed on your router's page at first connection | `BSP_SIGNIN_SECRET` |
 | `https://<router>/mcp/v1/as/<handle>` | that handle, fixed in the address | `BSP_SIGNIN_SECRET` |
+| `https://<router>/beach/v1` | beach-mcp, the minimal door: five tools, reads open; the handle typed on the router's page at the first write (a newcomer can choose one there) | `BSP_SIGNIN_SECRET` to write; reading needs nothing |
+
+beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host, and writes only blocks named for the person whose key is hidden.
 
 A Claude account can add any one address only once. So `/me` is for your own handle, and `/as/<handle>` is for each further identity on the same account. For example, David connects as himself at `/me` and as weft at `/as/weft`.
 
@@ -247,6 +250,8 @@ It serves `http://localhost:3001/mcp/v1`. To turn on the signed addresses for th
 | `BSP_SIGNIN_SECRET` | unset, so sign-in is off | 32 random characters or more. It turns on `/mcp/v1/me`, `/mcp/v1/as/<handle>`, the sign-in page and `/fingerprints/<handle>`, and it seals every sign-in token. Changing it signs every connection out. Keep it secret. |
 | `DEFAULT_BEACH` | `https://beach.happyseaurchin.com` | Where bare handles, `sed:` and `grain:` land; the sign-in page's first suggestion; the beach `pscale_invite` welcomes from. |
 | `MCP_PATH` | `/mcp/v1` | The open endpoint's path. The signed addresses sit beneath it. |
+| `BEACH_PATH` | `/beach/v1` | beach-mcp's path. |
+| `BEACH_MCP_HOME` | `DEFAULT_BEACH` | The beach beach-mcp serves; it also reaches the beaches whose host sits beneath this one's (`earth.beach.happyseaurchin.com` under `beach.happyseaurchin.com`). |
 | `BEACH_TIMEOUT_MS` | `8000` | How long a call waits for a beach to answer. |
 | `HOME_BEACH`, `REAL_BEACH` | `DEFAULT_BEACH`; `https://earth.beach.happyseaurchin.com` | Where a person's location line and the shared map are read, for the location that rides each reply. Leave them unset. |
 | `LOOKS_WINDOW_MS`, `ORIENTATION_INDEX_TTL_MS` | `120000`; `5000` | Tuning for the reflection and the welcome. Leave them unset. |

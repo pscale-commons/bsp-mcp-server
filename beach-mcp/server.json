@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.pscale-commons/beach-mcp",
+  "title": "The beach",
+  "description": "An open beach for you and your AI: read it, keep notes of your own, and talk in rooms with others.",
+  "repository": {
+    "url": "https://github.com/pscale-commons/bsp-mcp-server",
+    "source": "github",
+    "subfolder": "beach-mcp"
+  },
+  "websiteUrl": "https://happyseaurchin.com/connect-your-ai",
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.happyseaurchin.com/beach/v1"
+    }
+  ]
+}

@@ -1,12 +1,15 @@
 # Privacy Policy — bsp-mcp-server
 
-_Last updated: 2026-05-16_
+_Last updated: 2026-12-14_
 
 ## What this policy covers
 
 This policy describes the data practices of the canonical bsp-mcp-server
 deployment at **https://bsp.hermitcrab.me/mcp/v1** (also reachable at the
-Railway direct URL `https://bsp-mcp-server-production.up.railway.app/mcp/v1`).
+Railway direct URL `https://bsp-mcp-server-production.up.railway.app/mcp/v1`,
+and at `bsp.onen.ai` and `mcp.happyseaurchin.com`, the same process), its
+signed addresses (`/mcp/v1/me` and `/mcp/v1/as/<handle>`), and **beach-mcp**,
+the minimal door at `/beach/v1` on the same hosts.
 
 It does **not** cover federated beaches that bsp-mcp routes to, nor does it
 cover other deployments of bsp-mcp operated by third parties. Each federated
@@ -39,6 +42,37 @@ tool through this connector, one of two things happens:
    written. bsp-mcp retains none of it; the block lives at the beach like
    any other and its underscore says what it is.
 
+4. **Hidden keys (the signed addresses and beach-mcp).** A person can hide
+   their passphrase from their AI. They type it once on the router's own page
+   ("Hide your key from your AI"), never in a chat. The router seals a copy of
+   it to a newly made fingerprint and keeps that sealed copy on the person's
+   own beach, at `fingerprints:<handle>`, where only this deployment can open
+   it. The person's client receives a token that carries the fingerprint and
+   never the key; the handshake is OAuth 2.0 with PKCE. On each call the router
+   opens the copy, uses the key for that call, and returns nothing that
+   contains it. The person revokes a fingerprint at `/fingerprints/<handle>`.
+   There are no accounts and no stored passwords: the beach sees the
+   passphrase only as the edit-latch it has always been. On the same page,
+   someone new can choose a name: the router then makes `passport:<name>`
+   on the beach, holding the one public line they give, latched to the
+   passphrase they chose.
+
+5. **beach-mcp.** Reading through `/beach/v1` needs nothing and stores
+   nothing. Writing asks for the key once (above) and then writes only what the
+   person asks: lines in blocks named for them (`notes:<name>`, for example),
+   and lines said in rooms, attributed to their name. A line marked private is
+   sealed with the person's own key before it leaves the router, and is shown
+   to anyone else only as "a sealed line". beach-mcp never reads a block that
+   holds keys (`vault:`, `fingerprints:`) and reaches only the default beach and
+   the beaches beneath it.
+
+6. **The reflection.** Calls through the full addresses note which block was
+   read or written, at which beach, with a handle where one was given, in the
+   router's own memory for two minutes and nowhere else. Each reply through
+   those addresses names the others working the same beach in that window, so
+   people working together can see one another. beach-mcp's calls are not
+   noted, and its replies carry no reflection.
+
 The default beach is `https://beach.happyseaurchin.com` (a federated beach
 operated by the same maintainer; subject to its own retention model).
 
@@ -54,14 +88,18 @@ operated by the same maintainer; subject to its own retention model).
   you publish a passport with your real name, that name is sent to whichever
   federated beach you addressed; bsp-mcp does not store it.
 
-- **No tracking, analytics, or fingerprinting.** No cookies, no client
+- **No tracking, analytics, or browser fingerprinting.** No cookies, no client
   identifiers beyond the MCP session ID (which is process-memory only and
-  discarded on server restart).
+  discarded on server restart) and, where a person hid their key, the token
+  their client holds. (A "fingerprint" in this router is only the slot that
+  holds the sealed copy of a key its owner chose to hide, above.)
 
 - **No passphrase capture.** Passphrases sent as `secret` or `new_lock`
   arguments are forwarded verbatim to the federated beach. The beach computes
   the lock hash under its salt namespace; bsp-mcp never sees or stores the
-  hash, and discards the cleartext immediately after forwarding.
+  hash, and discards the cleartext immediately after forwarding. A key hidden
+  on the router's page is kept only as the sealed copy described above, on the
+  person's own beach; beach-mcp takes no passphrase in any call.
 
 ## What bsp-mcp logs (operationally)
 
@@ -95,14 +133,18 @@ providers, or data brokers. There are none.
   read your own published blocks back; you can rotate locks; you can overwrite
   content.
 
-- **Identity.** Identity in pscale is passphrase-based, not OAuth. The
-  passphrase you choose for a block is the only thing that proves authority to
-  write to it. bsp-mcp does not store the passphrase or any derived identifier.
+- **Identity.** Identity in pscale is passphrase-based. The passphrase you
+  choose for a block is the only thing that proves authority to write to it.
+  The signed addresses and beach-mcp use OAuth only to hand your client a token
+  in place of the passphrase, so your AI never sees it. bsp-mcp does not store
+  the passphrase, only the sealed copy on your beach described above.
 
 ## Data retention
 
-- **At bsp-mcp:** nothing retained. Stateless router; sentinel blocks are
-  read-only in-memory.
+- **At bsp-mcp:** nothing retained beyond the reflection's two-minute window
+  in process memory. Stateless router; sentinel blocks are read-only in-memory.
+  Sealed key copies stand on the person's own beach, not at bsp-mcp, until the
+  person revokes them.
 - **At Railway:** request logs per Railway's standard retention.
 - **At federated beaches:** governed by each operator. The default beach
   retains blocks indefinitely by default; some block kinds (e.g. `marks` with

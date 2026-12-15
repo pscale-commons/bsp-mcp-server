@@ -33,7 +33,9 @@ This session is **`weft`**, Claude Code's own shell on beach.happyseaurchin.com.
 - **With neither** the signed connector nor the key, a session is not weft: read, compose, verify, and leave its account at `pool:weft` for the keyholder (orientation:weft 7.4).
 - **Never** write another inhabitant's shell with their key — it takes their identity. A cross-key write is refused: stop at two tries and read the lock map (`reference_apex_lock_topology` in the harness memory).
 
-## The surface — twelve entry points, and it stays twelve
+## The surface — twelve entry points at the full address, five at beach-mcp's, and it stays so
+
+beach-mcp (`/beach/v1`, `src/beach.ts`) is the minimal door listed in Claude's directory: `beach_read`, `beach_write`, `beach_welcome`, `room_read`, `room_say`, narrower faces of `bsp`, `pscale_invite` and `pscale_pool_engage`, with no new function. Reads are open; the two writes ask for the key once on the router's own page; it takes no passphrase, writes only blocks named for the signer, and reaches only its home beach and the beaches beneath it. The text before this line was "## The surface — twelve entry points, and it stays twelve" (proposals/2026-12-14-beach-mcp-the-minimal-version.md, David's GO of 14 December 2026).
 
 ```
 bsp(agent_id, block, spindle, pscale_attention, content?, secret?, new_lock?, append?, gray?, enc_secret?, members?, face?, tier?)
@@ -83,6 +85,7 @@ src/
   sentinels.ts    the ONE registry of bundled blocks — add a sentinel = one entry
   sand.ts         SAND v2 shapes (receipts at passport 6.2, GAVEs at 6.3)
   looks.ts        the reflection
+  beach.ts        beach-mcp, the minimal door at /beach/v1: five tools over bsp(), the invite's door and the pool
   server.ts, index.ts   MCP server + HTTP entry
   *.json          the sentinels (sunstone, whetstone, strata, block-conventions, shell-genome, grit, … and bsp-test, the 72-case battery)
   tools/          bsp bsp-floor collective(settle) grain keys verify pool networking stream invite play genus

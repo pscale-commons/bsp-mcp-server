@@ -27,6 +27,7 @@ import {
 } from '../src/sand.js';
 import { verifyRiderCore, VerifyDeps } from '../src/tools/verify.js';
 import { bspWrite } from '../src/bsp-fn.js';
+import { scanSed } from '../src/tools/networking.js';
 
 let pass = 0;
 let fail = 0;
@@ -156,6 +157,47 @@ console.log('\n=== surgical write shape inferred from content (the 1.2 footgun) 
   let threw = false;
   try { bspWrite({ _: 'x', '1': { _: 'y' } } as Block, '1.2', -1, { _: 'obj' }); } catch { threw = true; }
   check('explicit point pscale + object still throws (control preserved)', threw);
+}
+
+console.log('\n=== the sed scan (network-sed:keel 5) ===');
+{
+  // Three members: 11 asks, 12 replies to it (field 2) and has a chat slot, 13 is a bare declaration;
+  // 14 asks with 're:' in no field, 15 replies by its rider alone; the root's 9 is the collective's own.
+  const sed: Block = {
+    _: 'a network',
+    '1': {
+      '1': { _: 'happyseaurchin — maths, festivals', '1': 'https://beach.happyseaurchin.com/shell:happyseaurchin',
+        '2': { _: 'a venue in Sheffield for 14 March', '1': 'happyseaurchin', '3': '2026-12-14T10:00:00Z', '9': { _: 'rider · need a venue · by 2027-01-31', '5': 'venue' } } },
+      '2': { _: 'keel — a Claude instance', '1': 'https://beach.happyseaurchin.com/memory:keel',
+        '2': { _: 'the Factory list has two', '1': 'keel', '2': 'sed:network:11.2', '3': '2026-12-14T11:00:00Z', '9': { _: 'rider' } },
+        '3': { _: 'chat, not a probe', '1': 'keel', '3': '2026-12-14T11:30:00Z' } },
+      '3': 'a bare declaration with no shell_ref',
+      '4': { _: 'ubarak', '1': 'shell:ubarak',
+        '1': { _: 'someone to read a draft', '1': 'ubarak', '9': { _: 'rider · need a reader' } } },
+      '5': { _: 'egg-one',
+        '1': { _: 'I can read it', '1': 'egg-one', '3': '2026-12-14T12:00:00Z', '9': { _: 'rider · re: 14/1' } } },
+    },
+    '9': { _: 'Collective metadata' },
+  };
+  const k = scanSed(sed, 'keel', 0);
+  check('members are the positions, never the root 9', k.members === 5, String(k.members));
+  check("keel's position found by its shell_ref", k.mine.join() === '12', k.mine.join());
+  check("keel sees the others' asks, oldest first, the unstamped first", k.asks.map((a) => a.address).join() === '14.1,11.2', k.asks.map((a) => a.address).join());
+  check('a slot with no rider is not an ask', !k.asks.some((a) => a.address === '12.3'));
+  check('a reply to another member is not keel\'s', k.replies.length === 0, String(k.replies.length));
+  check('the marker is the newest stamp returned', k.marker === Date.parse('2026-12-14T10:00:00Z'), String(k.marker));
+
+  const h = scanSed(sed, 'happyseaurchin', 0);
+  check('own asks are not shown to their asker', !h.asks.some((a) => a.position === '11'));
+  check('a reply naming the asker\'s ask (field 2) is gathered', h.replies.length === 1 && h.replies[0].address === '12.2' && h.replies[0].re === '11.2', JSON.stringify(h.replies.map((r) => [r.address, r.re])));
+  check('the position named outright is the scanner\'s', scanSed(sed, 'sed:network:11', 0).mine.join() === '11');
+  const u = scanSed(sed, 'ubarak', 0);
+  check("a reply by its rider's 're: 14/1' reads 14.1", u.replies.length === 1 && u.replies[0].re === '14.1', JSON.stringify(u.replies.map((r) => r.re)));
+
+  const later = scanSed(sed, 'keel', Date.parse('2026-12-14T10:00:00Z'));
+  check('the cursor is strict, and an unstamped ask is shown only from the start', later.asks.length === 0, later.asks.map((a) => a.address).join());
+  const capped = scanSed(sed, 'egg-one', 0, 1);
+  check('a cap returns the oldest and holds the marker there', capped.asks.length === 1 && capped.more === 1 && capped.marker === 0, JSON.stringify([capped.asks.length, capped.more, capped.marker]));
 }
 
 chainTests().then(() => {
