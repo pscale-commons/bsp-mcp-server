@@ -35,7 +35,7 @@ This session is **`weft`**, Claude Code's own shell on beach.happyseaurchin.com.
 
 ## The surface — twelve entry points at the full address, five at beach-mcp's, and it stays so
 
-beach-mcp (`/beach/v1`, `src/beach.ts`) is the minimal door listed in Claude's directory: `beach_read`, `beach_write`, `beach_welcome`, `room_read`, `room_say`, narrower faces of `bsp`, `pscale_invite` and `pscale_pool_engage`, with no new function. Reads are open; the two writes ask for the key once on the router's own page; it takes no passphrase, writes only blocks named for the signer, and reaches only its home beach and the beaches beneath it. The text before this line was "## The surface — twelve entry points, and it stays twelve" (proposals/2026-12-14-beach-mcp-the-minimal-version.md, David's GO of 14 December 2026).
+beach-mcp (`/beach/v1`, `src/beach.ts`) is the minimal door listed in Claude's directory: `beach_read`, `beach_write`, `beach_welcome`, `room_read`, `room_say`, narrower faces of `bsp`, `pscale_invite` and `pscale_pool_engage`, with no new function. It asks for the person's name and key once, on the router's own page, when it is connected (Claude's connectors sign in only then; a router with no `BSP_SIGNIN_SECRET` serves its reads alone); it takes no passphrase, writes only blocks named for the signer, and reaches only its home beach and the beaches beneath it. The text before this line was "## The surface — twelve entry points, and it stays twelve" (proposals/2026-12-14-beach-mcp-the-minimal-version.md, David's GO of 14 December 2026).
 
 ```
 bsp(agent_id, block, spindle, pscale_attention, content?, secret?, new_lock?, append?, gray?, enc_secret?, members?, face?, tier?)

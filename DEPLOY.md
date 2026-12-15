@@ -134,7 +134,7 @@ Your router has four addresses:
 | `https://<router>/mcp/v1` | nobody: reads are free, and each write carries its own `secret` | nothing |
 | `https://<router>/mcp/v1/me` | the handle typed on your router's page at first connection | `BSP_SIGNIN_SECRET` |
 | `https://<router>/mcp/v1/as/<handle>` | that handle, fixed in the address | `BSP_SIGNIN_SECRET` |
-| `https://<router>/beach/v1` | beach-mcp, the minimal door: five tools, reads open; the handle typed on the router's page at the first write (a newcomer can choose one there) | `BSP_SIGNIN_SECRET` to write; reading needs nothing |
+| `https://<router>/beach/v1` | beach-mcp, the minimal door: five tools; the handle typed on the router's page when the connector is added (a newcomer can choose one there) | `BSP_SIGNIN_SECRET` (without it, beach-mcp reads and does not write) |
 
 beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host, and writes only blocks named for the person whose key is hidden. Its welcome is the block `welcome:beach-mcp` on `BEACH_MCP_HOME`, in your own words:
 - its underscore says what your beach is;

@@ -59,8 +59,8 @@ tool through this connector, one of two things happens:
    name has a passport there, the line ends "Brought to the beach by
    <that name>", in public like the rest of the line, and theirs to change.
 
-5. **beach-mcp.** Reading through `/beach/v1` needs nothing and stores
-   nothing. Writing asks for the key once (above) and then writes only what the
+5. **beach-mcp.** `/beach/v1` asks for the key once, when it is connected
+   (above). Reading through it stores nothing, and writing writes only what the
    person asks: lines in blocks named for them (`notes:<name>`, for example),
    and lines said in rooms, attributed to their name. A line marked private is
    sealed with the person's own key before it leaves the router, and is shown

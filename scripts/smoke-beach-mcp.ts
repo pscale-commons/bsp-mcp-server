@@ -14,7 +14,7 @@
  * Run: npx tsx scripts/smoke-beach-mcp.ts
  */
 
-import { BEACH_CAP, BEACH_HOME, beachOf, callsAWrite, namedFor, ownBlock, tidy, waysIn } from '../src/beach.js';
+import { BEACH_CAP, BEACH_HOME, beachOf, callsAWrite, kindsOf, namedFor, ownBlock, tidy, waysIn } from '../src/beach.js';
 
 let pass = 0;
 let fail = 0;
@@ -74,6 +74,11 @@ check('a way in given as a node voices its underscore', waysIn({ _: { _: 'Deep w
 const names = ['passport:anna', 'notes:anna', 'pool:anna', 'vault:anna', 'fingerprints:anna', 'notes:hanna', 'passport:bob', 'anna', 'grain:anna-bob'];
 check('the blocks named for a name, sorted, keys left out', namedFor('anna', names).join(' ') === 'notes:anna passport:anna pool:anna', namedFor('anna', names).join(' '));
 check('a name nothing stands under has none', namedFor('cara', names).length === 0);
+
+console.log('\n=== the beach by kind, when no block is named ===');
+const kinds = kindsOf(['archive:a:1', 'archive:b:2', 'archive:c:3', 'pool:anna', 'pool:bob', 'passport:anna', 'lighthouse', 'entrance']);
+check('kinds by count, the most first, a tie by name', kinds.map(([k, n]) => `${k} ${n}`).join(' · ') === 'archive 3 · (no colon) 2 · pool 2 · passport 1', kinds.map(([k, n]) => `${k} ${n}`).join(' · '));
+check('a kind is the part before the first colon', kindsOf(['archive:function:meeting:2026']).map(([k]) => k).join() === 'archive');
 
 console.log(`\n=== ${pass} passed, ${fail} failed ===\n`);
 process.exit(fail === 0 ? 0 : 1);
