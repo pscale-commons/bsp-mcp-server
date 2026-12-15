@@ -248,22 +248,23 @@ async function router() {
     ok('the fingerprints page says the beach did not answer', (await fetch(`${O}/fingerprints/ada`)).status === 503);
     ok('/mcp/v1 initializes with no token', (await c.mcp(`${O}/mcp/v1`, init(3))).status === 200);
 
-    console.log('\n=== beach-mcp: open at the first rung, three tools that read ===');
+    console.log('\n=== beach-mcp: open at the first rung, three tools that read, and no sessions ===');
     const BEACH = `${O}/beach/v1`;
+    const toolsOf = async (r: Response) => { const t = await r.text(); return ((JSON.parse(t.includes('data:') ? t.split('data:').pop()! : t).result?.tools ?? []) as any[]).map((x) => x); };
     const bInit = await c.mcp(BEACH, init(4));
     ok('beach-mcp initializes with no token', bInit.status === 200);
-    const bSid = bInit.headers.get('mcp-session-id') ?? '';
-    await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }), undefined, bSid);
-    const listed = await (await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/list' }), undefined, bSid)).text();
-    const bTools = (JSON.parse(listed.includes('data:') ? listed.split('data:').pop()! : listed).result?.tools ?? []) as any[];
+    ok('…and opens no session: no session id comes back', !bInit.headers.get('mcp-session-id'), String(bInit.headers.get('mcp-session-id')));
+    const bTools = await toolsOf(await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/list' })));
+    ok('a first request that is not the handshake is served, so a reconnecting client is never refused', bTools.length === 3, JSON.stringify(bTools.map((t) => t.name)));
     ok('three tools, every one only reading', bTools.map((t) => t.name).sort().join() === 'beach_read,beach_welcome,room_read' && bTools.every((t) => t.annotations?.readOnlyHint === true), bTools.map((t) => t.name).join());
     ok('no key is asked for: no resource document at its address', (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).status === 404);
     const bAsk = await fetch(`${O}/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: (await c.register()).client_id, redirect_uri: CB, code_challenge: 'c'.repeat(43), code_challenge_method: 'S256', state: 's', resource: BEACH })}`, { redirect: 'manual' });
     ok('…and the key page will not take its address', bAsk.status === 302 && (bAsk.headers.get('location') ?? '').includes('error=invalid_target'), `${bAsk.status} ${bAsk.headers.get('location')}`);
     const full = await c.mcp(`${O}/mcp/v1`, init(6));
     const sid = full.headers.get('mcp-session-id') ?? '';
-    const cross = await fetch(BEACH, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'mcp-session-id': sid }, body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }) });
-    ok("a full session's id is never served at beach-mcp's address", cross.status === 404);
+    const crossTools = await toolsOf(await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }), undefined, sid));
+    ok("a full session's id at beach-mcp's address reaches its three tools and nothing more", crossTools.map((t) => t.name).sort().join() === 'beach_read,beach_welcome,room_read', crossTools.map((t) => t.name).join());
+    ok('a GET is answered 405: no stream is kept', (await fetch(BEACH, { headers: { Accept: 'text/event-stream' } })).status === 405);
   } finally {
     await stop(child);
   }

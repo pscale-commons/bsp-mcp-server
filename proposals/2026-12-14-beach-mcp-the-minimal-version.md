@@ -2,6 +2,17 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## No sessions (15 December 2026, at David's "yes, prepare the stateless PR")
+
+- **What the log showed.** Each new connection Claude made to `/beach/v1` began with a request that was not the handshake, carrying no session. The SDK answered it "Server not initialized" (400). A connector still marked as needing sign-in from #669 gave up there, so its reconnect was refused. David's disconnect and reconnect went through only after two 400s, and every connection since has opened with one.
+- **The change.** beach-mcp keeps no sessions. Its tools hold nothing between calls, so every POST is served whole by a fresh server on a transport with no session generator (the SDK's stateless mode).
+  - Whatever a client sends first is answered.
+  - A session id a client carries is ignored, so a full session's id at this address reaches these three tools and nothing more.
+  - A GET or DELETE is answered 405, as the MCP spec allows a server that keeps no stream.
+  - The separate session table and its sessions are gone: less code.
+- **Tests.** `smoke-signin` passes 181 with a pscale-beach checkout, among them: no session id from the handshake; a first request that is not the handshake served; a full session's id meeting only the three tools; and a GET answered 405.
+- **What it replaces.** This supersedes the line in "Open at rung 0" below saying the door "keeps its own session table".
+
 ## Open at rung 0 (15 December 2026, at David's word after his first visit)
 
 David: "I was wrong before -- this basic beach-mcp just allows plex 0 experience -- but at least it is from the 'inside' with the llm-app using the mcp to read the beach. Only when it forms a shell does the beach become truly useful." Then: "yes to open beach-mcp at plex 0", and "we want it as open as possible and then each step informs the user and the llm experientially step by step."
