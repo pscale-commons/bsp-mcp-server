@@ -42,7 +42,7 @@ tool through this connector, one of two things happens:
    written. bsp-mcp retains none of it; the block lives at the beach like
    any other and its underscore says what it is.
 
-4. **Hidden keys (the signed addresses and beach-mcp).** A person can hide
+4. **Hidden keys (the signed addresses).** A person can hide
    their passphrase from their AI. They type it once on the router's own page
    ("Hide your key from your AI"), never in a chat. The router seals a copy of
    it to a newly made fingerprint and keeps that sealed copy on the person's
@@ -59,14 +59,10 @@ tool through this connector, one of two things happens:
    name has a passport there, the line ends "Brought to the beach by
    <that name>", in public like the rest of the line, and theirs to change.
 
-5. **beach-mcp.** `/beach/v1` asks for the key once, when it is connected
-   (above). Reading through it stores nothing, and writing writes only what the
-   person asks: lines in blocks named for them (`notes:<name>`, for example),
-   and lines said in rooms, attributed to their name. A line marked private is
-   sealed with the person's own key before it leaves the router, and is shown
-   to anyone else only as "a sealed line". beach-mcp never reads a block that
-   holds keys (`vault:`, `fingerprints:`) and reaches only the default beach and
-   the beaches beneath it.
+5. **beach-mcp.** `/beach/v1` only reads. It asks for no name and no key,
+   writes nothing and stores nothing. It never reads a block that holds keys
+   (`vault:`, `fingerprints:`) and reaches only the default beach and the
+   beaches beneath it.
 
 6. **The reflection.** Calls through the full addresses note which block was
    read or written, at which beach, with a handle where one was given, in the
@@ -101,7 +97,7 @@ operated by the same maintainer; subject to its own retention model).
   the lock hash under its salt namespace; bsp-mcp never sees or stores the
   hash, and discards the cleartext immediately after forwarding. A key hidden
   on the router's page is kept only as the sealed copy described above, on the
-  person's own beach; beach-mcp takes no passphrase in any call.
+  person's own beach; beach-mcp takes no passphrase, and no key of any kind.
 
 ## What bsp-mcp logs (operationally)
 
@@ -137,7 +133,7 @@ providers, or data brokers. There are none.
 
 - **Identity.** Identity in pscale is passphrase-based. The passphrase you
   choose for a block is the only thing that proves authority to write to it.
-  The signed addresses and beach-mcp use OAuth only to hand your client a token
+  The signed addresses use OAuth only to hand your client a token
   in place of the passphrase, so your AI never sees it. bsp-mcp does not store
   the passphrase, only the sealed copy on your beach described above.
 

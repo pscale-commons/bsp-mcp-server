@@ -12,8 +12,8 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { createServer } from './server.js';
 import { looksWindow } from './looks.js';
 import { forgetDerived } from './keys.js';
-import { ANY, SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, refuseUnsignedBeach, signinRoute, type SignedIn } from './signin.js';
-import { BEACH_PATH, callsAWrite, createBeachServer } from './beach.js';
+import { SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, signinRoute, type SignedIn } from './signin.js';
+import { BEACH_PATH, createBeachServer } from './beach.js';
 
 const PORT = parseInt(process.env.PORT || '3001', 10);
 const MCP_PATH = process.env.MCP_PATH || '/mcp/v1';
@@ -162,34 +162,9 @@ const httpServer = createHttpServer(async (req, res) => {
     }
   }
 
-  // BEACH-MCP (src/beach.ts): the person signs in once, when the connector is added, as at /me. Every
-  // request carrying no hidden key is answered 401 here, before the SDK, initialize included, because
-  // Claude's connectors open the key page only when connecting: a 401 to a later call marks the
-  // connector as needing sign-in and opens nothing (seen on 15 December 2026; the proposal's "The key
-  // at connection"). A token is checked against this address and handed to the tools through the
-  // request's own auth. A router that hides no keys still serves beach-mcp's reads, and refuses its writes.
-  if (beachDoor) {
-    const origin = originOf(req);
-    const auth = SIGNIN_ON && req.headers.authorization ? await authFor(req, ANY, `${origin}${BEACH_PATH}`) : null;
-    if (auth === 'unreachable') {
-      res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '5' });
-      res.end(JSON.stringify({ error: 'the beach did not answer while opening this key; try again' }));
-      return;
-    }
-    if (auth) (req as typeof req & { auth?: typeof auth }).auth = auth;
-    else if (SIGNIN_ON) {
-      refuseUnsignedBeach(res, origin);
-      return;
-    } else if (req.method === 'POST' && callsAWrite(body)) {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({
-        jsonrpc: '2.0',
-        error: { code: -32001, message: 'This router hides no keys (it has no BSP_SIGNIN_SECRET), so beach-mcp here reads but does not write.' },
-        id: (body && typeof body === 'object' && 'id' in body) ? (body as any).id : null,
-      }));
-      return;
-    }
-  }
+  // BEACH-MCP (src/beach.ts) is open at the plex's first rung: three tools that read, no name, no key,
+  // nothing written (proposals/2026-12-14-beach-mcp-the-minimal-version.md, "Open at rung 0"). It keeps
+  // a session table of its own, so a session opened at the full address is never served here.
   const table = beachDoor ? beachTransports : transports;
 
   const sessionId = req.headers['mcp-session-id'] as string | undefined;
