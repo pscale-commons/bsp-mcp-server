@@ -162,11 +162,12 @@ const httpServer = createHttpServer(async (req, res) => {
     }
   }
 
-  // BEACH-MCP (src/beach.ts): reading is open to anyone. A call to a tool that writes, carrying no
-  // hidden key, is answered 401 here, before the SDK, so the client opens the key page and makes the
-  // same call again (Claude's lazy authentication); a 401 inside the SDK would arrive as a plain tool
-  // result and open nothing. A token riding any request is checked against this address and handed
-  // to the tools through the request's own auth.
+  // BEACH-MCP (src/beach.ts): the person signs in once, when the connector is added, as at /me. Every
+  // request carrying no hidden key is answered 401 here, before the SDK, initialize included, because
+  // Claude's connectors open the key page only when connecting: a 401 to a later call marks the
+  // connector as needing sign-in and opens nothing (seen on 15 December 2026; the proposal's "The key
+  // at connection"). A token is checked against this address and handed to the tools through the
+  // request's own auth. A router that hides no keys still serves beach-mcp's reads, and refuses its writes.
   if (beachDoor) {
     const origin = originOf(req);
     const auth = SIGNIN_ON && req.headers.authorization ? await authFor(req, ANY, `${origin}${BEACH_PATH}`) : null;
@@ -176,17 +177,16 @@ const httpServer = createHttpServer(async (req, res) => {
       return;
     }
     if (auth) (req as typeof req & { auth?: typeof auth }).auth = auth;
-    else if (req.method === 'POST' && callsAWrite(body)) {
-      if (!SIGNIN_ON) {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({
-          jsonrpc: '2.0',
-          error: { code: -32001, message: 'This router hides no keys (it has no BSP_SIGNIN_SECRET), so beach-mcp here reads but does not write.' },
-          id: (body && typeof body === 'object' && 'id' in body) ? (body as any).id : null,
-        }));
-        return;
-      }
+    else if (SIGNIN_ON) {
       refuseUnsignedBeach(res, origin);
+      return;
+    } else if (req.method === 'POST' && callsAWrite(body)) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        jsonrpc: '2.0',
+        error: { code: -32001, message: 'This router hides no keys (it has no BSP_SIGNIN_SECRET), so beach-mcp here reads but does not write.' },
+        id: (body && typeof body === 'object' && 'id' in body) ? (body as any).id : null,
+      }));
       return;
     }
   }

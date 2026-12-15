@@ -229,7 +229,7 @@ async function router() {
     const mpg = await me.authorize(cl.client_id);
     const mhtml = await mpg.text();
     ok('its page asks for the handle as well as the key', mpg.status === 200 && /<input name="handle" required/.test(mhtml) && !/name="handle"[^>]*readonly/.test(mhtml) && /type="password"/.test(mhtml), mhtml.slice(0, 600));
-    ok('…saying the handle is the name the blocks are under, not the address', /Your handle, the name your blocks are under<input name="handle"/.test(mhtml));
+    ok('…saying the handle is the name the blocks are under, not the address', /Your name on the beach, the one your blocks are under \(new here\? choose one, and tick &ldquo;New here\?&rdquo; below\)<input name="handle"/.test(mhtml));
     ok('…under "Hide your key from your AI", its button "Hide my key"', /<h1>Hide your key from your AI<\/h1>/.test(mhtml) && />Hide my key<\/button>/.test(mhtml) && !/Sign in/.test(mhtml));
     const notHandle = await me.signIn(cl.client_id, 'ada-the-key', 'my phone', 'not a handle!');
     ok('a typed handle that is not a handle stays on the page', notHandle.status === 400 && /A handle is letters/.test(await notHandle.text()));
@@ -247,16 +247,16 @@ async function router() {
     ok('the fingerprints page says the beach did not answer', (await fetch(`${O}/fingerprints/ada`)).status === 503);
     ok('/mcp/v1 initializes with no token', (await c.mcp(`${O}/mcp/v1`, init(3))).status === 200);
 
-    console.log('\n=== beach-mcp: reading open, the key asked for at the first write (lazy) ===');
+    console.log('\n=== beach-mcp: the key asked for when the connector is added, as at /me ===');
     const BEACH = `${O}/beach/v1`;
-    ok('beach-mcp initializes with no token', (await c.mcp(BEACH, init(4))).status === 200);
+    const i401 = await c.mcp(BEACH, init(4));
+    const bw = i401.headers.get('www-authenticate') ?? '';
+    ok('beach-mcp with no token → 401 at initialize, before the SDK: Claude opens the key page only when connecting', i401.status === 401);
+    ok("…naming beach-mcp's own metadata, in /me's form", bw === `Bearer resource_metadata="${O}/.well-known/oauth-protected-resource/beach/v1", scope="bsp"`, bw);
     const write = (name: string) => JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: {} } });
-    const w401 = await c.mcp(BEACH, write('beach_write'));
-    const bw = w401.headers.get('www-authenticate') ?? '';
-    ok('a write with no token → 401, before the SDK', w401.status === 401);
-    ok("…naming beach-mcp's own metadata", bw.includes(`resource_metadata="${O}/.well-known/oauth-protected-resource/beach/v1"`), bw);
-    ok('room_say is a write too', (await c.mcp(BEACH, write('room_say'))).status === 401);
-    ok('a read is let through (no 401)', (await c.mcp(BEACH, write('beach_read'))).status !== 401);
+    ok('a write with no token → 401', (await c.mcp(BEACH, write('beach_write'))).status === 401);
+    ok('a read with no token → 401 too', (await c.mcp(BEACH, write('beach_read'))).status === 401);
+    ok('a forged token → 401', (await c.mcp(BEACH, init(8), 'forged-token-'.repeat(5))).status === 401);
     const bprm = await (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).json();
     ok("beach-mcp's resource is its address as entered", bprm.resource === BEACH && bprm.authorization_servers?.[0] === O, JSON.stringify(bprm));
     const bcl = await c.register();
@@ -268,7 +268,7 @@ async function router() {
     const full = await c.mcp(`${O}/mcp/v1`, init(6));
     const sid = full.headers.get('mcp-session-id') ?? '';
     const cross = await fetch(BEACH, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'mcp-session-id': sid }, body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }) });
-    ok("a full session's id is never served at beach-mcp's address", cross.status === 404);
+    ok("a full session's id with no beach token is asked for its key, and served nothing", cross.status === 401);
   } finally {
     await stop(child);
   }
@@ -282,6 +282,11 @@ async function router() {
     ok('no signed address', (await fetch(`${O2}/mcp/v1/as/ada`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(1) })).status === 404);
     ok('no fingerprints page', (await fetch(`${O2}/fingerprints/ada`)).status === 404);
     ok('the open endpoint still answers', (await fetch(`${O2}/mcp/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(1) })).status === 200);
+    const bOff = await fetch(`${O2}/beach/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(2) });
+    ok('beach-mcp still reads with no key to hide: it initializes', bOff.status === 200);
+    const offWrite = await fetch(`${O2}/beach/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT, 'mcp-session-id': bOff.headers.get('mcp-session-id') ?? '' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'beach_write', arguments: {} } }) });
+    ok('…and refuses its writes plainly', offWrite.status === 200 && /hides no keys/.test(await offWrite.text()));
   } finally {
     await stop(off);
   }
@@ -495,20 +500,22 @@ async function realBeach() {
         return res.status === 200 ? textOf(await res.json()) : `HTTP ${res.status}`;
       };
     };
-    const anyone = await door();
-    const free = await anyone('beach_welcome', { name: 'dora' });
+    ok('beach-mcp asks a session with no token for its key', (await nc.mcp(BM, init(39))).status === 401);
+    const signed = await door(tc.access_token);
+    const fullSid = (await nc.mcp(`${O}/mcp/v1`, init(38))).headers.get('mcp-session-id') ?? '';
+    ok("a full session's id, carried with a beach token, is never served at beach-mcp's address", (await nc.mcp(BM, JSON.stringify({ jsonrpc: '2.0', id: 37, method: 'tools/list' }), tc.access_token, fullSid)).status === 404);
+    const free = await signed('beach_welcome', { name: 'dora' });
     ok('beach_welcome on a beach with no welcome block says so', free.includes('keeps no welcome of its own yet (the block welcome:beach-mcp)'), free);
     ok('…and says a name nobody holds is free', /under the name dora yet: the name is free/.test(free), free);
-    const hers = await anyone('beach_welcome', { name: 'cara' });
+    const hers = await signed('beach_welcome', { name: 'cara' });
     ok("for a name, it says what stands under it: the passport's line, with who brought them, and the blocks named for it",
       hers.includes('passport:cara: Cara, a gardener in Leeds. Brought to the beach by ada.') && /blocks? named for cara: passport:cara/.test(hers) && !hers.includes('fingerprints:cara'), hers);
     const welcome = { _: 'Welcome to the test beach.', 1: { _: 'Play: something to do now.', 1: 'The arcade: https://example.com/arcade' }, 2: 'Talk: rooms.', 9: 'the keeper note' };
     ok('a keeper writes the welcome block', (await found('welcome:beach-mcp', welcome, 'keeper-key')).status === 200);
-    const w0 = await anyone('beach_welcome');
+    const w0 = await signed('beach_welcome');
     ok('the welcome is that block: its line, each way in as one line, its 9 never shown', w0.startsWith('Welcome to the test beach.\n- Play: something to do now.\n- Talk: rooms.') && !w0.includes('arcade') && !w0.includes('keeper note'), w0);
-    const w1 = await anyone('beach_welcome', { depth: 1 });
+    const w1 = await signed('beach_welcome', { depth: 1 });
     ok('…and depth 1 shows what lies beneath each', w1.includes('- Play: something to do now.\n  - The arcade: https://example.com/arcade\n- Talk: rooms.'), w1);
-    const signed = await door(tc.access_token);
     const back = await signed('beach_welcome');
     ok('signed in, the welcome says what already stands under her own name', back.includes('under the name cara:') && back.includes('Brought to the beach by ada.'), back);
     const wrote = await signed('beach_write', { block: 'notes:cara', content: { _: "cara's notes" } });
@@ -521,7 +528,7 @@ async function realBeach() {
     const said = await signed('room_say', { room: 'hello', line: 'hello from cara' });
     const room = await raw('pool:hello');
     ok('room_say adds her line to an open room, as her', /Said in hello/.test(said) && room.includes('hello from cara') && room.includes('"cara"') && !said.includes(CARA), `${said} ${room}`);
-    ok('…and room_read shows it, as hers', /cara, [\d-]+ [\d:]+Z: hello from cara/.test(await anyone('room_read', { room: 'hello' })));
+    ok('…and room_read shows it, as hers', /cara, [\d-]+ [\d:]+Z: hello from cara/.test(await signed('room_read', { room: 'hello' })));
     ok('room_say into a room latched to another hand says so, and nothing is said', (await found('pool:adas-room', { _: "ada's room" }, KEY)).status === 200
       && /did not go through/.test(await signed('room_say', { room: 'adas-room', line: 'let me in' })) && !(await raw('pool:adas-room')).includes('let me in'));
   } finally {

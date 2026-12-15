@@ -78,8 +78,8 @@ export const HANDLE = /^[A-Za-z0-9_-]{1,64}$/;
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const SERVER_METADATA = '/.well-known/oauth-authorization-server';
 const RESOURCE_METADATA = '/.well-known/oauth-protected-resource';
-/** beach-mcp's address (src/beach.ts; proposals/2026-12-14-beach-mcp-the-minimal-version.md): reads open, and the key
- *  hidden on this page at the first write. Its token acts for whichever handle hides its key here, as /me's does. */
+/** beach-mcp's address (src/beach.ts; proposals/2026-12-14-beach-mcp-the-minimal-version.md): the key hidden on this
+ *  page when the connector is added. Its token acts for whichever handle hides its key here, as /me's does. */
 export const BEACH_PATH = process.env.BEACH_PATH || '/beach/v1';
 const FINGERPRINTS_PAGE = '/fingerprints/';
 
@@ -516,7 +516,7 @@ function signinPage(ask: Ask, handle: string | null, client: string, problem = '
   return `${head}
 ${problem ? `<p class="problem">${esc(problem)}</p>` : ''}
 <form method="post" action="/oauth/authorize">${hidden}
-<label>${handle ? 'Handle' : 'Your handle, the name your blocks are under'}<input name="handle" ${handle ? `value="${esc(handle)}" readonly` : 'required'} autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label>${handle ? 'Handle' : 'Your name on the beach, the one your blocks are under (new here? choose one, and tick &ldquo;New here?&rdquo; below)'}<input name="handle" ${handle ? `value="${esc(handle)}" readonly` : 'required'} autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <label>Your beach, where that passport stands<input name="beach" value="${esc(beach)}" required inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 ${keyField}
 <p class="small">Been on the beach before, in a game, on a page or through another app? Use the same name and passphrase you used there, and everything you have already made on the beach is yours here too.</p>
@@ -806,13 +806,14 @@ export function refuseUnsigned(res: ServerResponse, origin: string, mcpPath: str
   }, { 'WWW-Authenticate': `Bearer resource_metadata="${origin}${RESOURCE_METADATA}${addressOf(handle, mcpPath)}", scope="${SCOPE}"` });
 }
 
-/** The 401 beach-mcp answers a write with when no hidden key rides it: Claude opens this page, the
- *  person hides the key once (or chooses a name), and the same call is made again (lazy authentication). */
+/** The 401 beach-mcp answers every request with when no hidden key rides it, initialize included, in
+ *  /me's own form: Claude opens this page when the connector is added, and the person hides the key
+ *  once, or chooses a name if they are new. */
 export function refuseUnsignedBeach(res: ServerResponse, origin: string): void {
   send(res, 401, {
     error: 'invalid_token',
-    error_description: `Writing on the beach uses your key, hidden from your AI: your client opens bsp-mcp's page once to hide it (or to choose a name, if you are new), and then this goes through. Reading needs nothing.`,
-  }, { 'WWW-Authenticate': `Bearer error="invalid_token", resource_metadata="${origin}${RESOURCE_METADATA}${BEACH_PATH}", scope="${SCOPE}"` });
+    error_description: `beach-mcp knows you by your name on the beach, with your key hidden from your AI: your client opens bsp-mcp's page once, when this connector is added, to hide it, or to choose a name if you are new.`,
+  }, { 'WWW-Authenticate': `Bearer resource_metadata="${origin}${RESOURCE_METADATA}${BEACH_PATH}", scope="${SCOPE}"` });
 }
 
 /** The line a signed session's instructions carry, so the model never asks for the key, finds the
