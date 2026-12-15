@@ -511,6 +511,7 @@ ${problem ? `<p class="problem">${esc(problem)}</p>` : ''}
 <label>${handle ? 'Handle' : 'Your handle, the name your blocks are under'}<input name="handle" ${handle ? `value="${esc(handle)}" readonly` : 'required'} autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <label>Your beach, where that passport stands<input name="beach" value="${esc(beach)}" required inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 ${keyField}
+<p class="small">Been on the beach before, in a game, on a page or through another app? Use the same name and passphrase you used there, and everything you have already made on the beach is yours here too.</p>
 ${handle ? '' : `<fieldset class="new"><label><input type="checkbox" name="new" value="1"> New here? Make this name now, with the key above as its passphrase</label>
 <label>One line about you, for your passport (public)<input name="line" maxlength="200" autocapitalize="sentences"></label>
 <p class="small">bsp-mcp makes passport:&lt;the name&gt; on your beach, latched to that passphrase, and then hides it. Keep the passphrase somewhere safe: it is what lets you change your blocks, on any app.</p></fieldset>`}
