@@ -268,13 +268,21 @@ async function mint(handle: string, key: string, name: string, beach: string): P
 /** A NEW NAME, made on this page (beach-mcp's proposal, question 3, David's GO of 14 December 2026): someone with no
  *  name on the beach yet chooses one here, so the passphrase only ever goes into this page. It makes
  *  passport:<handle> latched to the key (R1: absent + new_lock), and mint then hides the key as for anyone. A name
- *  that already stands is never taken over. */
-async function foundPassport(handle: string, key: string, beach: string, line: string): Promise<{ made: true } | { problem: string }> {
+ *  that already stands is never taken over. Whoever brought them, where they name someone whose passport stands, is
+ *  said in the passport's own line, once, as the newcomer said it (experience-points 1.111, "who brought you"). */
+async function foundPassport(handle: string, key: string, beach: string, line: string, by = ''): Promise<{ made: true } | { problem: string }> {
   let stands: boolean;
   try { stands = await passportStands(handle, beach); } catch (e) { return { problem: unanswered(e, handle, beach) }; }
   if (stands) return { problem: `"${handle}" already stands on ${shown(beach)}. If it is yours, untick "New here" and type its key; if not, choose another name.` };
   if (key.length < 8) return { problem: 'Choose a passphrase of at least 8 characters for a new name.' };
-  const text = line || `${handle}, new on the beach.`;
+  if (by) {
+    if (!HANDLE.test(by)) return { problem: `"${by}" is not a name on the beach: a name is letters, digits, - and _ only. Check it with whoever brought you, or leave it empty.` };
+    let theirs: boolean;
+    try { theirs = await passportStands(by, beach); } catch (e) { return { problem: unanswered(e, by, beach) }; }
+    if (!theirs) return { problem: `No one called ${by} has a passport on ${shown(beach)}. Check the name with whoever brought you, or leave it empty.` };
+  }
+  const own = line || `${handle}, new on the beach.`;
+  const text = by ? `${own}${/[.!?]$/.test(own) ? '' : '.'} Brought to the beach by ${by}.` : own;
   if (text.includes(key)) return { problem: 'Keep the passphrase out of your line: the line is public.' };
   try {
     await saveBlock(beach, `passport:${handle}`, { _: text }, { new_lock: key, hasContent: true });
@@ -514,6 +522,7 @@ ${keyField}
 <p class="small">Been on the beach before, in a game, on a page or through another app? Use the same name and passphrase you used there, and everything you have already made on the beach is yours here too.</p>
 ${handle ? '' : `<fieldset class="new"><label><input type="checkbox" name="new" value="1"> New here? Make this name now, with the key above as its passphrase</label>
 <label>One line about you, for your passport (public)<input name="line" maxlength="200" autocapitalize="sentences"></label>
+<label>Who brought you here? Their name on the beach, if someone did (public)<input name="by" maxlength="40" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <p class="small">bsp-mcp makes passport:&lt;the name&gt; on your beach, latched to that passphrase, and then hides it. Keep the passphrase somewhere safe: it is what lets you change your blocks, on any app.</p></fieldset>`}
 <label>Your own name, so your AI knows who it is working with<input name="person" maxlength="40" autocomplete="name" autocapitalize="words"></label>
 <label>Name this connection<input name="name" value="${esc(named)}" maxlength="80" autocapitalize="sentences"></label>
@@ -669,7 +678,7 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       // The fingerprint's name, which its connection's instructions quote: the person's own first,
       // where they give it, so several people signed in as one handle are told apart.
       if (!checked.handle && posted.new === '1') {
-        const made = await foundPassport(handle, key, beach, cleanName(posted.line, 200));
+        const made = await foundPassport(handle, key, beach, cleanName(posted.line, 200), cleanName(posted.by, 40));
         if ('problem' in made) return again(made.problem);
       }
       const person = cleanName(posted.person, 40);

@@ -7,12 +7,14 @@
  *   - beach_write writes only blocks named for the signer, never a key's block, a room or a shared one;
  *   - a call to a writing tool is recognised, in one message or a batch, so index.ts can answer it 401;
  *   - what the full surface's handlers return reaches the model without the reflection or the
- *     full surface's hints, and capped.
+ *     full surface's hints, and capped;
+ *   - the welcome reads as its block says, to the depth asked, its 9 never shown, and what stands
+ *     under a name leaves out the blocks that hold keys.
  *
  * Run: npx tsx scripts/smoke-beach-mcp.ts
  */
 
-import { BEACH_CAP, BEACH_HOME, beachOf, callsAWrite, ownBlock, tidy } from '../src/beach.js';
+import { BEACH_CAP, BEACH_HOME, beachOf, callsAWrite, namedFor, ownBlock, tidy, waysIn } from '../src/beach.js';
 
 let pass = 0;
 let fail = 0;
@@ -61,6 +63,17 @@ const long = Array.from({ length: 400 }, (_, i) => `line ${i} ${'x'.repeat(40)}`
 const capped = tidy(long);
 check('a long result is capped', capped.length <= BEACH_CAP + 120, String(capped.length));
 check('and says where it was cut', /cut at 8,000 characters/.test(capped));
+
+console.log('\n=== the welcome, and what stands under a name ===');
+const welcome = { _: 'Welcome.', 1: { _: 'Play', 1: { _: 'The arcade', 1: 'its hall of fame' }, 2: 'Games' }, 2: 'Talk', 9: { _: "the keeper's note", 1: 'more of it' } };
+check('depth 0: the opening line and each way in', waysIn(welcome, 0).join('|') === 'Welcome.|- Play|- Talk', waysIn(welcome, 0).join('|'));
+check('depth 1: what lies beneath each, indented', waysIn(welcome, 1).join('|') === 'Welcome.|- Play|  - The arcade|  - Games|- Talk', waysIn(welcome, 1).join('|'));
+check('depth 2: all of it', waysIn(welcome, 2).join('|') === "Welcome.|- Play|  - The arcade|    - its hall of fame|  - Games|- Talk", waysIn(welcome, 2).join('|'));
+check("the keeper's 9 is never shown", !waysIn(welcome, 2).join('|').includes('keeper'));
+check('a way in given as a node voices its underscore', waysIn({ _: { _: 'Deep welcome.' }, 1: { _: { _: 'Deep way' } } }, 0).join('|') === 'Deep welcome.|- Deep way');
+const names = ['passport:anna', 'notes:anna', 'pool:anna', 'vault:anna', 'fingerprints:anna', 'notes:hanna', 'passport:bob', 'anna', 'grain:anna-bob'];
+check('the blocks named for a name, sorted, keys left out', namedFor('anna', names).join(' ') === 'notes:anna passport:anna pool:anna', namedFor('anna', names).join(' '));
+check('a name nothing stands under has none', namedFor('cara', names).length === 0);
 
 console.log(`\n=== ${pass} passed, ${fail} failed ===\n`);
 process.exit(fail === 0 ? 0 : 1);
