@@ -78,9 +78,6 @@ export const HANDLE = /^[A-Za-z0-9_-]{1,64}$/;
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const SERVER_METADATA = '/.well-known/oauth-authorization-server';
 const RESOURCE_METADATA = '/.well-known/oauth-protected-resource';
-/** beach-mcp's address (src/beach.ts; proposals/2026-12-14-beach-mcp-the-minimal-version.md): the key hidden on this
- *  page when the connector is added. Its token acts for whichever handle hides its key here, as /me's does. */
-export const BEACH_PATH = process.env.BEACH_PATH || '/beach/v1';
 const FINGERPRINTS_PAGE = '/fingerprints/';
 
 // ── The seal ──
@@ -480,7 +477,6 @@ function checkAsk(ask: Ask, origin: string, mcpPath: string): { problem: string 
   if (!ask.code_challenge || ask.code_challenge_method !== 'S256') return fail('invalid_request', 'S256 PKCE is required');
   const name = typeof client.n === 'string' && client.n ? client.n : 'a client';
   if (!ask.resource) return { handle: null, client: name };
-  if (ask.resource === `${origin}${BEACH_PATH}`) return { handle: null, client: name };
   const handle = ask.resource.startsWith(`${origin}${mcpPath}/`) ? asHandle(ask.resource.slice(origin.length), mcpPath) : null;
   if (!handle) return fail('invalid_target', 'the resource is not an address of this router');
   return { handle: handle === ANY ? null : handle, client: name };
@@ -611,19 +607,7 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       }, { 'Cache-Control': 'max-age=3600' });
     }
     if (p.startsWith(RESOURCE_METADATA) && req.method === 'GET') {
-      // beach-mcp's resource, at its own path. The bare path stays a 404 that names no handle: every 401
-      // this router sends names the exact document, so a client never needs to probe the bare one.
-      const suffix = p.slice(RESOURCE_METADATA.length);
-      if (suffix === BEACH_PATH) {
-        return send(res, 200, {
-          resource: `${origin}${BEACH_PATH}`,
-          authorization_servers: [origin],
-          scopes_supported: [SCOPE],
-          bearer_methods_supported: ['header'],
-          resource_name: 'the beach (beach-mcp), as your own handle',
-        }, { 'Cache-Control': 'max-age=3600' });
-      }
-      const handle = asHandle(suffix, mcpPath);
+      const handle = asHandle(p.slice(RESOURCE_METADATA.length), mcpPath);
       if (!handle) return send(res, 404, { error: 'not_found', error_description: `a signed address is ${mcpPath}/me, or ${mcpPath}/as/<handle>` });
       return send(res, 200, {
         resource: `${origin}${addressOf(handle, mcpPath)}`,
@@ -806,16 +790,6 @@ export function refuseUnsigned(res: ServerResponse, origin: string, mcpPath: str
   }, { 'WWW-Authenticate': `Bearer resource_metadata="${origin}${RESOURCE_METADATA}${addressOf(handle, mcpPath)}", scope="${SCOPE}"` });
 }
 
-/** The 401 beach-mcp answers every request with when no hidden key rides it, initialize included, in
- *  /me's own form: Claude opens this page when the connector is added, and the person hides the key
- *  once, or chooses a name if they are new. */
-export function refuseUnsignedBeach(res: ServerResponse, origin: string): void {
-  send(res, 401, {
-    error: 'invalid_token',
-    error_description: `beach-mcp knows you by your name on the beach, with your key hidden from your AI: your client opens bsp-mcp's page once, when this connector is added, to hide it, or to choose a name if you are new.`,
-  }, { 'WWW-Authenticate': `Bearer resource_metadata="${origin}${RESOURCE_METADATA}${BEACH_PATH}", scope="${SCOPE}"` });
-}
-
 /** The line a signed session's instructions carry, so the model never asks for the key, finds the
  *  handle's blocks at the beach they stand at, and knows whose sign-in it is: one handle may be
  *  signed in by several people, each through a fingerprint of their own, and the name its holder
@@ -854,7 +828,7 @@ const KEY_FIELDS = ['secret', 'enc_secret', 'new_lock'] as const;
  *  derived from it (proposals/2026-11-05-the-derived-latch.md §6), derived only when the text
  *  holds a 44-character base64 run that could be it, once a session — and every phrase the router
  *  opened from the hand's vault for the call (the shared lock, src/latch.ts sendShared). */
-export async function withoutKey(res: any, who: SignedHand): Promise<any> {
+async function withoutKey(res: any, who: SignedHand): Promise<any> {
   if (who.key.length < 6 || !res || !Array.isArray(res.content)) return res;
   const keys = [who.key, ...(who.opened ?? []).filter((p) => p.length >= 6)];
   if (res.content.some((c: any) => c && typeof c.text === 'string' && /[A-Za-z0-9+/]{43}=/.test(c.text))) keys.push(await deriveLatch(who.key, who.handle));

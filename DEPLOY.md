@@ -134,11 +134,11 @@ Your router has four addresses:
 | `https://<router>/mcp/v1` | nobody: reads are free, and each write carries its own `secret` | nothing |
 | `https://<router>/mcp/v1/me` | the handle typed on your router's page at first connection | `BSP_SIGNIN_SECRET` |
 | `https://<router>/mcp/v1/as/<handle>` | that handle, fixed in the address | `BSP_SIGNIN_SECRET` |
-| `https://<router>/beach/v1` | beach-mcp, the minimal door: five tools; the handle typed on the router's page when the connector is added (a newcomer can choose one there) | `BSP_SIGNIN_SECRET` (without it, beach-mcp reads and does not write) |
+| `https://<router>/beach/v1` | beach-mcp, the minimal door: three tools that read, open, asking for no name and no key | nothing |
 
-beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host, and writes only blocks named for the person whose key is hidden. Its welcome is the block `welcome:beach-mcp` on `BEACH_MCP_HOME`, in your own words:
+beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host, and writes nothing. Its welcome, opened a step at a time, is the block `welcome:beach-mcp` on `BEACH_MCP_HOME`, in your own words:
 - its underscore says what your beach is;
-- 1 to 8 are the ways in, each one line, with what lies beneath each a level down (links, for instance);
+- 1 to 8 are the ways in, each one line, with what lies beneath each a level down (links, for instance), each opened by its number;
 - 9 is your own note, never shown.
 
 Write one on your beach. Until you do, `beach_welcome` says the beach keeps none yet and points at its `entrance`.

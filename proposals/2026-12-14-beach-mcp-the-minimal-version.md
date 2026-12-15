@@ -2,7 +2,28 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## Open at rung 0 (15 December 2026, at David's word after his first visit)
+
+David: "I was wrong before -- this basic beach-mcp just allows plex 0 experience -- but at least it is from the 'inside' with the llm-app using the mcp to read the beach. Only when it forms a shell does the beach become truly useful." Then: "yes to open beach-mcp at plex 0", and "we want it as open as possible and then each step informs the user and the llm experientially step by step."
+
+- **Why.** In `plex-framework` the first rung needs no name: the Beach column's is "a visitor; a line in a pool needs no handle", and the LLM column's next rung is "the shell". Asking every visitor for a name when connecting ("The key at connection", below) put the second rung before the first.
+- **The door.** `/beach/v1` asks for no name and no key and writes nothing. It has three tools, all of them read-only: `beach_welcome`, `beach_read` and `room_read`. It keeps its own session table. The sign-in code no longer knows it: it has no resource document, the key page does not take its address, and it sends no 401.
+- **Step by step.**
+  - The welcome's first step gives its opening line and each way in as one numbered line, with how the next step is taken. A way picked by its number (`way`) opens what lies beneath it, and only that, each line numbered with the address that opens it, until nothing lies deeper. How the door works is said once, at the first step.
+  - A room read ends with how a line is said there: in the browser, at `https://mirror.onen.ai/?pool=<room>`, or by an AI with a shell.
+- **The step up.** A shell, the person's own or their AI's, through the signed addresses: https://happyseaurchin.com/make-your-shell, which the welcome and the door's own words point to. The key page keeps "New here?" and "Who brought you here?" for `/mcp/v1/me`, where that walk signs in.
+- **The welcome block and the room.** `welcome:beach-mcp` says the rungs, at 2 and 6. `pool:welcome` was tidied the same day, its four removed lines kept whole at `archive:pool:welcome:2026-12-15`.
+- **Tests.** `smoke-beach-mcp` has 23 checks. `smoke-signin` passes 178 with a pscale-beach checkout, among them:
+  - no token asked for, and three tools, every one only reading;
+  - its address refused by the key page;
+  - a name made at `/me` with who brought them, read back through beach-mcp with no key;
+  - the welcome opened one way at a time;
+  - a room read that says how a line is said there.
+- **What it replaces.** This supersedes "The key at connection" below, and the writing half of "The five tools". Both stand as written.
+
 ## The key at connection (15 December 2026, after David's first visit through beach-mcp)
+
+_Superseded the same day by "Open at rung 0" above._
 
 David, having added `https://mcp.happyseaurchin.com/beach/v1` in Claude and visited cold: "There was no request to add handle/passphrase."
 
@@ -100,6 +121,8 @@ So there are two doors onto one router:
 The five tools are named for what they touch: `beach_read`, `beach_write`, `beach_welcome`, `room_read` and `room_say`.
 
 ## The five tools
+
+_Three since 15 December 2026, all reading: see "Open at rung 0" above._
 
 | Tool | What it does | Hints | Wraps | Takes |
 |---|---|---|---|---|
@@ -200,9 +223,9 @@ beach-mcp is one more address, `/beach/v1`, built from the same handlers.
   - a second `server.json`, for example `beach-mcp/server.json`, named `io.github.pscale-commons/beach-mcp`, its remote the `/beach/v1` address;
   - the publish workflow takes the file's path as an input.
 - **Directory:**
-  - The listing text of `proposals/2026-12-14-the-connectors-directory.md` §4, trimmed to what the five do.
-  - A test account (Policy 3.D): a handle with sample blocks for reviewers, its key given to the review team only on request.
-  - Three example prompts (Policy 3.E): "What is this beach? Show me around."; "Keep a note for me that I prefer meetings on Wednesdays."; "What has been said in the arcade's room today?"
+  - The listing text of `proposals/2026-12-14-the-connectors-directory.md` §4, trimmed to what the three do.
+  - No test account: since "Open at rung 0" nothing asks for a name or a key.
+  - Three example prompts (Policy 3.E): "What is this beach? Show me around."; "I'd like my AI to remember me between chats: what would that take here?"; "What has been said in the welcome room lately?"
 - **`PRIVACY.md`, brought up to date first:**
   - the signed sign-in and the fingerprint ring;
   - the reflection (who else worked the beach in the last two minutes, kept in memory only);

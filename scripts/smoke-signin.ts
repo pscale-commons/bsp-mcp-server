@@ -152,7 +152,7 @@ async function stop(child: ChildProcess | null): Promise<void> {
 }
 
 /** A client of one signed address: <O>/mcp/v1/as/<handle>, or <O>/mcp/v1/me with at = 'me', or
- *  another address that leaves the handle free, such as beach-mcp's, given whole as `res`. */
+ *  another address given whole as `res`. */
 function client(O: string, handle: string, at = `as/${handle}`, res = `${O}/mcp/v1/${at}`) {
   const RES = res;
   const verifier = b64url(randomBytes(32));
@@ -230,6 +230,7 @@ async function router() {
     const mhtml = await mpg.text();
     ok('its page asks for the handle as well as the key', mpg.status === 200 && /<input name="handle" required/.test(mhtml) && !/name="handle"[^>]*readonly/.test(mhtml) && /type="password"/.test(mhtml), mhtml.slice(0, 600));
     ok('…saying the handle is the name the blocks are under, not the address', /Your name on the beach, the one your blocks are under \(new here\? choose one, and tick &ldquo;New here\?&rdquo; below\)<input name="handle"/.test(mhtml));
+    ok('…offering a newcomer a name, and asking who brought them', /New here\?/.test(mhtml) && /Who brought you here\?/.test(mhtml) && /name="by"/.test(mhtml));
     ok('…under "Hide your key from your AI", its button "Hide my key"', /<h1>Hide your key from your AI<\/h1>/.test(mhtml) && />Hide my key<\/button>/.test(mhtml) && !/Sign in/.test(mhtml));
     const notHandle = await me.signIn(cl.client_id, 'ada-the-key', 'my phone', 'not a handle!');
     ok('a typed handle that is not a handle stays on the page', notHandle.status === 400 && /A handle is letters/.test(await notHandle.text()));
@@ -247,28 +248,22 @@ async function router() {
     ok('the fingerprints page says the beach did not answer', (await fetch(`${O}/fingerprints/ada`)).status === 503);
     ok('/mcp/v1 initializes with no token', (await c.mcp(`${O}/mcp/v1`, init(3))).status === 200);
 
-    console.log('\n=== beach-mcp: the key asked for when the connector is added, as at /me ===');
+    console.log('\n=== beach-mcp: open at the first rung, three tools that read ===');
     const BEACH = `${O}/beach/v1`;
-    const i401 = await c.mcp(BEACH, init(4));
-    const bw = i401.headers.get('www-authenticate') ?? '';
-    ok('beach-mcp with no token → 401 at initialize, before the SDK: Claude opens the key page only when connecting', i401.status === 401);
-    ok("…naming beach-mcp's own metadata, in /me's form", bw === `Bearer resource_metadata="${O}/.well-known/oauth-protected-resource/beach/v1", scope="bsp"`, bw);
-    const write = (name: string) => JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: {} } });
-    ok('a write with no token → 401', (await c.mcp(BEACH, write('beach_write'))).status === 401);
-    ok('a read with no token → 401 too', (await c.mcp(BEACH, write('beach_read'))).status === 401);
-    ok('a forged token → 401', (await c.mcp(BEACH, init(8), 'forged-token-'.repeat(5))).status === 401);
-    const bprm = await (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).json();
-    ok("beach-mcp's resource is its address as entered", bprm.resource === BEACH && bprm.authorization_servers?.[0] === O, JSON.stringify(bprm));
-    const bcl = await c.register();
-    const ask = new URLSearchParams({ response_type: 'code', client_id: bcl.client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge: 'c'.repeat(43), code_challenge_method: 'S256', state: 's', resource: BEACH });
-    const bpage = await (await fetch(`${O}/oauth/authorize?${ask}`)).text();
-    ok('the key page takes beach-mcp\'s resource, the handle left free', /Hide your key from your AI/.test(bpage) && !/readonly/.test(bpage.match(/name="handle"[^>]*/)?.[0] ?? ''));
-    ok('…and offers a newcomer a name', /New here\?/.test(bpage));
-    ok('…and asks who brought them', /Who brought you here\?/.test(bpage) && /name="by"/.test(bpage));
+    const bInit = await c.mcp(BEACH, init(4));
+    ok('beach-mcp initializes with no token', bInit.status === 200);
+    const bSid = bInit.headers.get('mcp-session-id') ?? '';
+    await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }), undefined, bSid);
+    const listed = await (await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/list' }), undefined, bSid)).text();
+    const bTools = (JSON.parse(listed.includes('data:') ? listed.split('data:').pop()! : listed).result?.tools ?? []) as any[];
+    ok('three tools, every one only reading', bTools.map((t) => t.name).sort().join() === 'beach_read,beach_welcome,room_read' && bTools.every((t) => t.annotations?.readOnlyHint === true), bTools.map((t) => t.name).join());
+    ok('no key is asked for: no resource document at its address', (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).status === 404);
+    const bAsk = await fetch(`${O}/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: (await c.register()).client_id, redirect_uri: CB, code_challenge: 'c'.repeat(43), code_challenge_method: 'S256', state: 's', resource: BEACH })}`, { redirect: 'manual' });
+    ok('…and the key page will not take its address', bAsk.status === 302 && (bAsk.headers.get('location') ?? '').includes('error=invalid_target'), `${bAsk.status} ${bAsk.headers.get('location')}`);
     const full = await c.mcp(`${O}/mcp/v1`, init(6));
     const sid = full.headers.get('mcp-session-id') ?? '';
     const cross = await fetch(BEACH, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'mcp-session-id': sid }, body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }) });
-    ok("a full session's id with no beach token is asked for its key, and served nothing", cross.status === 401);
+    ok("a full session's id is never served at beach-mcp's address", cross.status === 404);
   } finally {
     await stop(child);
   }
@@ -283,10 +278,7 @@ async function router() {
     ok('no fingerprints page', (await fetch(`${O2}/fingerprints/ada`)).status === 404);
     ok('the open endpoint still answers', (await fetch(`${O2}/mcp/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(1) })).status === 200);
     const bOff = await fetch(`${O2}/beach/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(2) });
-    ok('beach-mcp still reads with no key to hide: it initializes', bOff.status === 200);
-    const offWrite = await fetch(`${O2}/beach/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT, 'mcp-session-id': bOff.headers.get('mcp-session-id') ?? '' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'beach_write', arguments: {} } }) });
-    ok('…and refuses its writes plainly', offWrite.status === 200 && /hides no keys/.test(await offWrite.text()));
+    ok('beach-mcp answers, open as everywhere', bOff.status === 200);
   } finally {
     await stop(off);
   }
@@ -473,9 +465,9 @@ async function realBeach() {
     const lost = textOf((await ms.call({ block: 'notes:ada', spindle: '3', content: 'after the move' })).body);
     ok('…and after it the fingerprint no longer opens the block, which is why it never may', /does not match/.test(lost), lost);
 
-    console.log('  — beach-mcp: a new name made on its page, who brought them, and the first writes');
+    console.log('  — a new name made at /me, who brought them, and beach-mcp reading it, open');
     const BM = `${O}/beach/v1`;
-    const nc = client(O, 'cara', 'me', BM);
+    const nc = client(O, 'cara', 'me');
     const ncl = await nc.register();
     const CARA = 'cara-the-new-key';
     const newcomer = (typed: string, more: Record<string, string>) => nc.signIn(ncl.client_id, CARA, 'my phone', typed, undefined, undefined, { new: '1', ...more });
@@ -489,48 +481,42 @@ async function realBeach() {
     ok('a new name is made, its line saying who brought them', !!madeCode && (await raw('passport:cara')).includes('Cara, a gardener in Leeds. Brought to the beach by ada.'), `${made.status} ${await raw('passport:cara')}`);
     ok('…latched to the passphrase chosen, which is hidden at once', /my phone/.test(await raw('fingerprints:cara')) && !(await raw('fingerprints:cara')).includes(CARA));
     const tc = await (await nc.exchange(ncl.client_id, madeCode)).json();
-    ok("the token is beach-mcp's", !!tc.access_token, JSON.stringify(tc));
-    const door = async (bearer?: string) => {
-      const r = await nc.mcp(BM, init(40), bearer);
+    ok('the token opens /me, as cara', !!tc.access_token, JSON.stringify(tc));
+    const door = async () => {
+      const r = await nc.mcp(BM, init(40));
       const sid = r.headers.get('mcp-session-id') ?? '';
-      await nc.mcp(BM, JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }), bearer, sid);
+      await nc.mcp(BM, JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }), undefined, sid);
       let id = 41;
       return async (name: string, args: Record<string, unknown> = {}) => {
-        const res = await nc.mcp(BM, JSON.stringify({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name, arguments: args } }), bearer, sid);
+        const res = await nc.mcp(BM, JSON.stringify({ jsonrpc: '2.0', id: id++, method: 'tools/call', params: { name, arguments: args } }), undefined, sid);
         return res.status === 200 ? textOf(await res.json()) : `HTTP ${res.status}`;
       };
     };
-    ok('beach-mcp asks a session with no token for its key', (await nc.mcp(BM, init(39))).status === 401);
-    const signed = await door(tc.access_token);
-    const fullSid = (await nc.mcp(`${O}/mcp/v1`, init(38))).headers.get('mcp-session-id') ?? '';
-    ok("a full session's id, carried with a beach token, is never served at beach-mcp's address", (await nc.mcp(BM, JSON.stringify({ jsonrpc: '2.0', id: 37, method: 'tools/list' }), tc.access_token, fullSid)).status === 404);
-    const free = await signed('beach_welcome', { name: 'dora' });
+    const anyone = await door();
+    const free = await anyone('beach_welcome', { name: 'dora' });
     ok('beach_welcome on a beach with no welcome block says so', free.includes('keeps no welcome of its own yet (the block welcome:beach-mcp)'), free);
     ok('…and says a name nobody holds is free', /under the name dora yet: the name is free/.test(free), free);
-    const hers = await signed('beach_welcome', { name: 'cara' });
+    const hers = await anyone('beach_welcome', { name: 'cara' });
     ok("for a name, it says what stands under it: the passport's line, with who brought them, and the blocks named for it",
       hers.includes('passport:cara: Cara, a gardener in Leeds. Brought to the beach by ada.') && /blocks? named for cara: passport:cara/.test(hers) && !hers.includes('fingerprints:cara'), hers);
     const welcome = { _: 'Welcome to the test beach.', 1: { _: 'Play: something to do now.', 1: 'The arcade: https://example.com/arcade' }, 2: 'Talk: rooms.', 9: 'the keeper note' };
     ok('a keeper writes the welcome block', (await found('welcome:beach-mcp', welcome, 'keeper-key')).status === 200);
-    const w0 = await signed('beach_welcome');
-    ok('the welcome is that block: its line, each way in as one line, its 9 never shown', w0.startsWith('Welcome to the test beach.\n- Play: something to do now.\n- Talk: rooms.') && !w0.includes('arcade') && !w0.includes('keeper note'), w0);
-    const w1 = await signed('beach_welcome', { depth: 1 });
-    ok('…and depth 1 shows what lies beneath each', w1.includes('- Play: something to do now.\n  - The arcade: https://example.com/arcade\n- Talk: rooms.'), w1);
-    const back = await signed('beach_welcome');
-    ok('signed in, the welcome says what already stands under her own name', back.includes('under the name cara:') && back.includes('Brought to the beach by ada.'), back);
-    const wrote = await signed('beach_write', { block: 'notes:cara', content: { _: "cara's notes" } });
-    ok("her first beach_write makes notes:cara, latched to her key, which never comes back", /cara's notes/.test(await raw('notes:cara')) && !wrote.includes(CARA), wrote);
+    const w0 = await anyone('beach_welcome');
+    ok('the first step is that block: its line and each way in, numbered, its 9 never shown, and how the next step is taken',
+      w0.startsWith('Welcome to the test beach.\n[1] Play: something to do now.\n[2] Talk: rooms.\n(each way opens with its number, such as way 2)') && !w0.includes('arcade') && !w0.includes('keeper note') && w0.includes('Through this door'), w0);
+    const w1 = await anyone('beach_welcome', { way: '1' });
+    ok('a way picked opens what lies beneath it, and only that', w1 === '[1] Play: something to do now.\n  [1.1] The arcade: https://example.com/arcade', w1);
+    ok('a way that does not stand says so', /has no way 7/.test(await anyone('beach_welcome', { way: '7' })));
+    const cs = await session(nc.RES, tc.access_token);
+    await cs.call({ block: 'notes:cara', content: { _: "cara's notes" }, new_lock: 'vault' });
+    ok('the name made at /me writes through the full surface, latched to her key', /cara's notes/.test(await raw('notes:cara')));
     const shut2 = textOf((await open.call({ block: 'notes:cara', spindle: '1', content: 'a stranger' })).body);
     ok('…which a stranger cannot write', /secret required|locked/i.test(shut2), shut2);
-    await signed('beach_write', { block: 'notes:cara', address: '1', content: 'bulbs in by Friday' });
-    ok('…and she can, at an address', /bulbs in by Friday/.test(await raw('notes:cara', '1')));
     await fetch(`${W}?block=pool:hello`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ spindle: '', content: { _: 'Say hello.' } }) });
-    const said = await signed('room_say', { room: 'hello', line: 'hello from cara' });
-    const room = await raw('pool:hello');
-    ok('room_say adds her line to an open room, as her', /Said in hello/.test(said) && room.includes('hello from cara') && room.includes('"cara"') && !said.includes(CARA), `${said} ${room}`);
-    ok('…and room_read shows it, as hers', /cara, [\d-]+ [\d:]+Z: hello from cara/.test(await signed('room_read', { room: 'hello' })));
-    ok('room_say into a room latched to another hand says so, and nothing is said', (await found('pool:adas-room', { _: "ada's room" }, KEY)).status === 200
-      && /did not go through/.test(await signed('room_say', { room: 'adas-room', line: 'let me in' })) && !(await raw('pool:adas-room')).includes('let me in'));
+    await cs.call({ block: 'pool:hello', append: true, content: { _: 'hello from cara', 1: 'cara', 2: '', 3: new Date().toISOString() } });
+    const heard = await anyone('room_read', { room: 'hello' });
+    ok('beach-mcp reads the room, the line hers', /cara, [\d-]+ [\d:]+Z: hello from cara/.test(heard), heard);
+    ok('…and says how a line is said there: in the browser, or by an AI with a shell', heard.includes('This door only reads; a line is said here in the browser, at https://mirror.onen.ai/?pool=hello') && heard.includes('https://happyseaurchin.com/make-your-shell'), heard);
   } finally {
     await stop(rtr);
     beach.kill('SIGTERM');
