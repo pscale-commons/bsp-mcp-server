@@ -87,7 +87,7 @@ src/
   looks.ts        the reflection
   beach.ts        beach-mcp, the minimal door at /beach/v1: three open tools that read, over bsp(), the invite's door and the pool
   server.ts, index.ts   MCP server + HTTP entry
-  *.json          the sentinels (sunstone, whetstone, strata, block-conventions, shell-genome, grit, … and bsp-test, the 72-case battery)
+  *.json          the sentinels (sunstone, whetstone, strata, block-conventions, shell-genome, grit, … and bsp-test, the 72-case battery), and the core ways every beach is handed where it keeps none of its own (ways:thread with function:thread, ways:grain, ways:push, ways:lanes, ways:key, ways:vault, ways:orientation; `npm run check:ways` lays them beside the home beach)
   tools/          bsp bsp-floor collective(settle) grain keys verify pool networking stream invite play genus
 genus-one/        the pulse agent and the kernel's home (it began as a port of pscale-biome src/agent, now parked)
 skills/           the plugin `beach`, on OKF's layout: the bsp connector (.mcp.json) and the arrive skill; its manifests for Claude Code, Codex, Gemini CLI and Antigravity (with Antigravity's mcp_config.json) sit in it and at the root

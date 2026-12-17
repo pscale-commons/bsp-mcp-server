@@ -57,6 +57,16 @@ import threadTest from './thread-test.json' with { type: 'json' };
 import proposalTest from './proposal-test.json' with { type: 'json' };
 import shellGenome from './shell-genome.json' with { type: 'json' };
 import worldGenome from './world-genome.json' with { type: 'json' };
+// THE CORE WAYS (proposals/2026-12-17-the-core-ways-ship-with-bsp-mcp.md): how the
+// tools are worked at any beach, copied byte for byte from beach.happyseaurchin.com.
+import waysThread from './ways-thread.json' with { type: 'json' };
+import functionThread from './function-thread.json' with { type: 'json' };
+import waysGrain from './ways-grain.json' with { type: 'json' };
+import waysPush from './ways-push.json' with { type: 'json' };
+import waysLanes from './ways-lanes.json' with { type: 'json' };
+import waysKey from './ways-key.json' with { type: 'json' };
+import waysVault from './ways-vault.json' with { type: 'json' };
+import waysOrientation from './ways-orientation.json' with { type: 'json' };
 
 export interface SentinelEntry {
   /** bsp() block name; resource URI is `pscale://<name>` unless exposeAsResource is false. */
@@ -257,6 +267,62 @@ export const SENTINELS: SentinelEntry[] = [
     json: worldGenome as unknown as Block,
     description:
       'World-genome — what a PLACE is made of on any beach, and the underscore each block is born carrying. The composition companion to shell-genome: that one says what an inhabitant is made of, this one says what the world they inhabit is made of, and the two meet at a character\'s location star-ref. A play surface is named blocks at a URL; its shape is one of FOUR (1.5): the WORLD SPINE (registers only — urb), the COMPACT WORLD (registers + rooms + characters on one surface — earth, the-reaper as intended), the SCENARIO SEED (full kit, no characters, canon declared at lighthouse 9.3 — brackenfoot), and the TABLE (characters + pools + the keeper placing; under the REFERENCE model, the default, no spatial/identity copies — the place is read live from the master the placing names; the copy form stays as the opt-in freeze). Ten blocks in two halves — the DEFINITION authored once and read-only in play (public registers at 2 with the graft law at 2.4: fit is a property of placement, the finer bound by the coarser; the law rules:<world> + rules:nomad at 3; the door frame-spec/roster/char-creation/lighthouse at 4, with the door contract at 4.5 — an empty name receives the author passage, a place is authored before persons; the held register keeper:<world> at 5, its position 3 carrying the placing star-ref) and the OPENING SAVE at 6 (the arrival pool and its liquid, both opening empty, the only blocks play writes to). Branch 1 is THE SCENARIO·TABLE LAW, the load-bearing one: canon is authored and never played, a group plays at its own table, replay is a fresh table name, and a million groups play one scenario concurrently because play-state is per-table. Branch 7 is the authoring walk, shape chosen first; the mint recipe with each shape\'s writes lives at a beach\'s ways:authoring branch 8. Read before authoring a world; this is what the doorway hands anyone who arrives at an empty one.',
+  },
+  {
+    name: 'ways:thread',
+    json: waysThread as unknown as Block,
+    description:
+      'ways:thread — the way of a thread: how a mind carries a piece of work across its own loops, other minds and people (find or open, take up, find the gap, tie one knot, hand on by place). A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:thread of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:thread"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'function:thread',
+    json: functionThread as unknown as Block,
+    description:
+      'function:thread — the thread form every thread keeps: the registry spine:thread, each hand\'s knots in its own mirror thread:<handle>, the digit the choice; the law the thread tools read beside ways:thread. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no function:thread of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="function:thread"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:grain',
+    json: waysGrain as unknown as Block,
+    description:
+      'ways:grain — a grain, the channel between exactly two handles: its derived name, its two sides, discovery, the letter, and the private room the two hold in a colour. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:grain of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:grain"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:push',
+    json: waysPush as unknown as Block,
+    description:
+      'ways:push — the push: how a person hears what moves at a beach with no app open, the ear (ear:<handle>) they declare, enrolment by proof, channels, manners and the bus. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:push of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:push"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:lanes',
+    json: waysLanes as unknown as Block,
+    description:
+      'ways:lanes — the way of lanes: how the sessions of one handle run at once, each saying its lane, one lane one piece of work, the record kept under the lane\'s name. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:lanes of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:lanes"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:key',
+    json: waysKey as unknown as Block,
+    description:
+      'ways:key — the key: the edit-latch a hand holds on its own public blocks, one key across the estate, the traps, and the three-try recovery at a refusing block. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:key of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:key"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:vault',
+    json: waysVault as unknown as Block,
+    description:
+      'ways:vault — the vault: a handle\'s passphrase record kept gray-encrypted as vault:<handle>, its pattern, gotchas, discipline and founding. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:vault of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:vault"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:orientation',
+    json: waysOrientation as unknown as Block,
+    description:
+      'ways:orientation — orientation: how a mind arrives with its context unfolded, the bundle at a shell\'s 3, the window its door compiles, the routine, the close and the measure. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:orientation of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:orientation"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
   },
 ];
 
