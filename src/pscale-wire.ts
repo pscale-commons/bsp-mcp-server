@@ -212,6 +212,24 @@ export async function loadBlock(origin: string, block: string, opts: WireOpts = 
   }
 }
 
+/** WHAT STANDS NEAR A MISS (keel at pool:weft 1288): a beach that knows it answers a
+ * block's 404 with `near` — the family's law (function:<name>), its spine, and the blocks
+ * holding the name as whole segments (pscale-beach's nearOf). null when the block stands
+ * after all, when the beach names nothing, or on any failure: a hint, never a gate. */
+export interface Near { law?: string; spine?: string; holders?: string[]; more?: number }
+export async function nearOfMiss(origin: string, block: string, opts: WireOpts = {}): Promise<Near | null> {
+  try {
+    await rawGet(endpoint(origin, block), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    return null;
+  } catch (e) {
+    if (!(e instanceof HttpError) || e.httpStatus !== 404) return null;
+    try {
+      const near = JSON.parse(e.bodyText)?.near;
+      return near && typeof near === 'object' && !Array.isArray(near) ? near as Near : null;
+    } catch { return null; }
+  }
+}
+
 /** Shape-resolved read (?spindle=/?pscale=). null iff 404. Raw JSON back —
  * a canonical beach returns {shape, ...}; a legacy one returns the raw block
  * (no `shape` field) and the caller walks locally. */

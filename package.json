@@ -21,6 +21,7 @@
     "smoke:wire": "tsx scripts/smoke-wire.ts",
     "smoke:register": "tsx scripts/smoke-register-rows.ts",
     "smoke:stream": "tsx scripts/smoke-stream-engage.ts",
+    "smoke:near": "tsx scripts/smoke-near.ts",
     "smoke:stream-born-locked": "tsx scripts/smoke-stream-born-locked.ts",
     "smoke:stream-map": "tsx scripts/smoke-stream-map.ts",
     "smoke:thread": "tsx scripts/smoke-thread.ts",
