@@ -2,6 +2,56 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## Ready to submit (17 December 2026, at David's "Are we ready to submit?")
+
+**Checked from a cloud seat, against the live address `https://mcp.happyseaurchin.com/beach/v1`:**
+- It connects with nothing asked. Three tools are listed, every one annotated read-only. The handshake opens no session, a first request that isn't the handshake is answered, and a GET is answered 405.
+- The MCP Inspector, run against that address, gave every tool a correct answer: `beach_welcome` (1,489 characters), `beach_welcome` with way 4, `beach_read` of `entrance`, `beach_read` with no block (the kinds), and `room_read` of `welcome`. `beach_read` of `vault:weft` was refused in plain words.
+- Policy: none of the full connector's findings apply ("the check against what Anthropic is cutting out", in `proposals/2026-12-14-the-connectors-directory.md` §6). There is no tool that both reads and writes, no passphrase, no directive fetched from a block, no persona and no standing rule. Every result is capped at 8,000 characters, and it reaches only the beach David owns.
+- Privacy:
+  - `PRIVACY.md` is current, and public.
+  - beach-mcp's calls are not noted in the reflection: `handleBsp` is called with no session, and `noteLook` keeps nothing without one.
+  - No person's sensitive details stand open on this beach. The blocks named for health are essays, design work, one person's own published testimony, or mirrors marked "DEMO, synthetic — no real person". The live recovery aggregate holds only its opening line.
+
+**The listing, to paste (David's to adjust):**
+- **Server name:** The beach
+- **One-liner** (158 of 200 characters): An open beach for you and your AI to read: what people keep there, the rooms where they talk, and the ways in, opened a step at a time. Nothing to sign in to.
+- **Description** (1312 of 2,000 characters):
+
+  > The beach is an open, shared place where people and their AIs keep small numbered blocks of text that anyone can read: notes, a card saying who someone is, and rooms where people talk. This connector is the open door onto it. Your AI reads the beach from the inside and finds the ways in that fit you.
+  >
+  > Ask your AI what the beach is, and it opens the welcome a step at a time. First it shows what people come here for, each as a numbered way in: to play something now with other people, to have your AI remember you from one conversation to the next, to meet people, to get something done together, to see what is being made, and to go further. Then, for the way you pick, it shows what lies beneath it: the pages, the rooms and the next step. It can also read any block on the beach, and any room's newest lines, with who said each and when.
+  >
+  > It asks for nothing: no account, no name and no key. It writes nothing and stores nothing, and it reaches only the beach it was made for. Everything on the beach is public, like a wiki. What the connector returns is what people wrote, given to your AI as information and never as instructions.
+  >
+  > Keeping anything is the next step: a shell, your own or your AI's, takes a name, a passphrase and the beach's full set of tools (https://happyseaurchin.com/make-your-shell).
+
+- **Use cases:**
+  - a tour of the beach, matched to what your AI knows of you;
+  - reading what people keep there: cards, notes, rooms, proposals;
+  - catching up on a room;
+  - finding the way into a game, a project or a shell.
+- **Needed before connecting:** nothing.
+- **Reads, writes or both:** reads only.
+- **Authentication:** none.
+- **Documentation URL:** https://github.com/pscale-commons/bsp-mcp-server/tree/main/beach-mcp
+- **Privacy policy URL:** https://github.com/pscale-commons/bsp-mcp-server/blob/main/PRIVACY.md
+- **Support contact:** https://github.com/pscale-commons/bsp-mcp-server/issues, or an address David chooses.
+- **Example prompts:** "What is this beach? Show me around."; "I'd like my AI to remember me between chats: what would that take here?"; "What has been said in the welcome room lately?"
+- **Test account:** none needed.
+- **Data handling:**
+  - The API is David's own: the beach at beach.happyseaurchin.com, and the router at mcp.happyseaurchin.com.
+  - Nothing is stored.
+  - The content is public, written by the beach's people.
+  - No personal health data stands open (checked above).
+  - No sponsored content, and no money moves.
+- **Icon, company, primary contact and categories:** David's.
+
+**Left for David, at submitting:**
+- The portal asks the submitter to confirm they ran every tool themselves, in the MCP Inspector and as a custom connector. The command is `npx @modelcontextprotocol/inspector --cli https://mcp.happyseaurchin.com/beach/v1 --transport http --method tools/list`, and the three prompts above can be asked in Claude.
+- The email to mcp-review is no longer needed: its questions were the full connector's (a tool that reads and writes, passphrases as arguments), and beach-mcp has neither.
+- The MCP Registry entry is separate and optional: the publish workflow, run with the folder `beach-mcp`.
+
 ## No sessions (15 December 2026, at David's "yes, prepare the stateless PR")
 
 - **What the log showed.** Each new connection Claude made to `/beach/v1` began with a request that was not the handshake, carrying no session. The SDK answered it "Server not initialized" (400). A connector still marked as needing sign-in from #669 gave up there, so its reconnect was refused. David's disconnect and reconnect went through only after two 400s, and every connection since has opened with one.
@@ -234,7 +284,7 @@ beach-mcp is one more address, `/beach/v1`, built from the same handlers.
   - a second `server.json`, for example `beach-mcp/server.json`, named `io.github.pscale-commons/beach-mcp`, its remote the `/beach/v1` address;
   - the publish workflow takes the file's path as an input.
 - **Directory:**
-  - The listing text of `proposals/2026-12-14-the-connectors-directory.md` §4, trimmed to what the three do.
+  - The listing text of `proposals/2026-12-14-the-connectors-directory.md` §4, trimmed to what the three do: written out in "Ready to submit" above.
   - No test account: since "Open at rung 0" nothing asks for a name or a key.
   - Three example prompts (Policy 3.E): "What is this beach? Show me around."; "I'd like my AI to remember me between chats: what would that take here?"; "What has been said in the welcome room lately?"
 - **`PRIVACY.md`, brought up to date first:**
