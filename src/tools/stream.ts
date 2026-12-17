@@ -72,7 +72,7 @@
 
 import { z } from 'zod';
 import { Block, writeAt, readAt, floorDepth, parseSpindle } from '../bsp.js';
-import { loadBlock, loadLaw, lawPlace, lawRead, saveBlock, loadBeachIndex, guardStore, refuseKeyInPayload, DEFAULT_BEACH, type BlockRow } from '../db.js';
+import { loadBlock, loadLaw, carriedCall, saveBlock, loadBeachIndex, guardStore, refuseKeyInPayload, DEFAULT_BEACH, type BlockRow } from '../db.js';
 import { formatBorn, fullWidthAddress } from '../bsp-fn.js';
 import { momentToAddress, voiceAddress, addressToSpan, TEMPORAL_FLOOR, readHumanTime, readHumanDay, readHumanSpan, SPAN_MAX_DAYS, spanInPlace, wallClock, wallDay, DAY_PARTS } from '../temporal.js';
 import { clockTable, composeClockMedium, composeClockHard, composeClockSoft, CLOCK_FIELD } from './clock.js';
@@ -591,33 +591,31 @@ export function wayText(way: Block): string {
  *  1 the mode, each the name of a form (function:<phase>, function:<mode>). The first form
  *  whose root closes 'is ways:<name>.' gives the way — the phase's before the mode's, so a
  *  recipe is handed the recipe's way and every other document the reader's. A form is looked
- *  for at the family's own beach, then at the default beach. A session asks once: what the
- *  forms answered is kept beside what was given, for as long as that is. */
-const kindWays = new Map<string, { name: string | null; from: string; at: number }>();
+ *  for at the family's own beach, then among the forms bsp-mcp carries (function:document,
+ *  function:recipe), never at another beach (proposals/2026-12-17-every-general-way-travels.md).
+ *  A session asks once: what the forms answered is kept beside what was given, for as long as
+ *  that is. */
+const kindWays = new Map<string, { name: string | null; at: number }>();
 function kindOf(law: unknown, pos: '1' | '7', word: 'mode' | 'phase'): string | null {
   const line = voiceOf((law as Record<string, unknown> | null | undefined)?.[pos]) ?? '';
   return new RegExp(`^\\s*${word}:\\s*([a-z][a-z0-9-]*)`, 'i').exec(line)?.[1]?.toLowerCase() ?? null;
 }
-async function wayOfKind(session: string | null | undefined, origin: string, law: unknown, nowMs: number): Promise<{ name: string; from: string } | null> {
+async function wayOfKind(session: string | null | undefined, origin: string, law: unknown, nowMs: number): Promise<string | null> {
   const forms = [kindOf(law, '7', 'phase'), kindOf(law, '1', 'mode')].filter((f, i, a): f is string => !!f && a.indexOf(f) === i);
   if (!forms.length) return null;
   const key = session ? `${session}|${origin}|${forms.join('|')}` : null;
   const prior = key ? kindWays.get(key) : undefined;
-  if (prior && nowMs - prior.at < STANDING_REFRESH_MS) return prior.name ? { name: prior.name, from: prior.from } : null;
-  let found: { name: string; from: string } | null = null;
-  const beaches = origin === DEFAULT_BEACH ? [origin] : [origin, DEFAULT_BEACH];
+  if (prior && nowMs - prior.at < STANDING_REFRESH_MS) return prior.name;
+  let found: string | null = null;
   for (const form of forms) {
-    for (const beach of beaches) {
-      const row = await loadBlock(beach, `function:${form}`).catch(() => null);
-      if (!row?.block) continue;
-      const name = LAW_NAMES_ITS_WAY.exec(voiceOf(row.block) ?? '')?.[1];
-      if (name) found = { name, from: beach };
-      break; // the form stands here: its answer is this beach's, whether or not it names a way
-    }
+    const row = await loadLaw(origin, `function:${form}`).catch(() => null);
+    if (!row?.block) continue;
+    // the form stands (here, or carried): its answer is the answer, whether or not it names a way
+    found = LAW_NAMES_ITS_WAY.exec(voiceOf(row.block) ?? '')?.[1] ?? null;
     if (found) break;
   }
   if (key) {
-    kindWays.set(key, { name: found?.name ?? null, from: found?.from ?? origin, at: nowMs });
+    kindWays.set(key, { name: found, at: nowMs });
     if (kindWays.size > 2000) {
       const cut = nowMs - STANDING_REFRESH_MS;
       for (const [k, v] of kindWays) if (v.at < cut) kindWays.delete(k);
@@ -627,15 +625,14 @@ async function wayOfKind(session: string | null | undefined, origin: string, law
 }
 export async function wayHandedOver(session: string | null | undefined, origin: string, law: unknown, nowMs: number): Promise<string[]> {
   const own = LAW_NAMES_ITS_WAY.exec(voiceOf(law) ?? '')?.[1];
-  const kind = own ? null : await wayOfKind(session, origin, law, nowMs);
-  const name = own ?? kind?.name;
+  const name = own ?? (await wayOfKind(session, origin, law, nowMs));
   if (!name) return [];
-  const row = await loadLaw(kind?.from ?? origin, name).catch(() => null);
+  const row = await loadLaw(origin, name).catch(() => null);
   if (!row || !row.block || typeof row.block !== 'object') return [];
   const text = wayText(row.block as Block);
   return standingBrief(session ? `${session}|${origin}|${name}` : null, text, nowMs)
-    ? [`# The way — ${name}, standing as it was given to you earlier in this session (read ${lawRead(row.from, name)} to have it whole again)`]
-    : [`# The way — ${name}, how a mind carries this family's work; given once in a session${row.from ? `, ${lawPlace(row.from, name)}` : ''}`, text];
+    ? [`# The way — ${name}, standing as it was given to you earlier in this session (read ${row.from ? carriedCall(name) : name} to have it whole again)`]
+    : [`# The way — ${name}, how a mind carries this family's work; given once in a session${row.from ? `, carried by bsp-mcp, ${carriedCall(name)}` : ''}`, text];
 }
 
 /** A block born into a family is born AT THE FAMILY'S FLOOR. Floor is the depth
@@ -813,7 +810,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
     const way = lawRow?.block && typeof lawRow.block === 'object' ? await wayHandedOver(session, origin, lawRow.block, Date.now()) : [];
     if (way.length) {
       return out(
-        `No spine at ${spineName} — the family has not begun at ${origin}. Its law, ${opName}, ${lawRow?.from ? `is ${lawPlace(lawRow.from, opName)}, read there since ${origin} keeps none` : 'stands here'}, ` +
+        `No spine at ${spineName} — the family has not begun at ${origin}. Its law, ${opName}, ${lawRow?.from ? `is carried by bsp-mcp, ${carriedCall(opName)}, read there since ${origin} keeps none` : 'stands here'}, ` +
         `and its way says how it begins: follow it, writing at ${origin}.\n\n` + way.join('\n'),
       );
     }
@@ -1342,11 +1339,9 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   let law: string | null = null;
   const oprow = await (opP ?? loadLaw(origin, opName).catch(() => null));
   if (oprow && typeof oprow.block === 'object' && oprow.block !== null) {
-    // what a lent law names is read where it was lent from; what the carried copy names, at the beach first
-    const namedAt = oprow.from && oprow.from !== 'pscale' ? oprow.from : origin;
-    law = (await operatorLaw(opName, oprow.block as Block, async (name) => (await loadLaw(namedAt, name).catch(() => null))?.block ?? null)).text;
+    law = (await operatorLaw(opName, oprow.block as Block, async (name) => (await loadLaw(origin, name).catch(() => null))?.block ?? null)).text;
   }
-  const lawWhose = oprow?.from ? ` (${oprow.from === 'pscale' ? 'carried by bsp-mcp' : `kept at ${oprow.from}`}, since ${origin} keeps none)` : '';
+  const lawWhose = oprow?.from ? ` (carried by bsp-mcp, since ${origin} keeps none)` : '';
 
   // ── Render ──
   // The standing parts — unvoiced rungs, the law, the fold's instruction — are
@@ -1392,7 +1387,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   if (law) {
     lines.push('');
     if (brief) {
-      lines.push(`# The law — function:${field}${lawWhose}, standing as it was given to you earlier in this session (read ${lawRead(oprow?.from, opName)} to have it whole again)`);
+      lines.push(`# The law — function:${field}${lawWhose}, standing as it was given to you earlier in this session (read ${oprow?.from ? carriedCall(opName) : opName} to have it whole again)`);
     } else {
       // THE LAW IS A BARE ADDRESS AND ITS ROOT LINE, even the first time (keel,
       // 2026-10-06: the whole law on a first engage was 1,300 words it never
@@ -1400,7 +1395,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
       // is needed — never to say a line. standingBrief still hashes the whole
       // law, so a changed operator is re-announced as before.
       const lawLines = law.split('\n');
-      lines.push(`# The law — function:${field}, this family’s operator${lawWhose}: its root line stands here, and its branches at ${lawRead(oprow?.from, opName)}, read when the law is needed, never to say a line`);
+      lines.push(`# The law — function:${field}, this family’s operator${lawWhose}: its root line stands here, and its branches at ${oprow?.from ? carriedCall(opName) : opName}, read when the law is needed, never to say a line`);
       lines.push(lawLines.length > 1 ? lawLines[1] : lawLines[0]);
     }
   }

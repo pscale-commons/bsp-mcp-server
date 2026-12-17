@@ -683,41 +683,29 @@ export async function loadBlock(ownerId: string, name: string): Promise<BlockRow
 }
 
 /**
- * A LAW THE BEACH AT HAND DOES NOT KEEP (proposals/2026-12-17-a-law-a-beach-lacks-
- * is-read-at-home.md, and 2026-12-17-the-core-ways-ship-with-bsp-mcp.md). A
- * family's law (function:<name>) and a way (ways:<name>) are read at the beach at
- * hand first, so a beach that keeps its own is read and nothing else is. Only
- * when that beach answers that it holds none (a 404, which loadBlock gives as
- * null) is a copy read elsewhere: the one bsp-mcp carries among its sentinels,
- * the core ways, else the default beach's. The row then carries `from`, where it
- * was read ('pscale' for the carried copy, else the beach), so whatever shows it
- * can say whose it is. A refusal (a members' beach without its pass) or a
- * failure throws as before and asks nowhere else, so a beach's own law is never
- * shadowed; a host where no beach answers lacks nothing, so nothing is lent for
- * it; any other name, and any owner that is not a beach's URL, reads exactly as
- * loadBlock reads it.
+ * A LAW OR A WAY THE BEACH AT HAND DOES NOT KEEP (proposals/2026-12-17-the-core-ways-
+ * ship-with-bsp-mcp.md and 2026-12-17-every-general-way-travels.md). A family's law
+ * (function:<name>) and a way (ways:<name>) are read at the beach at hand first, so a
+ * beach that keeps its own is read and nothing else is. Only when that beach answers
+ * that it holds none (a 404, which loadBlock gives as null) is the copy bsp-mcp carries
+ * among its sentinels read, and the row then carries `from: 'pscale'`, so whatever
+ * shows it can say it is the carried copy. No other beach is asked: a beach's
+ * instructions travel with the tools, never from another beach. A refusal (a members'
+ * beach without its pass) or a failure throws as before, so a beach's own law is never
+ * shadowed; a host where no beach answers lacks nothing; any other name, and any owner
+ * that is not a beach's URL, reads exactly as loadBlock reads it.
  */
-export async function loadLaw(ownerId: string, name: string): Promise<(BlockRow & { from?: string }) | null> {
+export async function loadLaw(ownerId: string, name: string): Promise<(BlockRow & { from?: 'pscale' }) | null> {
   const row = await loadBlock(ownerId, name);
   if (row || !/^(?:function|ways):/.test(name)) return row;
-  const here = await resolveFederationOrigin(ownerId);
-  if (!here) return null;
+  if (!(await resolveFederationOrigin(ownerId))) return null;
   const carried = loadSentinelBlock('pscale', name);
-  if (carried) return { ...carried, from: 'pscale' };
-  const home = await resolveFederationOrigin(DEFAULT_BEACH);
-  if (!home || here === home) return null;
-  const borrowed = await loadBlock(home, name);
-  return borrowed ? { ...borrowed, from: home } : null;
+  return carried ? { ...carried, from: 'pscale' } : null;
 }
 
-/** Where a law or a way read by loadLaw stands, said for a reader: the copy
- *  bsp-mcp carries with the call that reads it, a beach's by its address. */
-export function lawPlace(from: string, name: string): string {
-  return from === 'pscale' ? `carried by bsp-mcp, bsp(agent_id="pscale", block="${name}")` : `kept at ${from}`;
-}
-/** How to read it again: the carried copy's call, a lent copy at its beach, or its bare name. */
-export function lawRead(from: string | undefined, name: string): string {
-  return from === 'pscale' ? `bsp(agent_id="pscale", block="${name}")` : from ? `${name} at ${from}` : name;
+/** The call that reads the copy of a law or a way bsp-mcp carries. */
+export function carriedCall(name: string): string {
+  return `bsp(agent_id="pscale", block="${name}")`;
 }
 
 export async function saveBlock(

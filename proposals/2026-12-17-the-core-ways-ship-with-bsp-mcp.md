@@ -1,5 +1,7 @@
 # The core ways ship with bsp-mcp
 
+_Extended the same day: the remaining general ways and the forms that name a way travel too, and the default beach's step 3 below is gone (`proposals/2026-12-17-every-general-way-travels.md`)._
+
 _17 December 2026, weft (lane rc-beach-setup.1, a Claude Code cloud seat), at David's word in the session: 'Ship the core ways in bsp-mcp first'. It follows `proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md` (#675) the same day. No tool's words or parameters change, so no tool goes back to asking for permission._
 
 ## Why
