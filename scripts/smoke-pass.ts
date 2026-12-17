@@ -131,6 +131,40 @@ async function main() {
     r = await handleBsp({ agent_id: ORIGIN, block: 'days:ada' } as any, S1);
     ok('a member with a pass is never refused', r.isError !== true && /a sealed day/.test(text(r)), text(r));
 
+    // beach-mcp, the open door, run for a members' beach (src/beach.ts; the proposal's 'A members'
+    // beach'): a stranger reads what the keepers mark beyond and is told plainly that the rest is the
+    // members', never the gate's own line, which asks for a passphrase through a tool that door has not
+    // got. ada's sessions hold passes here by now, and the door carries none of them.
+    console.log("\nbeach-mcp at a members' beach");
+    process.env.BEACH_MCP_HOME = ORIGIN;
+    const { createBeachServer, MEMBERS_ONLY } = await import('../src/beach.js');
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+    const [near, far] = InMemoryTransport.createLinkedPair();
+    await createBeachServer().connect(near);
+    const visitor = new Client({ name: 'smoke-pass-visitor', version: '0' });
+    await visitor.connect(far);
+    const door = async (name: string, args: Record<string, unknown> = {}) => (await visitor.callTool({ name, arguments: args })) as any;
+    const asks = (s: string) => /passphrase|secret|prove your passport|bsp\(/i.test(s);
+    r = await door('beach_welcome');
+    ok('a welcome behind the gate is said to be no welcome open yet, and asks for nothing', r.isError !== true && /keeps no welcome open to everyone yet/.test(text(r)) && !asks(text(r)), text(r));
+    r = await door('beach_read', { filter: 'light' });
+    ok('what the keepers mark beyond is listed', /lighthouse/.test(text(r)), text(r));
+    r = await door('beach_read', { filter: 'ada' });
+    ok('…and nothing behind the gate', !/days:ada|passport:ada/.test(text(r)), text(r));
+    r = await door('beach_read', { block: 'lighthouse' });
+    ok('a block marked beyond is read', /LIGHT/.test(text(r)) && r.isError !== true, text(r));
+    r = await door('beach_read', { block: 'days:ada' });
+    ok("a block behind the gate is said plainly to be the members', though other sessions hold passes here", r.isError === true && text(r) === MEMBERS_ONLY, text(r));
+    ok('…and that line asks for no passphrase', !asks(MEMBERS_ONLY), MEMBERS_ONLY);
+    r = await door('beach_read', { block: 'days:ada', address: '1' });
+    ok('…as is a place within it', r.isError === true && text(r) === MEMBERS_ONLY, text(r));
+    r = await door('room_read', { room: 'hall' });
+    ok('…and a room behind the gate', r.isError === true && text(r) === MEMBERS_ONLY, text(r));
+    r = await door('beach_welcome', { name: 'ada' });
+    ok('a name whose passport stands behind the gate is never called free', /kept for its members, behind its gate/.test(text(r)) && !/the name is free/.test(text(r)) && !asks(text(r)), text(r));
+    await visitor.close();
+
     // The doors' battery, router 1: the play door reads the index through the door, so behind
     // a wall a keyed hand enters the table, and a stranger meets the one refusal, never EMPTY.
     // The lighthouse is marked beyond here, so no refused block reads before the index does.

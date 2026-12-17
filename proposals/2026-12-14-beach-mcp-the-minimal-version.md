@@ -2,6 +2,21 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## A members' beach (17 December 2026, at David's "Make the change")
+
+At David's "ok, tell Matthew about running his own beach-mcp" (told at `pool:Phenomemental` 318), the door was run from a cloud seat with `BEACH_MCP_HOME=https://beach.communityrecovery.life`, Community Recovery's members' beach, and called as a stranger. It listed the 20 blocks the keepers mark beyond, read the lighthouse and turned other beaches away. Two answers were wrong for an open door:
+- **The welcome.** `welcome:beach-mcp` stood behind the gate, so the first step came back as the gate's refusal.
+- **Any block behind the gate.** The door passed on the gate's own line. That line is written for the full surface: it asks for a passphrase through `bsp()`, a tool this door has not got, with a key it never takes.
+
+Now:
+- **A block or a room behind the gate** is answered with one line, `MEMBERS_ONLY`: it is kept for the beach's members; this door reads only what the keepers mark open, which `beach_read` with no block lists; a member reads the rest under their own name and key through the full connector; a newcomer joins through an invitation from a member.
+- **A welcome behind the gate** is no welcome open to everyone yet, said as such. It points at what the beach shows everyone, in place of the home beach's `entrance`, which another beach may not keep.
+- **A name whose passport stands behind the gate** is neither shown nor called free.
+
+No tool's words or parameters change. Passes are kept per session (`src/pass.ts`) and this door calls with none, so no member's pass opens a block through it: `smoke:pass` holds that while ada's sessions hold passes at the same beach, with nine checks of the door there. The Beach itself is untouched, since beach.happyseaurchin.com and earth.beach.happyseaurchin.com keep no gate.
+
+Still the home beach's in a door run for another: the step up names https://happyseaurchin.com/make-your-shell, and a room's foot names the mirror at mirror.onen.ai. `DEPLOY.md` says so.
+
 ## Listed (17 December 2026)
 
 David submitted beach-mcp through the developer portal at https://claude.ai/directory/manage, and it was approved the same day:
