@@ -180,6 +180,7 @@ import { compileBundle, handleOfBlock, looksLikeBundle, renderBundle } from '../
 import { rideOrientation, seatOf, seatTold, surfaceLoader } from '../orientation.js';
 import {
   loadBlock,
+  loadLaw,
   loadBspShape,
   loadBeachIndex,
   listSentinelNames,
@@ -1397,7 +1398,7 @@ async function handleBspInner(params: BspToolParams, sessionId?: string): Promis
       // to the append gives what a first read gives, by the same rule: the family's
       // law says whether it has a way, and a session is given it once.
       const family = appendSpindle ? null : /^spine:([^:]+)$/.exec(target.block)?.[1];
-      const lawOfIt = family ? await loadBlock(agent_id, `function:${family}`).catch(() => null) : null;
+      const lawOfIt = family ? await loadLaw(agent_id, `function:${family}`).catch(() => null) : null;
       const handed = lawOfIt ? await wayHandedOver(sessionId, agent_id.replace(/\/+$/, ''), lawOfIt.block, Date.now()) : [];
       const way = handed.length ? `\n\n${handed.join('\n')}` : '';
       const latchNote = colour === null && wantGrayAppend && !isGrainAppend && enc_secret === undefined && secret !== undefined ? LATCH_SEAL_NOTE : '';

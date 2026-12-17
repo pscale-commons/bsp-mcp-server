@@ -682,6 +682,29 @@ export async function loadBlock(ownerId: string, name: string): Promise<BlockRow
   return loadBlockFromBeach(t.agent_id, t.block);
 }
 
+/**
+ * A LAW THE BEACH AT HAND DOES NOT KEEP IS READ AT HOME
+ * (proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md). A family's law
+ * (function:<name>) and a way (ways:<name>) are read at the beach at hand first,
+ * so a beach that keeps its own is read and nothing else is. Only when that
+ * beach answers that it holds none (a 404, which loadBlock gives as null) is
+ * the default beach's copy read, and the row then carries `from`, the beach it
+ * was read at, so whatever shows it can say whose it is. A refusal (a members'
+ * beach without its pass) or a failure throws as before and asks nowhere else,
+ * so a beach's own law is never shadowed; a host where no beach answers lacks
+ * nothing, so nothing is borrowed for it; any other name, and any owner that is
+ * not a beach's URL, reads exactly as loadBlock reads it.
+ */
+export async function loadLaw(ownerId: string, name: string): Promise<(BlockRow & { from?: string }) | null> {
+  const row = await loadBlock(ownerId, name);
+  if (row || !/^(?:function|ways):/.test(name)) return row;
+  const here = await resolveFederationOrigin(ownerId);
+  const home = await resolveFederationOrigin(DEFAULT_BEACH);
+  if (!here || !home || here === home) return null;
+  const borrowed = await loadBlock(home, name);
+  return borrowed ? { ...borrowed, from: home } : null;
+}
+
 export async function saveBlock(
   ownerId: string,
   name: string,

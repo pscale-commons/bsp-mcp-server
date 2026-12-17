@@ -26,6 +26,7 @@
     "smoke:stream-map": "tsx scripts/smoke-stream-map.ts",
     "smoke:thread": "tsx scripts/smoke-thread.ts",
     "smoke:way-by-kind": "tsx scripts/smoke-way-by-kind.ts",
+    "smoke:law-at-home": "tsx scripts/smoke-law-at-home.ts",
     "smoke:lens": "tsx scripts/smoke-lens.ts",
     "smoke:unit": "tsx scripts/smoke-bsp.ts",
     "smoke:numeric": "tsx scripts/smoke-numeric-leaves.ts",

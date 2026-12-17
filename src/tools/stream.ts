@@ -72,7 +72,7 @@
 
 import { z } from 'zod';
 import { Block, writeAt, readAt, floorDepth, parseSpindle } from '../bsp.js';
-import { loadBlock, saveBlock, loadBeachIndex, guardStore, refuseKeyInPayload, DEFAULT_BEACH, type BlockRow } from '../db.js';
+import { loadBlock, loadLaw, saveBlock, loadBeachIndex, guardStore, refuseKeyInPayload, DEFAULT_BEACH, type BlockRow } from '../db.js';
 import { formatBorn, fullWidthAddress } from '../bsp-fn.js';
 import { momentToAddress, voiceAddress, addressToSpan, TEMPORAL_FLOOR, readHumanTime, readHumanDay, readHumanSpan, SPAN_MAX_DAYS, spanInPlace, wallClock, wallDay, DAY_PARTS } from '../temporal.js';
 import { clockTable, composeClockMedium, composeClockHard, composeClockSoft, CLOCK_FIELD } from './clock.js';
@@ -630,12 +630,12 @@ export async function wayHandedOver(session: string | null | undefined, origin: 
   const kind = own ? null : await wayOfKind(session, origin, law, nowMs);
   const name = own ?? kind?.name;
   if (!name) return [];
-  const row = await loadBlock(kind?.from ?? origin, name).catch(() => null);
+  const row = await loadLaw(kind?.from ?? origin, name).catch(() => null);
   if (!row || !row.block || typeof row.block !== 'object') return [];
   const text = wayText(row.block as Block);
   return standingBrief(session ? `${session}|${origin}|${name}` : null, text, nowMs)
-    ? [`# The way — ${name}, standing as it was given to you earlier in this session (read ${name} to have it whole again)`]
-    : [`# The way — ${name}, how a mind carries this family's work; given once in a session`, text];
+    ? [`# The way — ${name}, standing as it was given to you earlier in this session (read ${name}${row.from ? ` at ${row.from}` : ''} to have it whole again)`]
+    : [`# The way — ${name}, how a mind carries this family's work; given once in a session${row.from ? `, as ${row.from} keeps it` : ''}`, text];
 }
 
 /** A block born into a family is born AT THE FAMILY'S FLOOR. Floor is the depth
@@ -801,9 +801,22 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   const spineP = loadBlock(origin, spineName).catch(() => null);
   const indexP = reading ? loadBeachIndex(origin).catch(() => null) : null;
   const mirrorP = saying ? loadBlock(origin, mirrorName).catch(() => null) : null;
-  const opP = reading ? loadBlock(origin, opName).catch(() => null) : null;
+  const opP = reading ? loadLaw(origin, opName).catch(() => null) : null;
   const srow = await spineP;
   if (!srow || !srow.block || typeof srow.block !== 'object') {
+    // A FAMILY NOT BEGUN AT THIS BEACH WHOSE LAW STANDS, here or at home
+    // (proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md): its way says
+    // how it begins, so the way is handed over in place of the general framing,
+    // which would latch a spine others must write (a thread's registry is opened
+    // by an append from any hand, ways:thread 1).
+    const lawRow = await (opP ?? loadLaw(origin, opName).catch(() => null));
+    const way = lawRow?.block && typeof lawRow.block === 'object' ? await wayHandedOver(session, origin, lawRow.block, Date.now()) : [];
+    if (way.length) {
+      return out(
+        `No spine at ${spineName} — the family has not begun at ${origin}. Its law, ${opName}, stands ${lawRow?.from ? `at ${lawRow.from}, read there since ${origin} keeps none` : 'here'}, ` +
+        `and its way says how it begins: follow it, writing at ${origin}.\n\n` + way.join('\n'),
+      );
+    }
     return out(
       `No spine at ${spineName} — a stream composes over a family, it does not create one.\n\n` +
       `Found nothing to compose. Either the field is named differently (pass the BARE name: 'beach-venture', not 'spine:beach-venture'), ` +
@@ -830,7 +843,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
       // composes THE SHOT at a moment: tier='medium', the fold of the followed
       // lines into one call every seat runs on its own key (function:lens 6,
       // 2026-10-08). Any other family has no tiers, as before.
-      const opRow = await (opP ?? loadBlock(origin, opName).catch(() => null));
+      const opRow = await (opP ?? loadLaw(origin, opName).catch(() => null));
       const op = opRow && typeof opRow.block === 'object' && opRow.block !== null ? (opRow.block as Block) : null;
       if (!lensLaw(op).recipe) return out(`tier='${params.tier}' is for a table played on the clock — field='${CLOCK_FIELD}'; the ${field} family has no tiers.`);
       if (params.tier !== 'medium') return out(`tier='${params.tier}' — a lens composes one call, the shot at a moment: tier='medium'.`);
@@ -927,7 +940,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   // 2, 2026-10-08): branch 4 of its own lists at its home beach, rank as depth.
   // A family whose law says nothing there lays every mirror side by side, as
   // every family did; and only the mirrors to be shown are read.
-  const opEarly = await (opP ?? loadBlock(origin, opName).catch(() => null));
+  const opEarly = await (opP ?? loadLaw(origin, opName).catch(() => null));
   const opBlock = opEarly && typeof opEarly.block === 'object' && opEarly.block !== null ? (opEarly.block as Block) : null;
   const following = lensLaw(opBlock).following;
   // THE STANDING WORD — a family whose law keeps one lays each holder's root
@@ -992,7 +1005,10 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   // operator already in flight; gray=false writes the line open.
   let lawColour: string | null = null;
   if (params.gray === undefined && (saying || (params.keep && (params.keep_text ?? '').trim()))) {
-    lawColour = colourOfLaw((await (opP ?? loadBlock(origin, opName).catch(() => null)))?.block ?? null);
+    // A colour is a beach's own keys, so only a law this beach keeps can name one;
+    // a law read at home seals nothing here.
+    const colourLaw = await (opP ?? loadLaw(origin, opName).catch(() => null));
+    lawColour = colourLaw && !colourLaw.from ? colourOfLaw(colourLaw.block ?? null) : null;
     if (lawColour) colour = lawColour;
   }
   const lawNote = lawColour
@@ -1324,10 +1340,11 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   // follows a single hop. The family's law stays the thing named; the generic
   // law stays reusable; neither has to know the other's addresses.
   let law: string | null = null;
-  const oprow = await (opP ?? loadBlock(origin, opName).catch(() => null));
+  const oprow = await (opP ?? loadLaw(origin, opName).catch(() => null));
   if (oprow && typeof oprow.block === 'object' && oprow.block !== null) {
-    law = (await operatorLaw(opName, oprow.block as Block, async (name) => (await loadBlock(origin, name).catch(() => null))?.block ?? null)).text;
+    law = (await operatorLaw(opName, oprow.block as Block, async (name) => (await loadLaw(oprow.from ?? origin, name).catch(() => null))?.block ?? null)).text;
   }
+  const lawWhose = oprow?.from ? ` as ${oprow.from} keeps it, since ${origin} keeps none` : '';
 
   // ── Render ──
   // The standing parts — unvoiced rungs, the law, the fold's instruction — are
@@ -1373,7 +1390,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   if (law) {
     lines.push('');
     if (brief) {
-      lines.push(`# The law — function:${field}, standing as it was given to you earlier in this session (read function:${field} to have it whole again)`);
+      lines.push(`# The law — function:${field}${lawWhose}, standing as it was given to you earlier in this session (read function:${field}${oprow?.from ? ` at ${oprow.from}` : ''} to have it whole again)`);
     } else {
       // THE LAW IS A BARE ADDRESS AND ITS ROOT LINE, even the first time (keel,
       // 2026-10-06: the whole law on a first engage was 1,300 words it never
@@ -1381,7 +1398,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
       // is needed — never to say a line. standingBrief still hashes the whole
       // law, so a changed operator is re-announced as before.
       const lawLines = law.split('\n');
-      lines.push(`# The law — function:${field}, this family’s operator: its root line stands here, and its branches at function:${field}, read when the law is needed, never to say a line`);
+      lines.push(`# The law — function:${field}, this family’s operator${lawWhose}: its root line stands here, and its branches at function:${field}${oprow?.from ? ` at ${oprow.from}` : ''}, read when the law is needed, never to say a line`);
       lines.push(lawLines.length > 1 ? lawLines[1] : lawLines[0]);
     }
   }
