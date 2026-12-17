@@ -1,6 +1,6 @@
 # Privacy Policy — bsp-mcp-server
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-17_
 
 ## What this policy covers
 
@@ -10,6 +10,11 @@ Railway direct URL `https://bsp-mcp-server-production.up.railway.app/mcp/v1`,
 and at `bsp.onen.ai` and `mcp.happyseaurchin.com`, the same process), its
 signed addresses (`/mcp/v1/me` and `/mcp/v1/as/<handle>`), and **beach-mcp**,
 the minimal door at `/beach/v1` on the same hosts.
+
+This deployment and the default beach at beach.happyseaurchin.com are run by
+**happyseaurchin**, who is responsible for the data handling this policy
+describes and publishes beach-mcp in Claude's Connectors Directory as
+"The Beach".
 
 It does **not** cover federated beaches that bsp-mcp routes to, nor does it
 cover other deployments of bsp-mcp operated by third parties. Each federated
@@ -72,7 +77,7 @@ tool through this connector, one of two things happens:
    noted, and its replies carry no reflection.
 
 The default beach is `https://beach.happyseaurchin.com` (a federated beach
-operated by the same maintainer; subject to its own retention model).
+operated by happyseaurchin; subject to its own retention model).
 
 ## What bsp-mcp does NOT collect
 
@@ -171,7 +176,7 @@ updated" date at the top reflects the most recent revision.
 ## Contact
 
 For privacy questions about the canonical bsp.hermitcrab.me deployment or the
-default beach.happyseaurchin.com beach, contact the maintainer at
+default beach.happyseaurchin.com beach, contact happyseaurchin at
 **happyseaurchin@gmail.com**, or open an issue at
 https://github.com/pscale-commons/bsp-mcp-server/issues.
 

@@ -2,6 +2,14 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## Listed (17 December 2026)
+
+David submitted beach-mcp through the developer portal at https://claude.ai/directory/manage, and it was approved the same day:
+- **Name and slug:** "The Beach", with the slug `beach-mcp`, which is what the server, the registry entry and the repository's folder already call it.
+- **Publisher:** happyseaurchin. `PRIVACY.md` now names the same party.
+- **The router's log after submitting:** 58 calls to `/beach/v1` (16:38 to 21:46 UTC): 55 from `Claude-User`, and 3 from a `python-httpx` client, likely the directory's automated scan, all answered.
+- **The first 400 on each Claude connection.** Claude now opens with MCP's newest protocol version, 2026-07-28. The router's SDK (`@modelcontextprotocol/sdk` 1.29.0; the newest 1.x, 1.32.3, is the same) stops at 2025-11-25, so that first request is answered "Unsupported protocol version" (400). Claude then settles on 2025-11-25 and the rest succeeds. It is the spec's version negotiation, and every server on the 1.x SDK sees it. The SDK's next generation, `@modelcontextprotocol/server` 2.6.0, speaks 2026-07-28. Moving the router onto it is a migration of its own, left for a lane of its own.
+
 ## Ready to submit (17 December 2026, at David's "Are we ready to submit?")
 
 **Checked from a cloud seat, against the live address `https://mcp.happyseaurchin.com/beach/v1`:**
