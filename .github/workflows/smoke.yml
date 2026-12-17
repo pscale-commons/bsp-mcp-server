@@ -37,7 +37,7 @@ jobs:
           FAILED=""
           for s in parser unit floor dots sentinel session wellknown wire-bsp \
                    read-gate pool-engage reference-table networking beach-mcp gray gray-guard group genus play-split \
-                   author-door room-fold stream-born-locked stream-map thread \
+                   author-door room-fold stream-born-locked stream-map thread law-at-home \
                    grain-address grain-case grit-tree temporal temporal-envelope human-time wellformed compile compound thread-test proposal-test envelope gateway key-guard seal-price signin colour colour-default private-room pass looks derived-latch shared-lock door-orientation invite handle-surface nomad-dice line-alone; do
             echo "── smoke:$s ──"
             if ! npm run --silent "smoke:$s"; then FAILED="$FAILED $s"; fi
