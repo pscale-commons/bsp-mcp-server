@@ -495,7 +495,7 @@ async function realBeach() {
     };
     const anyone = await door();
     const free = await anyone('beach_welcome', { name: 'dora' });
-    ok('beach_welcome on a beach with no welcome block says so', free.includes('keeps no welcome of its own yet (the block welcome:beach-mcp)'), free);
+    ok('beach_welcome on a beach with no welcome block says so', free.includes('keeps no welcome open to everyone yet (the block welcome:beach-mcp)'), free);
     ok('…and says a name nobody holds is free', /under the name dora yet: the name is free/.test(free), free);
     const hers = await anyone('beach_welcome', { name: 'cara' });
     ok("for a name, it says what stands under it: the passport's line, with who brought them, and the blocks named for it",

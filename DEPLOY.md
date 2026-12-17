@@ -143,7 +143,9 @@ beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.m
 - 1 to 8 are the ways in, each one line, with what lies beneath each a level down (links, for instance), each opened by its number;
 - 9 is your own note, never shown.
 
-Write one on your beach. Until you do, `beach_welcome` says the beach keeps none yet and points at its `entrance`.
+Write one on your beach. Until you do, `beach_welcome` says the beach keeps no welcome open to everyone yet and points at what it does show everyone (`beach_read` with no block).
+
+At a members' beach (pscale-beach's gate, `BEACH_GATE=members`) the door reads only what your keepers' index marks `beyond`, so mark `welcome:beach-mcp` beyond there, as you would the lighthouse. Of every other block and room it says plainly that it is kept for the beach's members, and how a member and a newcomer come in; it never passes on the gate's own answer, which asks for a passphrase. Its words for the step up still name this beach's pages: https://happyseaurchin.com/make-your-shell, and the mirror at mirror.onen.ai for a room's lines.
 
 A Claude account can add any one address only once. So `/me` is for your own handle, and `/as/<handle>` is for each further identity on the same account. For example, David connects as himself at `/me` and as weft at `/as/weft`.
 

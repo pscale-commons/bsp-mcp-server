@@ -9,7 +9,9 @@
  * welcome opens one step at a time; a room read says how a line is said there; and the step up is a
  * shell, the person's own or their AI's, through the signed addresses (make-your-shell). Nothing
  * returned tells the model what to do, and the door reaches only BEACH_HOME and its sub-beaches.
- * The full twelve at /mcp/v1 stand as they were.
+ * At a members' beach it reads what the keepers mark open, and says plainly that the rest is kept
+ * for the members (David, 17 December 2026: "Make the change"). The full twelve at /mcp/v1 stand
+ * as they were.
  */
 
 import { z } from 'zod';
@@ -19,6 +21,7 @@ import { floorDepth, parseSpindle, readAt } from './bsp.js';
 import { handleBsp, type BspToolParams } from './tools/bsp.js';
 import { headPosition, entrySlotsAfter, arrivalOf } from './tools/pool.js';
 import { HANDLE } from './signin.js';
+import { isDoorRefusal } from './pass.js';
 
 /** beach-mcp's address on this router. */
 export const BEACH_PATH = process.env.BEACH_PATH || '/beach/v1';
@@ -31,6 +34,11 @@ export const BEACH_CAP = 8000;
 
 /** The step up from this door: a shell, the person's own or their AI's. */
 const SHELL = 'https://happyseaurchin.com/make-your-shell';
+
+/** What this door says of a block a members' beach keeps behind its gate. The gate's own answer is
+ *  written for the full surface: it asks for a passphrase through bsp(), which this door has not got
+ *  and never takes. So the door says plainly whose the block is, and how a member and a newcomer come in. */
+export const MEMBERS_ONLY = `That is kept for the beach's members, behind its gate. This door reads only what the beach's keepers mark open to everyone, which beach_read with no block lists. A member reads the rest under their own name and key, through the full bsp-mcp connector; a newcomer joins through an invitation from one of its members.`;
 
 type Text = { content: { type: 'text'; text: string }[]; isError?: boolean };
 const say = (text: string, isError = false): Text => ({ content: [{ type: 'text', text }], ...(isError ? { isError } : {}) });
@@ -123,11 +131,13 @@ const oneLine = (s: string, n: number) => {
   return l.length > n ? `${l.slice(0, n - 1)}…` : l;
 };
 
-/** Run a handler and turn anything thrown into a plain, actionable line (Directory Policy 5.A). */
+/** Run a handler and turn anything thrown into a plain, actionable line (Directory Policy 5.A), and a
+ *  members' gate's refusal, wherever it was thrown, into MEMBERS_ONLY. */
 async function plainly(fn: () => Promise<Text>): Promise<Text> {
   try {
     return await fn();
   } catch (e: any) {
+    if (isDoorRefusal(e)) return say(MEMBERS_ONLY, true);
     return say(`That did not go through: ${String(e?.message ?? e).slice(0, 400)}`, true);
   }
 }
@@ -140,8 +150,13 @@ const DOOR = `Through this door, which asks for nothing: beach_welcome opens the
 /** What already stands on a beach under a name: its passport's line, which says who brought them
  *  when they said so on the key page, and the blocks named for it. A free name is said to be free. */
 async function alreadyFor(handle: string, at: string): Promise<string[]> {
-  const [card, idx] = await Promise.all([loadBlock(at, `passport:${handle}`), loadBeachIndex(at)]);
+  const [card, idx] = await Promise.all([
+    loadBlock(at, `passport:${handle}`).catch((e): 'gated' => { if (isDoorRefusal(e)) return 'gated'; throw e; }),
+    loadBeachIndex(at),
+  ]);
   const named = namedFor(handle, (idx?.blocks ?? []).map(String));
+  // At a members' beach a passport behind the gate is neither shown nor called free.
+  if (card === 'gated') return [`What stands under the name ${handle} on ${shown(at)} is kept for its members, behind its gate${named.length ? `, except what its keepers mark open: ${named.slice(0, 24).join(' · ')}` : ''}.`];
   if (!card && named.length === 0) return [`Nothing on ${shown(at)} stands under the name ${handle} yet: the name is free.`];
   const listed = named.slice(0, 24);
   return [
@@ -166,9 +181,11 @@ export function createBeachServer(): McpServer {
     async ({ way, depth, name }) => plainly(async () => {
       const handle = (name ?? '').trim();
       if (handle && !HANDLE.test(handle)) return say(`"${handle}" is not a name on the beach: a name is letters, digits, - and _ only.`, true);
-      const row = await loadBlock(BEACH_HOME, WELCOME_BLOCK);
+      // A members' beach keeps its welcome behind its gate until its keepers mark it open: to a
+      // stranger that is no welcome yet, said as such.
+      const row = await loadBlock(BEACH_HOME, WELCOME_BLOCK).catch((e) => { if (isDoorRefusal(e)) return null; throw e; });
       if (!row?.block || typeof row.block !== 'object') {
-        return say(tidy([`${shown(BEACH_HOME)} keeps no welcome of its own yet (the block ${WELCOME_BLOCK}); its front door is the block "entrance", which beach_read reads.`, ...(handle ? ['', ...(await alreadyFor(handle, BEACH_HOME))] : []), '', DOOR].join('\n')));
+        return say(tidy([`${shown(BEACH_HOME)} keeps no welcome open to everyone yet (the block ${WELCOME_BLOCK}); beach_read with no block lists what it does show everyone.`, ...(handle ? ['', ...(await alreadyFor(handle, BEACH_HOME))] : []), '', DOOR].join('\n')));
       }
       const step = (way ?? '').trim();
       if (step && !/^\d+(\.\d+)?$/.test(step)) return say(`"${step}" is not a way's number: give it as the welcome showed it, such as 2 or 2.1.`, true);
@@ -219,7 +236,9 @@ export function createBeachServer(): McpServer {
         if (depth && depth > 0) params.pscale_attention = floor - digits - depth;
       }
       const res = await handleBsp(params);
-      return say(tidy(res.content.map((c: any) => c.text).join('\n')));
+      const text = res.content.map((c: any) => c.text).join('\n');
+      // The handler gives a gated block back as the gate's own line, which is the full surface's.
+      return isDoorRefusal(text) ? say(MEMBERS_ONLY, true) : say(tidy(text));
     }),
   );
 
