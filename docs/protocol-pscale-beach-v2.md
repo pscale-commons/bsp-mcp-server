@@ -110,6 +110,8 @@ Errors return JSON:
 { "error": "human-readable reason", "code": "lock_required|not_found|invalid_shape|..." }
 ```
 
+A block that is not there may still have something near it, and a beach that knows says so in the same 404, as one more field a reader may ignore (pscale-beach `nearOf`, 17 December 2026, keel at `pool:weft` 1288): `near.law` is `function:<name>` where the name is a family, whose law's root names where the family's lines stand; `near.spine` is `spine:<name>`; `near.holders` lists up to nine blocks holding the name as whole segments, the shortest first (`stack:<name>`, `<name>:<hand>`), with `near.more` counting the rest. The `error` says the same in words, for a reader who sees only those. A stranger at a members' beach is told nothing near, and the status stays 404, since a client tells absence by it. The router's not-found carries the same, and adds a bundled sentinel of that name (`agent_id: "pscale"`).
+
 ### 2.6 Visibility tiers
 
 A beach surface can hold sibling blocks at three visibility tiers. The tier is determined by where (and whether) the block is referenced and how it's protected — not by the substrate's storage layer (which has no notion of visibility beyond what its locks and gray envelopes provide).

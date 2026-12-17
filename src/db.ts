@@ -456,6 +456,12 @@ export async function indexNames(origin: string): Promise<string[]> {
 }
 export { strangersView } from './pscale-wire.js';
 
+/** What a federated beach names near a block it does not hold (wire.nearOfMiss). */
+export async function nearMiss(ownerId: string, name: string): Promise<wire.Near | null> {
+  const origin = await resolveFederationOrigin(ownerId);
+  return origin ? wire.nearOfMiss(origin, name, { timeoutMs: BEACH_TIMEOUT_MS }) : null;
+}
+
 /**
  * Probe whether a URL hosts a federated beach. Used to disambiguate "block
  * not found at federated host" from "host not federated at all" after a 404

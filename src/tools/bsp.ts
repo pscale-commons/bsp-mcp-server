@@ -191,6 +191,7 @@ import {
   isSentinelOwner,
   canonicaliseOrigin,
   probeFederation,
+  nearMiss,
   translateAddress,
   DEFAULT_BEACH,
 } from '../db.js';
@@ -1086,12 +1087,26 @@ async function notFoundResponse(
       const translationNote = target.translated
         ? ` (resolved from agent_id="${target.original.agent_id}" + block="${target.original.block}")`
         : '';
-      return {
-        content: [{
-          type: 'text',
-          text: `Block "${target.block}" not found at federated host ${origin}${translationNote}. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).`,
-        }],
-      };
+      // WHAT STANDS NEAR THE MISS, nearest first (keel at pool:weft 1288, at David's 'Poke weft yes'):
+      // the name among the bundled sentinels, the family whose name it is (its law names where the
+      // family's lines stand), the blocks holding the name; the per-agent hint only when none is near.
+      const said = [`Block "${target.block}" not found at federated host ${origin}${translationNote}.`];
+      if (listSentinelNames('pscale').includes(target.block)) {
+        said.push(`"${target.block}" is a bundled sentinel, not a beach block: bsp(agent_id="pscale", block="${target.block}").`);
+      }
+      const near = await nearMiss(target.agent_id, target.block).catch(() => null);
+      if (near?.law) {
+        said.push(`"${target.block}" is a family: read its law first, bsp(agent_id="${origin}", block="${near.law}"), whose root names where the family's lines stand${near.spine ? `; its spine is ${near.spine}` : ''}.`);
+      } else if (near?.spine) {
+        said.push(`"${target.block}" is a family: its spine stands at ${near.spine}.`);
+      }
+      if (near?.holders?.length) {
+        said.push(`Blocks holding the name: ${near.holders.join(', ')}${near.more ? `, and ${near.more} more` : ''}.`);
+      }
+      if (said.length === 1) {
+        said.push(`The host is federated and serves /.well-known/pscale-beach, but holds nothing of this name. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).`);
+      }
+      return { content: [{ type: 'text', text: said.join(' ') }] };
     }
     return {
       content: [{

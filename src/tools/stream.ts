@@ -84,7 +84,7 @@ import { followsOf, lensLaw, lensVoice, composeLensMedium } from './lens.js';
 import { raised, nodeAt, linesAt, dotted, type CrossLine } from '../cross.js';
 import { atTheDoor, mintedLine, isDoorRefusal, refusedAtDoor, type Door } from '../pass.js';
 import { handOf } from '../looks.js';
-import { colourBlockName, type GrayEnvelope } from '../keys.js';
+import { colourBlockName, isGrayEnvelope, type GrayEnvelope } from '../keys.js';
 import { sealer, colourLine, colourOfLaw, voicedIn, wearFor, readSeal, type Sealed } from '../colour.js';
 
 // ── Helpers (local by intent — importing pool.ts for three small functions
@@ -351,6 +351,40 @@ export function mirrorAtBeat(
   }
   lanes.sort((a, b) => b.ms - a.ms);
   return { lanes, voicing, voicingMs, voicingShut };
+}
+
+/** A FAMILY'S NEWEST LINE BEFORE AN ADDRESS (keel at pool:weft 1288, at David's 'Poke weft
+ *  yes'): in one mirror on the clock, the latest line standing at an address earlier than the
+ *  attended one, neither above it nor beneath it, a beat's newest turn standing for the beat —
+ *  so a read at an empty beat can say where the family last spoke, and a silence here is never
+ *  taken for the family's absence. Pure; null when the mirror holds nothing earlier. */
+export function newestBefore(mb: Block, digits: string[], origin?: string): { addr: string; text: string } | null {
+  if (floorDepth(mb) !== TEMPORAL_FLOOR) return null;
+  const here = digits.join('').padEnd(TEMPORAL_FLOOR, '0');
+  let best: { addr: string; text: string } | null = null;
+  const walk = (node: unknown, path: string) => {
+    if (!node || typeof node !== 'object' || Array.isArray(node) || isGrayEnvelope(node)) return;
+    for (const k of Object.keys(node as object)) {
+      const child = (node as Record<string, unknown>)[k];
+      // a digit 0 on the way down (the century of 2026) walks through an underscore that holds
+      // children; the root's own underscore is the mirror's opening line, never a dated one
+      const d = /^[1-9]$/.test(k) ? k
+        : k === '_' && path.length > 0 && child && typeof child === 'object' && !Array.isArray(child) && !isGrayEnvelope(child) && !isGrayEnvelope(node) ? '0'
+        : null;
+      if (!d) continue;
+      const p = path + d;
+      const related = here.startsWith(p) || p.startsWith(digits.join(''));
+      const addr = p.padEnd(TEMPORAL_FLOOR, '0');
+      if (!related && addr < here) {
+        const turns = p.length === TEMPORAL_FLOOR ? turnsOf(child, '', origin) : [];
+        const text = turns.length ? turns.sort((a, b) => b.ms - a.ms)[0].text : voiceOf(child, origin);
+        if (text && (!best || addr > best.addr)) best = { addr, text };
+      }
+      if (p.length < TEMPORAL_FLOOR) walk(child, p);
+    }
+  };
+  walk(mb, '');
+  return best;
 }
 
 // ── A SPAN — every beat two times touch (temporal.ts readHumanSpan) ──
@@ -1264,6 +1298,15 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   }
   readings.sort((a, b) => a.who.localeCompare(b.who) || (b.ms ?? 0) - (a.ms ?? 0));
   silent.sort();
+  // AN EMPTY ADDRESS IN A FAMILY THAT HAS SPOKEN: where nothing stands here but the family's
+  // lines stand earlier, the read names where its newest one stands (newestBefore).
+  let earlier: { who: string; addr: string; text: string } | null = null;
+  if (!span && !readings.length && !crossed.length && spineFloor === TEMPORAL_FLOOR) {
+    for (const [name, mb] of mirrors) {
+      const got = mb ? newestBefore(mb, digits, origin) : null;
+      if (got && (!earlier || got.addr > earlier.addr)) earlier = { who: name.slice(field.length + 1), ...got };
+    }
+  }
 
   // ── The operator's law — THE OPERATOR IS THE CENTRAL BLOCK OF ITS FAMILY.
   // It is found at function:<field>, and it names its own parts: which spine
@@ -1389,7 +1432,12 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
       }
       if (crossed.length > CROSS_MAX) lines.push(`  (+${crossed.length - CROSS_MAX} more beneath — read a deeper address for them)`);
     } else if (readings.length === 0) {
-      lines.push('  (nobody has read this address yet — say yours and it becomes the first)');
+      if (earlier) {
+        const words = earlier.text.length > 160 ? `${earlier.text.slice(0, 159)}…` : earlier.text;
+        lines.push(`  (nothing stands at this address yet — the family's newest line stands earlier, ${earlier.who}'s at ${earlier.addr} (${voiceAddress(earlier.addr)}): "${words}" — read there, or say yours here and it becomes the first)`);
+      } else {
+        lines.push('  (nobody has read this address yet — say yours and it becomes the first)');
+      }
     } else {
       for (const r of readings) {
         // (you) marks the caller's own line: its lane if it named one, else its voicing.
