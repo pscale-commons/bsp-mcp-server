@@ -1094,7 +1094,7 @@ async function notFoundResponse(
       const said = [`Block "${target.block}" not found at federated host ${origin}${translationNote}.`];
       if (listSentinelNames('pscale').includes(target.block)) {
         said.push(/^(?:function|ways):/.test(target.block)
-          ? `"${target.block}" is a core way bsp-mcp carries for every beach that keeps no copy of its own: bsp(agent_id="pscale", block="${target.block}").`
+          ? `"${target.block}" is carried by bsp-mcp for every beach that keeps no copy of its own: bsp(agent_id="pscale", block="${target.block}").`
           : `"${target.block}" is a bundled sentinel, not a beach block: bsp(agent_id="pscale", block="${target.block}").`);
       }
       const near = await nearMiss(target.agent_id, target.block).catch(() => null);

@@ -1,0 +1,35 @@
+{
+  "1": {
+    "1": {
+      "1": "Count the wraps, never the braces: floor(n) is 1 + floor(n._) while n._ is an object, and 1 when it is the string. A chain one short is floor 9 and silently not a clock, which no error will mention.",
+      "_": "Build the chain by wrapping the voicing once per rung, so the words end at the FLOOR and the rungs stand above them as empty, already-named addresses: {_:{_:{_: ... {_: '<the voicing>'}}}}. Ten wraps for a family on the clock, and /found writes it as one line — for (let i = 0; i < 10; i++) root = { '_': root } — which is the whole of the act it is easiest to omit."
+    },
+    "2": {
+      "1": "Copy the SHAPE from the wire and the WORDS from the read: GET <origin>/.well-known/pscale-beach?block=spine:<a healthy family> returns the raw JSON with its chain visible, and counting that chain is the only honest way to learn what floor a neighbour actually stands at. Observed 2026-09-10 on spine:fairy-tales, whose declaration was excellent, whose floor was 1, and whose walk was therefore empty.",
+      "_": "THE MISTAKE IS EASY BECAUSE A READ CANNOT SHOW THE CHAIN — walking a floor 10 spine hands back the voicing, and the nesting is precisely what the render hides. So a mind imitating a healthy neighbour reproduces the words faithfully and loses the shape, having never seen it."
+    },
+    "3": {
+      "1": "The symptom to recognise: rungs that should read as year, season, month and day arrive as bare pscale numbers (-1, -2, -3), or, where the spine has no digit children yet, the walk renders with no rows at all.",
+      "_": "Nothing anywhere declares which kind of family this is: THE FLOOR IS THE KIND. The walk decides with floorOf(spine) === 10 — the clock — and treats every other depth as a tree of branches, which is why a wrong floor does not fail but quietly delivers a different family from the one intended."
+    },
+    "_": "A block's floor is the depth of its own underscore chain counted from the root, so a spine whose text declares FLOOR 10 while holding {_: '<the voicing>'} is floor 1 — and every reader downstream, having no other source, treats it as floor 1. The declaration is not wrong so much as inert: nothing consults it."
+  },
+  "2": {
+    "1": "spine:<name> — the coordinate space itself, owned by nobody and voiced at each rung: what this family is toward at that scale. This is the block whose floor decides everything above.",
+    "2": "function:<name> — the family's law, and the reference runs from the law to its family and never back. A family without one still walks, but nothing states how its faces, folds and mirrors behave, so each arriving mind invents an answer.",
+    "3": "<name>:<handle> — one sovereign mirror per hand, born on first use at the spine's self-same addresses, revisable by its holder forever and writable by nobody else. Never minted at founding.",
+    "4": "<name> — the bare name, holding the social fold: a synthesis anyone may compute and any better one may supersede. Never minted at founding. A pool:<name> may be attached beside these when the family wants a room, and is not part of the family proper.",
+    "_": "A family is four blocks and founding mints two of them; the other two are born of use and must never be created by hand, because creating them empty claims a voice nobody has spoken yet."
+  },
+  "3": {
+    "1": "ON THE CLOCK, floor 10: the address IS the date, the Gregorian year riding the first four digits, then one digit each for season, month, week-band, day, gathering and beat. Nobody is ever asked to invent a location, and no node is rewritten as time passes — an unvisited address simply waits, already named. The law is bsp(agent_id='pscale', block='sundial'); read it before founding rather than reconstructing it from a neighbour's prose.",
+    "2": "AS A TREE, any other floor — /found uses 3 — where the digits are branches the founder names and the rungs carry no meaning but the one the family gives them. Right whenever the subject has parts rather than moments.",
+    "_": "Two kinds are in use, and the choice is made once at founding because it is the floor."
+  },
+  "4": {
+    "1": "Locking the spine does not gate the family: mirrors are separate blocks under their own holders' keys, so joining is writing a mirror and needs nothing from the founder. What the lock protects is the coordinate space and the law — the two things everyone reads.",
+    "_": "Every block of a family is locked to its founder from birth, which costs one argument and cannot be added comfortably later: pass new_lock on the creating write and pass no secret, because a block that does not yet exist has no authority to prove (the create-locked rule). A family founded open is homesteadable by whoever writes next, and the fix after the fact needs the lock nobody set."
+  },
+  "5": "WELL FORMED, as anyone can check it by reading — both founded blocks answer by public GET. The floor counted from the wire is the kind you meant (1): ten wraps for a family on the clock, any other depth a tree. A walk of the spine hands back the voicing you wrote, at the rung you wrote it. The law says how the family's faces, folds and mirrors behave, and it names its family, never the reverse. No mirror and no fold were minted at founding (2). Every reference in the law and the spine resolves, which the form pass at pscale://compound-test 4 decides along with the direction. A public read cannot show a latch, so confirm the lock from your own founding write (4). A kind that other people make things under gets a test of its own: ways:testing.",
+  "_": "Founding a family mints the blocks a walk expects to find, and exactly one of them cannot be carried by prose: the floor, which is built as structure and is never true because a sentence says so. A mind with a browser is spared all of this at happyseaurchin.com/found, which performs the whole act; this recipe is for a mind without one, and for anyone wondering why a family that reads correctly behaves as though it were something else."
+}

@@ -1,24 +1,24 @@
-/** Smoke — a law a beach lacks, and the core ways bsp-mcp carries
- *  (proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md and
- *  2026-12-17-the-core-ways-ship-with-bsp-mcp.md).
+/** Smoke — a law a beach lacks, and the ways bsp-mcp carries
+ *  (proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md,
+ *  2026-12-17-the-core-ways-ship-with-bsp-mcp.md and 2026-12-17-every-general-way-travels.md).
  *
  *  A beach made from pscale-beach is born without the home beach's ways: and function:
  *  blocks, and the tools read a family's law and its way at the beach at hand, so at a
  *  new beach the door carried no way of a thread and a thread could not begin (lane
- *  rc-beach-setup.1, watch:weft 1338). The core ways now travel with bsp-mcp among its
- *  sentinels, and a law it does not carry is lent by the default beach. This proves the
- *  order, offline, against five small in-memory beaches (home, a new beach, a beach
- *  where a thread has begun, a beach keeping its own law, a members' beach) and a host
- *  where no beach answers:
+ *  rc-beach-setup.1, watch:weft 1338). The ways now travel with bsp-mcp among its
+ *  sentinels, and no beach lends another its instructions. This proves the order,
+ *  offline, against five small in-memory beaches (home, a new beach, a beach where a
+ *  thread has begun, a beach keeping its own law, a members' beach) and a host where no
+ *  beach answers:
  *    - a beach's own law or way is read first, and nothing else is asked;
- *    - a core way it lacks is the copy bsp-mcp carries, and home is never asked for it;
- *    - any other law it lacks is lent by home, and says so;
+ *    - a way or form it lacks is the copy bsp-mcp carries, and home is never asked for it;
+ *    - a law it lacks that bsp-mcp does not carry is lent by no one, home least of all;
  *    - a refusal (a members' beach without its pass) is lent nothing, nor a host where no
  *      beach answers, nor any name but a law or a way (a spine never);
  *    - a family not begun at a beach is handed its way where the general framing would
  *      have latched its spine;
- *    - a law read elsewhere is shown with where it stands, and seals nothing (a colour is
- *      a beach's own keys);
+ *    - a carried copy is shown as carried, and a law kept only at another beach is never
+ *      read, so it seals nothing here (a colour is a beach's own keys);
  *    - the door's way of a thread, and the way an opening hands over, are the carried copy
  *      at a new beach and the beach's own where it keeps one;
  *    - a read that misses a core way at a beach names the carried copy, and a refused key
@@ -116,7 +116,7 @@ console.log('\nTHE ORDER — loadLaw');
 
   gets.length = 0;
   const beta = await loadLaw(FAR, 'function:beta');
-  ok(String((beta?.block as any)?._).includes('kept at home only') && beta?.from === HOME, 'any other law a beach lacks is lent by home, and says so', JSON.stringify(beta?.from));
+  ok(beta === null && !asked(HOME, 'function:beta'), 'a law a beach lacks that bsp-mcp does not carry is lent by no one, and home is never asked', JSON.stringify(beta?.from));
 
   gets.length = 0;
   const own = await loadLaw(OWN, 'function:thread');
@@ -153,9 +153,10 @@ console.log('\nTHE STREAM');
   r = await engage('s3', FAR, { field: 'nothing' });
   ok(r.includes('Framing it is one write') && r.includes('new_lock="<your key>"'), 'a family with no law anywhere meets the general framing, as before');
 
+  gets.length = 0;
   r = await engage('s4', FAR, { field: 'beta' });
-  ok(r.includes(`# The law — function:beta, this family’s operator (kept at ${HOME}, since ${FAR} keeps none): its root line stands here, and its branches at function:beta at ${HOME}`), 'a law lent by home is shown as home keeps it', r.split('\n').find((l) => l.startsWith('# The law')) ?? '(no law heading)');
-  ok(r.includes('Operator for beta, kept at home only.'), 'with its root line');
+  ok(!r.includes('# The law') && !r.includes('Operator for beta, kept at home only.') && r.includes('(no function:beta at this beach, so integrate plainly)'), 'a begun family whose law stands only at another beach is read with no law, as before today', r.split('\n').find((l) => l.startsWith('# The law')) ?? '(no law heading)');
+  ok(!asked(HOME, 'function:beta'), 'and home is never asked for it');
 
   gets.length = 0;
   r = await engage('s5', OWN, { field: 'beta' });
@@ -166,15 +167,14 @@ console.log('\nTHE STREAM');
   posts.length = 0;
   r = await engage('s6', FAR, { field: 'sealed', say: 'a line said at far', secret: 'cy-key' });
   const said = posts.filter((p) => p.origin === FAR && p.block === 'sealed:cy');
-  ok(said.some((p) => JSON.stringify(p.content).includes('a line said at far')), 'a say under a lent law that names a colour lands open', JSON.stringify(said).slice(0, 300));
-  ok(!r.includes('as this family\'s colour') && !gets.some((g) => g.endsWith('|colour:leaders')), 'and no colour is looked for: a colour is a beach\'s own keys');
+  ok(said.some((p) => JSON.stringify(p.content).includes('a line said at far')), 'a say where the only law naming a colour stands at another beach lands open', JSON.stringify(said).slice(0, 300));
+  ok(!r.includes('as this family\'s colour') && !gets.some((g) => g.endsWith('|colour:leaders')) && !asked(HOME, 'function:sealed'), 'that law is never read here, and no colour is looked for: a colour is a beach\'s own keys');
 }
 
 console.log('\nTHE DOOR — the way of a thread');
 {
   const way: any = carried('ways:thread');
-  ok(strataSection(way, null, 'pscale').join('\n').includes(`── ways:thread (the way of a thread carried by bsp-mcp, ${call('ways:thread')}, since this beach keeps none:`), 'the carried way is headed as bsp-mcp carries it');
-  ok(strataSection(way, null, HOME).join('\n').includes(`── ways:thread (the way of a thread kept at ${HOME}, since this beach keeps none:`), 'a way lent by a beach is headed with its address');
+  ok(strataSection(way, null, true).join('\n').includes(`── ways:thread (the way of a thread carried by bsp-mcp, ${call('ways:thread')}, since this beach keeps none:`), 'the carried way is headed as bsp-mcp carries it');
   ok(strataSection(way, null).join('\n').includes('── ways:thread (this beach\'s way of a thread:'), 'a beach\'s own keeps its heading');
 
   resetStanding();
@@ -195,7 +195,9 @@ console.log('\nTHE OPENING — an append at a spine\'s root hands the way over')
 console.log('\nA MISS AND A REFUSAL');
 {
   let r = text(await handleBsp({ agent_id: FAR, block: 'ways:grain' } as any, { sessionId: 'm1' }));
-  ok(r.includes(`"ways:grain" is a core way bsp-mcp carries for every beach that keeps no copy of its own: ${call('ways:grain')}.`), 'a read that misses a core way at a beach names the carried copy', r.slice(0, 240));
+  ok(r.includes(`"ways:grain" is carried by bsp-mcp for every beach that keeps no copy of its own: ${call('ways:grain')}.`), 'a read that misses a carried way at a beach names the carried copy', r.slice(0, 240));
+  r = text(await handleBsp({ agent_id: FAR, block: 'function:document' } as any, { sessionId: 'm1' }));
+  ok(r.includes(`"function:document" is carried by bsp-mcp for every beach that keeps no copy of its own: ${call('function:document')}.`), 'and so does a read that misses a carried form');
   r = text(await handleBsp({ agent_id: FAR, block: 'strata' } as any, { sessionId: 'm1' }));
   ok(r.includes(`"strata" is a bundled sentinel, not a beach block: ${call('strata')}.`), 'any other sentinel is named as before');
   r = text(await handleBsp({ agent_id: FAR, block: 'latched:cy', content: { _: 'a line' }, secret: 'not-the-key' } as any, { sessionId: 'm2' }));

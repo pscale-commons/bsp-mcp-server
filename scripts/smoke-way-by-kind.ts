@@ -3,19 +3,24 @@
  *
  *  A law whose root line closes 'is ways:<name>.' has had that way handed over once
  *  in a session since 2 November (smoke:thread proves it). This proves the step
- *  beyond it, offline, against two small in-memory beaches (a family's own and the
- *  default one):
+ *  beyond it, offline, against three small in-memory beaches (a family's own, a bare
+ *  one keeping no forms or ways, and the default one):
  *    - a law naming its own way keeps it, whatever its kind's form names;
  *    - a law naming none takes its phase's form's way before its mode's;
  *    - a phase whose form names no way falls to the mode's form;
  *    - a phase with no form of that name ('set aside' reads as set) falls to the mode;
  *    - a law with neither line is handed nothing;
- *    - a form missing at the family's beach is looked for at the default beach, and
- *      the way comes from where the form was found;
+ *    - a form missing at the family's beach is the one bsp-mcp carries (function:document,
+ *      function:recipe), and so is its way, and the default beach is never asked
+ *      (proposals/2026-12-17-every-general-way-travels.md);
+ *    - a form neither the family's beach keeps nor bsp-mcp carries hands nothing;
  *    - the second engage in a session prints only the line saying the way was given,
  *      and does not ask the forms again. */
+import { readFileSync } from 'node:fs';
+
 const FAMILY = 'https://smoke-kind.test';
 const HOME = 'https://smoke-home.test';
+const BARE = 'https://smoke-bare.test';
 process.env.DEFAULT_BEACH = HOME;
 
 const reader = { _: 'THE WAY OF A READER — of this smoke.', '1': 'FIND THE FAMILY.', '2': 'READ IT PLAINLY.', '9': 'PROVENANCE — never taught.' };
@@ -49,9 +54,14 @@ const beaches: Record<string, Record<string, any>> = {
     'ways:reader': reader,
   },
 };
-// a family on its own beach whose kind's form stands only at the default beach
+// a family on its own beach whose kind's form stands only at the default beach, and bsp-mcp carries none of its name
 beaches[FAMILY]['spine:zeta'] = { _: 'zeta, a meeting', '1': 'what was said' };
 beaches[FAMILY]['function:zeta'] = { _: 'Operator for zeta.', '1': 'mode: meeting' };
+// a family on a beach keeping no forms and no ways at all: its kind's form and its way are the carried copies
+beaches[BARE] = {
+  'spine:eta': { _: 'eta, a document', '1': 'the first part' },
+  'function:eta': { _: 'Operator for eta.', '1': 'mode: document', '7': 'phase: proposal — the decisions are open.' },
+};
 
 const gets: string[] = [];
 globalThis.fetch = (async (input: any, init: any = {}) => {
@@ -93,10 +103,13 @@ r = await engage('s2', 'eps');
 ok(r.includes(given('ways:reader')), 'a phase with no form of its name falls to the mode\'s form');
 
 r = await engage('s3', 'zeta');
-ok(r.includes(given('ways:reader')) && r.includes('2 READ IT PLAINLY.'), 'a form missing at the family\'s beach is found at the default beach, and its way read there');
-const atFamily = gets.indexOf(`${FAMILY}|function:meeting`), atHome = gets.indexOf(`${HOME}|function:meeting`);
-ok(atFamily >= 0 && atHome > atFamily, 'the form was asked of the family\'s beach first, then the default beach');
-ok(gets.includes(`${HOME}|ways:reader`), 'and the way was read where the form was found');
+ok(!r.includes('# The way'), 'a form neither the family\'s beach keeps nor bsp-mcp carries hands nothing');
+ok(gets.includes(`${FAMILY}|function:meeting`) && !gets.some((g) => g.startsWith(`${HOME}|`)), 'the form was asked of the family\'s beach alone, and the default beach never');
+
+const carriedReader = JSON.parse(readFileSync(new URL('../src/ways-reader.json', import.meta.url), 'utf8'));
+r = (await handleStreamEngage({ field: 'eta', handle: 'cy', beach: BARE, at: '1' } as any, { sessionId: 's5' })).content.map((c: any) => c.text).join('\n');
+ok(r.includes(`${given('ways:reader')}, carried by bsp-mcp, bsp(agent_id="pscale", block="ways:reader")`) && r.includes(`1 ${String(carriedReader['1']).slice(0, 40)}`), 'at a beach keeping no forms, the carried form gives the carried way', r.split('\n').find((l) => l.startsWith('# The way')) ?? '(no way)');
+ok(gets.includes(`${BARE}|function:document`) && gets.includes(`${BARE}|ways:reader`) && !gets.some((g) => g.startsWith(`${HOME}|`)), 'each asked of the family\'s beach first, and the default beach never');
 
 // ── once a session: the second engage says the way was given, and asks the forms nothing ──
 const before = gets.filter((g) => /function:(proposal|document)$/.test(g)).length;

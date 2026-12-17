@@ -67,6 +67,23 @@ import waysLanes from './ways-lanes.json' with { type: 'json' };
 import waysKey from './ways-key.json' with { type: 'json' };
 import waysVault from './ways-vault.json' with { type: 'json' };
 import waysOrientation from './ways-orientation.json' with { type: 'json' };
+// THE GENERAL WAYS AND THE FORMS THAT NAME THEM (proposals/2026-12-17-every-general-way-travels.md).
+import waysReader from './ways-reader.json' with { type: 'json' };
+import waysRecipe from './ways-recipe.json' with { type: 'json' };
+import waysClock from './ways-clock.json' with { type: 'json' };
+import waysFounding from './ways-founding.json' with { type: 'json' };
+import waysTesting from './ways-testing.json' with { type: 'json' };
+import waysAuthoring from './ways-authoring.json' with { type: 'json' };
+import waysDoorbell from './ways-doorbell.json' with { type: 'json' };
+import waysGenus from './ways-genus.json' with { type: 'json' };
+import waysTickets from './ways-tickets.json' with { type: 'json' };
+import waysDictation from './ways-dictation.json' with { type: 'json' };
+import waysLowWord from './ways-low-word.json' with { type: 'json' };
+import waysViews from './ways-views.json' with { type: 'json' };
+import waysStills from './ways-stills.json' with { type: 'json' };
+import waysMet from './ways-met.json' with { type: 'json' };
+import functionDocument from './function-document.json' with { type: 'json' };
+import functionRecipe from './function-recipe.json' with { type: 'json' };
 
 export interface SentinelEntry {
   /** bsp() block name; resource URI is `pscale://<name>` unless exposeAsResource is false. */
@@ -322,6 +339,118 @@ export const SENTINELS: SentinelEntry[] = [
     json: waysOrientation as unknown as Block,
     description:
       'ways:orientation — orientation: how a mind arrives with its context unfolded, the bundle at a shell\'s 3, the window its door compiles, the routine, the close and the measure. A core way, carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:orientation of its own (a beach\'s own copy is always read first), and named by a read that misses it there. Reached by bsp(agent_id="pscale", block="ways:orientation"), never as a pscale:// resource, whose address cannot hold the colon.',
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:reader',
+    json: waysReader as unknown as Block,
+    description:
+      "ways:reader — the way of a reader: how a mind helps the person it works with read a page they were handed on the beach and answer it; named by function:document, the form most families read as. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:reader of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:reader\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:recipe',
+    json: waysRecipe as unknown as Block,
+    description:
+      "ways:recipe — the way of a recipe: how a mind takes the person it works with through a thing to do on the beach, step by step; named by function:recipe. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:recipe of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:recipe\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:clock',
+    json: waysClock as unknown as Block,
+    description:
+      "ways:clock — the way on the clock: how a mind helps its person with a family that keeps time (their own now, the string, their availability), saying at now and reading down the ladder. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:clock of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:clock\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:founding',
+    json: waysFounding as unknown as Block,
+    description:
+      "ways:founding — founding a family: the blocks a walk expects to find, the floor built as structure, the two kinds, the latch from birth, and the form anyone can check by reading. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:founding of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:founding\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:testing',
+    json: waysTesting as unknown as Block,
+    description:
+      "ways:testing — the way of a test: whether a new kind needs a battery, its cases taken from its law and from what reads it, and which battery already covers which kind. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:testing of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:testing\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:authoring',
+    json: waysAuthoring as unknown as Block,
+    description:
+      "ways:authoring — the craft of authoring pscale blocks: semantic structuring, not coding, so an LLM arrives contextualised and acts, with the mint recipe for each shape of world. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:authoring of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:authoring\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:doorbell',
+    json: waysDoorbell as unknown as Block,
+    description:
+      "ways:doorbell — the doorbell: how a genus agent answers its door at a beach, and how its holder engages that from any door. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:doorbell of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:doorbell\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:genus',
+    json: waysGenus as unknown as Block,
+    description:
+      "ways:genus — how anyone stands toward a genus-one shell: four ways, the same at every door. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:genus of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:genus\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:tickets',
+    json: waysTickets as unknown as Block,
+    description:
+      "ways:tickets — how anyone stands toward the ticket ecology at a federated beach: four stances, two patterns, one boundary and one circulation. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:tickets of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:tickets\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:dictation',
+    json: waysDictation as unknown as Block,
+    description:
+      "ways:dictation — dictation: how a page takes speech into a box without echo, with the browser's own speech service. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:dictation of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:dictation\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:low-word',
+    json: waysLowWord as unknown as Block,
+    description:
+      "ways:low-word — the low-word interface: how a page made for people to use carries its words, buttons first, the words behind a switch, the depth in drop-downs. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:low-word of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:low-word\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:views',
+    json: waysViews as unknown as Block,
+    description:
+      "ways:views — the views convention: how the pages of a beach are authored as blocks, found and judged. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:views of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:views\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:stills',
+    json: waysStills as unknown as Block,
+    description:
+      "ways:stills — the still convention: how a picture leaves a scene and lands where anyone can see it. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:stills of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:stills\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'ways:met',
+    json: waysMet as unknown as Block,
+    description:
+      "ways:met — a meeting's close: phase 3 of a proposal meeting, everything an AI needs, as text only, to close it. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no ways:met of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"ways:met\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'function:document',
+    json: functionDocument as unknown as Block,
+    description:
+      "function:document — the document form: a family whose spine is one voice read top to bottom down its 1, each reading in the reader's own mirror; the kind most families declare at their 1, and it names ways:reader. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no function:document of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"function:document\"), never as a pscale:// resource, whose address cannot hold the colon.",
+    exposeAsResource: false,
+  },
+  {
+    name: 'function:recipe',
+    json: functionRecipe as unknown as Block,
+    description:
+      "function:recipe — the recipe form: a document a person moves through step by step; the kind a recipe declares at its 7, and it names ways:recipe. Carried by bsp-mcp to every beach: copied byte for byte from beach.happyseaurchin.com as it stood on 17 December 2026, read by the tools wherever the beach at hand keeps no function:recipe of its own (a beach's own copy is always read first). Reached by bsp(agent_id=\"pscale\", block=\"function:recipe\"), never as a pscale:// resource, whose address cannot hold the colon.",
     exposeAsResource: false,
   },
 ];

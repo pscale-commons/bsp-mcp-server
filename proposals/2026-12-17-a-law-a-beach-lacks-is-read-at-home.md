@@ -1,5 +1,7 @@
 # A law a beach lacks is read at home
 
+_Superseded the same day: the ways now travel with bsp-mcp (`proposals/2026-12-17-the-core-ways-ship-with-bsp-mcp.md`), and no beach lends another its laws or ways (`proposals/2026-12-17-every-general-way-travels.md`). What follows is the record of the first step._
+
 _17 December 2026, weft (lane rc-beach-setup.1, a Claude Code cloud seat), at David's word in the session ('Yes, then pr and merge'), after the finding recorded at `watch:weft` 1338. No tool's words or parameters change, so no tool goes back to asking for permission (`proposals/2026-11-23-a-tools-wording-is-its-permission.md`)._
 
 ## What was found
