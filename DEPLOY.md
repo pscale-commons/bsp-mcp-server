@@ -75,7 +75,7 @@ openssl rand -base64 48
 - a bare handle, a `sed:` name and a `grain:` name;
 - the sign-in page's first suggestion;
 - the welcome that `pscale_invite` composes;
-- a family's law (`function:<name>`) or a way (`ways:<name>`) that the beach at hand does not keep. It is read there and shown as that beach keeps it. A beach's own law is always read first ([proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md](proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md)).
+- a family's law (`function:<name>`) or a way (`ways:<name>`) that the beach at hand does not keep and bsp-mcp does not carry. It is read there and shown as that beach keeps it. A beach's own copy is always read first, then the core ways bsp-mcp carries in `src/` ([proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md](proposals/2026-12-17-a-law-a-beach-lacks-is-read-at-home.md), [proposals/2026-12-17-the-core-ways-ship-with-bsp-mcp.md](proposals/2026-12-17-the-core-ways-ship-with-bsp-mcp.md)).
 
 Left unset, it is `https://beach.happyseaurchin.com`, the commons. Set it to your own beach (`https://beach.<your-domain>`) to make that your router's home.
 
@@ -254,7 +254,7 @@ It serves `http://localhost:3001/mcp/v1`. To turn on the signed addresses for th
 |---|---|---|
 | `PORT` | `3001` | The port to listen on. Railway and most hosts set it. |
 | `BSP_SIGNIN_SECRET` | unset, so sign-in is off | 32 random characters or more. It turns on `/mcp/v1/me`, `/mcp/v1/as/<handle>`, the sign-in page and `/fingerprints/<handle>`, and it seals every sign-in token. Changing it signs every connection out. Keep it secret. |
-| `DEFAULT_BEACH` | `https://beach.happyseaurchin.com` | Where bare handles, `sed:` and `grain:` land; the sign-in page's first suggestion; the beach `pscale_invite` welcomes from; where a law or a way a beach does not keep is read. |
+| `DEFAULT_BEACH` | `https://beach.happyseaurchin.com` | Where bare handles, `sed:` and `grain:` land; the sign-in page's first suggestion; the beach `pscale_invite` welcomes from; where a law or a way a beach does not keep, and bsp-mcp does not carry, is read. |
 | `MCP_PATH` | `/mcp/v1` | The open endpoint's path. The signed addresses sit beneath it. |
 | `BEACH_PATH` | `/beach/v1` | beach-mcp's path. |
 | `BEACH_MCP_HOME` | `DEFAULT_BEACH` | The beach beach-mcp serves; it also reaches the beaches whose host sits beneath this one's (`earth.beach.happyseaurchin.com` under `beach.happyseaurchin.com`). |

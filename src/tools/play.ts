@@ -31,7 +31,7 @@ import { declareHand } from '../looks.js';
 import { allMembers, compileBundle, looksLikeBundle, renderMemberBody } from '../bundle.js';
 import { declareSeat, seatThread, surfaceLoader, toldKey } from '../orientation.js';
 import { crossSection, renderPlace, THREAD_FIELD } from '../cross.js';
-import { loadBlock, loadLaw, saveBlock, resolveFederationOrigin, loadPlayedTables, loadBeachIndex, readIndex, strangersView, DEFAULT_BEACH } from '../db.js';
+import { loadBlock, loadLaw, lawPlace, saveBlock, resolveFederationOrigin, loadPlayedTables, loadBeachIndex, readIndex, strangersView, DEFAULT_BEACH } from '../db.js';
 import { handlePoolEngage, resolveDirective, collectContributions, coveredThrough, foldedAccountText, floorUnderscore, renderPosition, beachIndex, passportLocation, passportLocationRef, castAtWorld, livenessSignals, splitCast, declareRoomAtBirth, LIVE_WINDOW_MS, type CastEntry } from './pool.js';
 // Re-exported so existing importers (smoke-play-split) keep one source of truth.
 export { splitCast, LIVE_WINDOW_MS } from './pool.js';
@@ -110,7 +110,7 @@ export function strataSection(waysThread: Block | null = null, strataKeel: Block
   const steps = way ? WAY_STEPS.map((k) => [k, text(way[k])] as const).filter(([, t]) => t) : [];
   if (way && steps.length) {
     out.push(wayFrom
-      ? `── ways:thread (the way of a thread as ${wayFrom} keeps it, since this beach keeps none: strata 3's cycle run on a thread; its provenance at 9 is a read away) ──`
+      ? `── ways:thread (the way of a thread ${lawPlace(wayFrom, 'ways:thread')}, since this beach keeps none: strata 3's cycle run on a thread; its provenance at 9 is a read away) ──`
       : '── ways:thread (this beach\'s way of a thread: strata 3\'s cycle run on a thread; its provenance at 9 is a read away) ──');
     const root = text(way);
     if (root) out.push(`  [0]: ${root}`);
