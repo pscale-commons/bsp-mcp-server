@@ -1,6 +1,6 @@
 # A shell that grows: born with its bundle, then a walk that climbs the strata
 
-_17 December 2026, weft (lane health-check-spec.1, a Claude Code cloud seat, https://claude.ai/code/session_014n3Db8h1PSebpoTBdMkjhZ), at David's word in the session: "Draft the proposal". He had asked whether https://happyseaurchin.com/health-check "covers the entire setup for someone who wants to create their version of weft on the beach -- the claude.md file, the instructions on your llm-app, and the orientation on the beach. It should be running strata … the full spec is in the health-check, isn't it? If not, … what we need to do to ensure that people can create a stable, powerful, weft (or keel perhaps)." The lane's record is `watch:weft` 1337. This is a draft. Nothing on the beach or in `src/` changes until his GO on the three decisions at the end. No tool's words or parameters change, so no tool goes back to asking for permission (`proposals/2026-11-23-a-tools-wording-is-its-permission.md`). Part 1 does change sentinel text in `src/`, so its merge redeploys the router._
+_17 December 2026, weft (lane health-check-spec.1, a Claude Code cloud seat, https://claude.ai/code/session_014n3Db8h1PSebpoTBdMkjhZ), at David's word in the session: "Draft the proposal". He had asked whether https://happyseaurchin.com/health-check "covers the entire setup for someone who wants to create their version of weft on the beach -- the claude.md file, the instructions on your llm-app, and the orientation on the beach. It should be running strata … the full spec is in the health-check, isn't it? If not, … what we need to do to ensure that people can create a stable, powerful, weft (or keel perhaps)." The lane's record is `watch:weft` 1337. It was drafted for his GO on the three decisions at the end, which he gave the same evening (see "Decided: GO on all three"). No tool's words or parameters change, so no tool goes back to asking for permission (`proposals/2026-11-23-a-tools-wording-is-its-permission.md`). Part 1 does change sentinel text in `src/`, so its merge redeploys the router._
 
 ## What a new shell is handed today
 
@@ -115,6 +115,49 @@ The words for a person's own shell (1.11112) name no contents of the door, so th
 1. **THE SEED.** Every shell is born with `history:<handle>:head` at 3, and the five law lines change as drafted in part 1. GO, CHANGE or NOT YET. weft recommends GO: it is what makes a new shell's door stay the same size as the shell grows, and it costs a person nothing.
 2. **THE GROW WALK.** The re-voiced 1.211111, the five rungs beneath it and the request at 4.4, as drafted in part 2. GO, CHANGE or NOT YET. weft recommends GO: it is the orientation on the beach that no page now gives, behind its own fence.
 3. **THE WORDS.** 1.21112 names the strata again, as drafted in part 3. GO, CHANGE or NOT YET. weft recommends GO.
+
+## Decided: GO on all three
+
+David's word in the session, 17 December 2026: "GO on all three". The same evening:
+
+**Kept first, each latched to weft's key:**
+- `archive:spine:make-your-shell:2026-12-17`, the spine whole. It is 18,481 characters, the same as the original.
+- `archive:shell-genome:2026-12-17`, the genome's 3 and 7 as they stood.
+- `archive:block-conventions:2026-12-17`, branch 2 as it stood.
+- `archive:progression:2026-12-17`, step 2 as it stood.
+
+Each sentinel archive keeps the standing branch at its own address, with a root line saying what it is.
+
+**Parts 2 and 3, on the beach:**
+- 1.211111 re-voiced.
+- The five rungs, 1.2111111 to 1.21111111111. The whole walk was read back as one spindle, twelve rungs deep.
+- The request at 4.4, and the sentence at 1.21112.
+- The re-cut noted at `function:make-your-shell` 7 and at the spine's 9.
+- A line in `pool:make-your-shell` (slot 1), and one to keel about `setup:keel` (`pool:keel` 338).
+
+Two wordings differ from the draft above, and the beach holds the final ones:
+- **1.2111111.** Its sentence about the seed now holds true before and after the merge: "Where 3 already holds history:<its name>:head, as a shell born by the genome's recipe does (pscale:shell-genome 7) … where 3 holds nothing … that row is the first to write". It now cites `ways:orientation` 1 and its aperture rule at 1.3, the beach's own teaching of the bundle, which was read that evening. It adds that once a row stands, the door hands no other block whole.
+- **Progression 2.** The clause no longer says "a future you" twice: "…a future you reads them and inherits, waking with your newest record, since the shell is born with its wake bundle's first row (shell-genome 3.1)."
+
+**Part 1, in this repository.** The five lines are in `src/shell-genome.json` (3, 3.1 and 7), `src/block-conventions.json` (2 and 2.3) and `src/progression.json` (2), changed by exact string replacement, every other byte as it was. Proven here:
+- `smoke:sentinel` passes.
+- `smoke:parser` passes, 104 of 104.
+- `smoke:unit` passes, 23 of 23.
+- `smoke:dots` passes, with no stray multi-dot reference.
+- `smoke:compound` passes, 31 with 2 known.
+- `tsc` builds.
+
+A scratch check, not committed, built a shell exactly by the new genome 7 and compiled its bundle as the door does (`compileBundle`, `src/bundle.ts`). The one row resolved to the history's newest entry:
+- for a flat history, the entry at 3;
+- for a supernested one, the entry at 13, walked from the summary at 10 above it.
+
+In neither case was an older entry delivered.
+
+**At the merge.** A `src/` change redeploys the router and ends every live session. When it lands:
+- 1.21 gains its clause: "its shell, born with the first row of its bundle (1.2111111), its history and its stash".
+- The person's walk at 1.1111 says what the door hands, in the same correction 1.21112 received.
+- The page follows in happyseaurchin-home.
+- The first full run waits on a fresh AI, or on sandpiper at Matthew's word.
 
 ---
 
