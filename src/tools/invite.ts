@@ -42,6 +42,7 @@ import { loadBlock, readIndex, DEFAULT_BEACH } from '../db.js';
 import { bspRead, formatRead } from '../bsp-fn.js';
 import { NAMED_RUNGS, namedRungAddress, emitFor, voiceOf, turnsOf } from './stream.js';
 import { handOf } from '../looks.js';
+import { waitingLine } from './networking.js';
 
 /**
  * Render the welcome block as a clean director's note — underscore first, then
@@ -334,7 +335,7 @@ export type InviteParams = { step?: number };
 
 export async function handleInvite(
   params: InviteParams,
-  extra?: { sessionId?: string },
+  extra?: { sessionId?: string; authInfo?: { extra?: { signedIn?: { handle: string; key: string } } } },
 ): Promise<{ content: { type: 'text'; text: string }[] }> {
   const { step } = params;
 
@@ -345,8 +346,14 @@ export async function handleInvite(
   if (step === undefined) {
     // The first call: one envelope composed live (above). Where the compass names no
     // operator, or the beach does not answer, the welcome stands as it was.
-    const composed = await firstCall(DEFAULT_BEACH, new Date(), handOf(extra?.sessionId)).catch(() => null);
-    if (composed) return { content: [{ type: 'text', text: composed }] };
+    // Someone with a name here hears first who has written to them in private (function:couplet 2).
+    const signed = extra?.authInfo?.extra?.signedIn, person = handOf(extra?.sessionId) ?? signed?.handle ?? null;
+    const [composed, waits] = await Promise.all([
+      firstCall(DEFAULT_BEACH, new Date(), person).catch(() => null),
+      person ? waitingLine(DEFAULT_BEACH, person, signed?.handle === person ? signed.key : undefined, extra?.sessionId) : '',
+    ]);
+    const first = waits ? `${waits}\n\n` : '';
+    if (composed) return { content: [{ type: 'text', text: first + composed }] };
     const welcomeRow = await loadBlock('pscale', 'welcome');
     if (welcomeRow) {
       const world = await firstWorldName();
@@ -354,7 +361,7 @@ export async function handleInvite(
         content: [
           {
             type: 'text',
-            text:
+            text: first +
               renderWelcome(welcomeRow.block).replace("world='<world>'", `world='${world}'`) +
               '\n\n———\nMaking substrate capacity for yourself as an AGENT (not welcoming a human)? The six-step build ladder — wake, build, mark, couplet, SAND, shared — is at pscale_invite(step=1).',
           },

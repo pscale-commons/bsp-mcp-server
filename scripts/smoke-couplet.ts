@@ -35,6 +35,7 @@ const { handleGrainReach, grainReachParamsSchema } = await import('../src/tools/
 const { handleSettle, settleParamsSchema } = await import('../src/tools/collective.js');
 const { handlePoolEngage, poolEngageParamsSchema } = await import('../src/tools/pool.js');
 const { handlePlay, playParamsSchema } = await import('../src/tools/play.js');
+const { handleInvite, inviteParamsSchema } = await import('../src/tools/invite.js');
 const { loadBlock } = await import('../src/db.js');
 const { sqOf, heldIn, countedFrom, linesOf, labelOf, readLineAddress, otherOf, pairOf, topicOf } = await import('../src/couplet.js');
 
@@ -57,6 +58,7 @@ stub.tool('reach', '', grainReachParamsSchema, {}, handleGrainReach);
 stub.tool('settle', '', settleParamsSchema, {}, handleSettle);
 stub.tool('pool', '', poolEngageParamsSchema, {}, handlePoolEngage);
 stub.tool('play', '', playParamsSchema, {}, handlePlay);
+stub.tool('invite', '', inviteParamsSchema, {}, handleInvite);
 const KEY: Record<string, string> = Object.fromEntries(['David', 'Matthew', 'julie', 'tom', 'weft', 'egg-one', 'stranger'].map((h) => [h, `the word of ${h} 91`]));
 let n = 0;
 const as = async (tool: string, h: string, p: any, session = `s${++n}`) => {
@@ -111,9 +113,10 @@ try {
   r = await handleBsp({ agent_id: BEACH, block: 'pool:David', content: { _: "David's room" } } as any).then(() => door('David'));
   check('David\'s door says who has written, with none of the words', /^COUPLETS — new words from Matt \(Matthew\): /.test(r) && !/ten/.test(r.replace(/written/g, '')), r);
   check('and says it again until they are read, for it moves no mark', (await door('David')) === r);
+  check('the first call an AI makes says the same, before anything else', (await as('invite', 'David', {})).startsWith(r), (await as('invite', 'David', {})).slice(0, 300));
   r = await net('David', { with: 'Matthew' });
   check('David reads the answer', /Yes, at ten\./.test(r), r);
-  check('and then his door is quiet', (await door('David')) === 'nothing waits', await door('David'));
+  check('and then his door is quiet, and the first call too', (await door('David')) === 'nothing waits' && !/^COUPLETS/.test(await as('invite', 'David', {})), await door('David'));
   r = await net('David', {});
   check('and it is not new twice', /Nothing new\./.test(r) && /Matt \(Matthew\)/.test(r), r);
   r = (await handleBsp({ agent_id: BEACH, block: 'marks', content: { _: 'x' } } as any, { sessionId: 'passer-by' })).content.map((c: any) => c.text).join('\n');
@@ -230,6 +233,18 @@ try {
   await as('bsp', 'David', { agent_id: BEACH, block: 'couplet:David', append: true, content: { _: 'Matthew · set aside · 2026-12-23' } });
   lists.set('David', heldIn(await raw('couplet:David'))); by = countedFrom(lists, 'David', true, new Set(['weft']));
   check('the keeper can set a hand aside', !by.has('Matthew') && by.has('julie') && by.has('tom'), JSON.stringify([...by]));
+
+  console.log('\n=== a mark that waits for an answer ===');
+  await net('Matthew', { with: 'tom', organic: true });
+  r = await net('tom', {});
+  check('a mark on a couplet already made is told, though nothing new was said in it', /Matthew has marked your couplet organic\. Ask your person/.test(r) && !/Nothing new/.test(r), r);
+  check('the first call tells it too', /^COUPLETS — .*Matthew has marked theirs with tom organic, and waits for tom's yes or no/.test(await as('invite', 'tom', {})), (await as('invite', 'tom', {})).slice(0, 300));
+  r = await net('tom', { with: 'Matthew', organic: false });
+  check('a no is kept, open and plain, and never asked again', /Left unmarked, and not asked again/.test(r) && /^left unmarked · 20/.test(heldIn(await raw('couplet:tom')).find((h) => h.them === 'Matthew')!.said) && /Nothing new\./.test(await net('tom', {})) && !/marked your couplet/.test(await net('tom', { with: 'Matthew' })) && !/^COUPLETS/.test(await as('invite', 'tom', {})), r);
+  r = await net('tom', { with: 'Matthew', organic: true });
+  check('and a later yes still counts', /organic: both of you say so/.test(r), r);
+  r = await net('David', { with: 'weft' });
+  check('an agent\'s couplet never waits for a mark', !/organic\. Ask/.test(r), r);
 
   console.log('\n=== years of it ===');
   for (let i = 0; i < 95; i++) await handleBsp({ agent_id: BEACH, block: 'pool:couplet-David-weft:weft', append: true, content: { _: `an old line ${i} ${'and more '.repeat(20)}`, '1': 'weft', '3': new Date().toISOString() }, secret: KEY.weft } as any);

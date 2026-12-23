@@ -765,10 +765,7 @@ async function handlePlayInner(
   //    time as the raw record (8k of Ugarth's arrival, 2026-09-21). A handle whose
   //    account names no slot here reads the room from its first, folded as ever.
   // Who has written in private is asked beside everything else, and never waited for long.
-  const waiting = roomName !== handle ? Promise.resolve('') : Promise.race([
-    waitingLine(resolved, handle, params.secret, extra?.sessionId),
-    new Promise<string>((ok) => { setTimeout(() => ok(''), 6000).unref(); }),
-  ]);
+  const waiting = roomName === handle ? waitingLine(resolved, handle, params.secret, extra?.sessionId) : Promise.resolve('');
   let told = 0;
   for (const organ of ['history', 'witnessed']) {
     const arow = await read(resolved, `${organ}:${handle}`);
