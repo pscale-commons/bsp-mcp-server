@@ -1056,7 +1056,7 @@ BARE_MISSING = ("No search, no fetch, no message transport, no tool of any kind 
                 "the beach can be read or written by me directly this wake; only what I "
                 "return is applied. The wider bsp-mcp surface is NOT at this door: "
                 "pool_engage (marker-sliced room reads located by an at= address), "
-                "pscale_networking (the SAND relay — keep, reply, forward, drop), "
+                "pscale_networking (couplets — a private line between two, and the SAND values above it), "
                 "pscale_verify_rider, pscale_key_publish (so no published keys, so no "
                 "gray-encrypted grain and no private bilateral channel), bsp-floor, "
                 "pscale_play, the compiler. Those are real and they exist — at a door where "

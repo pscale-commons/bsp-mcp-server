@@ -1,204 +1,43 @@
 /**
- * tools/networking.ts — pscale_networking primitive (the social neuron), v2.
+ * tools/networking.ts — pscale_networking: THE COUPLET, and SAND on values above it.
  *
- * SAND (Level 3) is specified but was inert: the envelope (sand-rider), the
- * verbs (l3-relay), and the arithmetic (pscale_verify_rider) all existed, but
- * nothing DROVE the loop. This primitive is the driver. The neuron is the
- * CALLING LLM at the edge; this tool is its afferent + efferent surface (no
- * LLM runs inside bsp-mcp).
+ * One door for everything between two people, or a person and an agent: say, read, share a thing,
+ * say what it was worth, pass it on, and read the community of a topic. It is an envelope: every
+ * act in it is a write an AI could make by hand from function:couplet, and by hand it takes a
+ * dozen calls in order, a key looked for in a vault and shown to the window, and a label written
+ * after its line. Cold runs of 23 December 2026 lost lines at each of those, small models most.
  *
- * The loop (l3-relay:6.1): walk a committed channel for new probes since a
- * marker → verify each (verifyRiderCore, sand-v2 verdicts) → choose a verb →
- * execute the substrate write → report the fold.
+ * It takes the place of the driver of SAND v2 (keep, reply, forward, drop, hau over credits), which
+ * ran one day, 25 August 2026. David, 23 December 2026: "There is no transference, nothing is
+ * actually 'given'." So a value replaces the credit, the book's SQ is read from values alone, and
+ * a sealed line keeps its label open beside it, where v2 lost sight of any line a grain sealed. The
+ * arithmetic of v2 stays in sand.ts for pscale_verify_rider and the tickets. The design, whole:
+ * proposals/2026-12-23-the-couplet-system.md.
  *
- * THE RIDER IS THE OPT-IN. A slot with no rider at position 9 is plain content
- * (chat, sand-rider:8.5) and is invisible to the loop.
- *
- * v2 (2026-08-25, per the sand-v2 block; David's rulings at its branch 1):
- *
- *   KEEP IS RECEIVE (sand-v2:4) — credit_accept is the amount received,
- *   recorded as a per-probe receipt at the recipient's passport 6.2; the
- *   receipt IS the transfer (balance moves on read, nobody writes the giver's
- *   passport but the giver). On a grain the keep also writes the receipt
- *   where the giver gave — a reply-anchored line on the receiver's own side —
- *   so the giver sees their act complete (give/receive is one act seen from
- *   two ends).
- *
- *   FORWARD SIGNS ITS HOP (sand-v2:6) — the hop's sig is ed25519 over
- *   (probe_id + prev_sig), made with the key the forwarder has published at
- *   passport 9.1 (pscale_key_publish). A forwarder whose seed does not derive
- *   the published key is refused — an unverifiable hop would read unbacked
- *   forever. Endorsing (raising the credit claim) is the forwarder's OWN give
- *   and writes a GAVE at the forwarder's out-ledger (6.3).
- *
- *   HAU — the fifth verb (sand-v2:4.4, 4.6; named by David's ruling, source
- *   honoured: the hau of the gift travels back along the path it took —
- *   Tamati Ranapiri via Mauss; Sahlins; Hyde). When a probe's objective
- *   completes, the beneficiary shares to the hops of its chain: one fresh
- *   probe and one GAVE per hop, credits split equally or by the hops' SQ at
- *   the topic (Fair-Share). Each hop receives by keep. A gift, not a rule —
- *   nothing compels it; a chain that died before completion is never shared
- *   to, and that omission is the free rider's whole cost.
- *
- * AUTONOMY (v1 rule, unchanged): auto executes only keep (a pass-verdict from
- * a sender already trusted at the topic, credit 0) and drop (a fail-verdict).
- * UNBACKED always surfaces and is never auto-kept with credit (sand-v2:5.4).
- * forward, reply and hau always surface — trust is earned before delegated.
- *
- * v2 channel support: grain (side-aware) and pool/marks (flat digit-path).
- *
- * A sed (14 Dec 2026, network-sed:keel 5, pool:weft 1262) is scanned, never
- * acted on: every member reads the one block, so an ask beneath its asker's
- * own position has reached everyone the moment it is written, and nothing in a
- * sed is relayed. The scan returns what is new since an arrival-stamp cursor
- * (scanSed, below); each reader's own AI judges what fits its person.
+ * A sed (14 Dec 2026, network-sed:keel 5, pool:weft 1262) is scanned here as before, by `channel`:
+ * every member reads the one block, so an ask beneath its asker's own position has reached everyone
+ * the moment it is written, and nothing in a sed is relayed.
  */
 
+import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { Block, readAt, writeAt } from '../bsp.js';
+import { Block, writeAt } from '../bsp.js';
+import { loadBlock, saveBlock, appendToBeach, resolveFederationOrigin, indexNames, DEFAULT_BEACH } from '../db.js';
+import * as wire from '../pscale-wire.js';
+import { sealer, readSeal, wearFor, colourTurns } from '../colour.js';
+import { deriveKeypair, forgetDerived, formatPublicKeys, keyringHandles, publicKeysFromSpine, selfDecrypt, grayMode } from '../keys.js';
+import { atTheDoor, isDoorRefusal, refusedAtDoor } from '../pass.js';
+import { signedHand } from '../hand.js';
+import { handOf } from '../looks.js';
+import { isRider } from '../sand.js';
+import { isEntryNode } from './pool.js';
+import { handleKeyPublish } from './keys.js';
+import { handleBsp } from './bsp.js';
 import {
-  loadBlock,
-  saveBlock,
-  appendToBeach,
-  isFederatedOwner,
-  getPublicKeys,
-  getPassportFromAddress,
-  DEFAULT_BEACH,
-} from '../db.js';
-import { verifyRiderCore } from './verify.js';
-import {
-  isRider,
-  riderFromSlot,
-  topicNodeAddress,
-  evalSlotAddress,
-  findReceiptSlot,
-  receiptsFromSender,
-  latestReceiptFromSender,
-  evaluationContent,
-  gaveContent,
-  gaveSlotAddress,
-  nextGaveSlot,
-  signHop,
-  recomputeSQFromOthers,
-} from '../sand.js';
-import { digitPathSlots, findNextSlot, isEntryNode } from './pool.js';
-import { deriveKeypair, formatPublicKeys } from '../keys.js';
-import { sealingKey } from '../signin.js';
-import { pairId } from '../locks.js';
-
-// ── Probe as scanned from a channel ──
-
-interface ScannedProbe {
-  slot: string;        // address within the channel ("2.1" grain, "11" pool)
-  ordinal: number;     // monotonic cursor value (the sub-slot integer)
-  from: string | null; // slot field 1 — the slot's AUTHOR (the carrier, on a forward)
-  by: string | null;   // rider credits.by — the GIVER whose ledger backs the claim
-  content: string;     // slot underscore
-  ts: string | null;
-  probe_id?: string;
-  topic?: string;
-  offered: number;     // rider credits.n (what the giver offers), 0 if none
-  node: any;           // the raw slot object (for chain extension on forward/hau)
-}
-
-/** The party a probe's credit belongs to: the giver the rider names, falling
- *  back to the slot's author for by-less riders (a direct send names nobody
- *  extra — author and giver are one). Receipts record THIS party as sender,
- *  and trust lookups read it — a forwarded gift is the originator's, never
- *  the carrier's (trial 1's misattribution, fixed). */
-function giverOf(probe: ScannedProbe): string | null {
-  return probe.by ?? probe.from;
-}
-
-/** Resolve which grain side an agent occupies (position 9 = {1: A, 2: B}). */
-function grainSideOf(grainBlock: Block | null, agentId: string): '1' | '2' | null {
-  const nine = grainBlock?.['9'] as Record<string, string> | undefined;
-  if (!nine) return null;
-  if (nine['1'] === agentId) return '1';
-  if (nine['2'] === agentId) return '2';
-  return null;
-}
-
-/**
- * Scan a channel for rider-bearing probes newer than `sinceOrdinal`.
- * Grain: inbound probes sit on the PARTNER's side. Pool/marks: probes are the
- * digit-path slots. Descent through an occupied entry is pruned — an entry's
- * position 9 is its RIDER, not a later slot (the pool:keel 69/692/694 leak,
- * stash:keel:27.3).
- */
-function scanChannel(
-  channelBlock: Block,
-  channelName: string,
-  agentId: string,
-  sinceOrdinal: number,
-): { probes: ScannedProbe[]; note?: string } {
-  const probes: ScannedProbe[] = [];
-
-  const collectFrom = (sideNode: any, prefix: string) => {
-    if (!sideNode || typeof sideNode !== 'object') return;
-    for (const sub of digitPathSlots()) {
-      if (sub.length > 1 && subPathBlocked(sideNode, sub)) continue;
-      const v = walkPath(sideNode, sub);
-      if (v == null) continue;
-      if (typeof v !== 'object' || Array.isArray(v)) continue;
-      if (!isRider(v)) continue;
-      const ordinal = parseInt(sub, 10);
-      if (ordinal <= sinceOrdinal) continue;
-      probes.push(toScannedProbe(v, prefix ? `${prefix}.${sub}` : sub, ordinal));
-    }
-  };
-
-  if (channelName.startsWith('grain:')) {
-    const mySide = grainSideOf(channelBlock, agentId);
-    if (mySide === null) {
-      return { probes, note: `${agentId} is not a party to ${channelName} (position 9). Cannot resolve inbound side.` };
-    }
-    const otherSide = mySide === '1' ? '2' : '1';
-    collectFrom(channelBlock[otherSide], otherSide);
-    return { probes };
-  }
-
-  // pool / marks / flat accumulator — probes are the digit-path slots.
-  collectFrom(channelBlock, '');
-  return { probes };
-}
-
-/** A multi-digit sub-path whose proper prefix is an occupied entry is that
- *  entry's field, never a slot. */
-function subPathBlocked(node: any, sub: string): boolean {
-  for (let i = 1; i < sub.length; i++) {
-    if (isEntryNode(walkPath(node, sub.slice(0, i)))) return true;
-  }
-  return false;
-}
-
-function toScannedProbe(node: any, slot: string, ordinal: number): ScannedProbe {
-  const ri = riderFromSlot(node);
-  const credits = ri?.credits?.n;
-  return {
-    slot,
-    ordinal,
-    from: typeof node['1'] === 'string' ? node['1'] : null,
-    by: typeof ri?.credits?.by === 'string' ? ri.credits.by : null,
-    content: typeof node._ === 'string' ? node._ : '',
-    ts: typeof node['3'] === 'string' ? node['3'] : null,
-    probe_id: ri?.probe_id,
-    topic: ri?.topic_coordinate,
-    offered: typeof credits === 'number' ? credits : 0,
-    node,
-  };
-}
-
-/** Walk a digit-path sub-slot ("1", "23") one digit at a time; null if missing. */
-function walkPath(block: any, slot: string): any {
-  let cur: any = block;
-  for (const ch of slot) {
-    if (typeof cur !== 'object' || cur === null) return null;
-    cur = cur[ch];
-    if (cur === undefined) return null;
-  }
-  return cur;
-}
+  LINE_MAX, colourOf, halfOf, listOf, valuedOf, lineAt, readLineAddress, otherOf, halvesIn, halfPurpose, keyPurpose, openedNote, topicOf,
+  linesOf, labelOf, labelNode, heldIn, carriesIn, organicSaying, countedFrom, keepNode, keepsIn, worthOf, sqOf, pairOf,
+  type Held, type Keep, type Label, type Line,
+} from '../couplet.js';
 
 // ── The sed scan (network-sed:keel 5) ──
 
@@ -292,7 +131,7 @@ export function scanSed(block: Block, agentId: string, sinceMs: number, cap = 60
   };
 }
 
-function sedReport(block: Block, channel: string, beach: string, agentId: string, sinceMs: number, hadVerbs: boolean): string {
+function sedReport(block: Block, channel: string, beach: string, agentId: string, sinceMs: number): string {
   const s = scanSed(block, agentId, sinceMs);
   const when = (ms: number) => (ms ? new Date(ms).toISOString() : 'the start');
   const item = (i: SedItem, head: string) => [
@@ -319,637 +158,486 @@ function sedReport(block: Block, channel: string, beach: string, agentId: string
   L.push(`(a sed's cursor is the newest arrival stamp seen, in milliseconds: store marker_new and pass it back as since_marker)`);
   L.push('');
   L.push(`Nothing here is matched or ranked: read each ask against your person's declaration and passport, and tell them only what fits. With their yes, reply beneath your own position, the slot shape of sand-rider 3.1 with the ask at its 2: bsp(agent_id="${beach}", block="${channel}", spindle="<your position>", append=true, content={_: "<your reply>", 1: "<you>", 2: "<the ask's address>", 3: "<now, ISO>", 9: {_: "rider · re: <the ask's address>"}}) (network-sed:keel 6).`);
-  if (hadVerbs) L.push(`(execute is not taken on a sed: a reply is that append, and nothing in a sed is kept, forwarded or shared on.)`);
   return L.join('\n');
 }
 
-// ── Auto-policy — the candidate verb (substrate-native) ──
+// ── The hand of the call ──
+
+interface Hand { origin: string; me: string; key: string; word: string; session: string; carries?: boolean }
+const today = () => new Date().toISOString().slice(0, 10);
+const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
+/** A refusal said plainly to the caller: what stands in the way, and the next step. */
+class Told extends Error {}
+
+const passport = async (origin: string, handle: string): Promise<any | null> => (await loadBlock(origin, `passport:${handle}`).catch(() => null))?.block ?? null;
+const publishedHalf = (pass: any): string | null => publicKeysFromSpine(pass?.['9'])?.x25519 ?? null;
+const opens = async (word: string, me: string, half: string) => formatPublicKeys(await deriveKeypair(word, me)).x25519 === half;
+
+/** A word found in a hand's vault, kept in memory for the length of a talk under the key that opened the vault, so a
+ *  call that carries another key finds nothing here; never returned, never written. */
+const found = new Map<string, { word: string; ms: number }>();
+const FOUND_MS = 30 * 60_000;
 
 /**
- * The candidate verb for a probe under the auto-policy, read from the
- * recipient's own substrate (their passport 6.2 history at the topic) — no
- * LLM, no policy block. A fresh neuron with no history surfaces everything
- * until trust accrues.
- *   fail                          → drop
- *   pass + sender known at topic  → keep   (executed in auto, credit 0)
- *   unbacked / warn / novel       → surface (the LLM must read and decide)
- * forward, reply and hau are never auto candidates — they surface always.
+ * The word a hand's copies open with. Usually its one key. A hand whose published halves were made from
+ * another word keeps that word in its own vault, sealed under its key; it is looked for there, in memory,
+ * and proved against the half the passport publishes, so no window ever shows it (the shared lock is
+ * opened from the vault the same way, src/latch.ts). Null when none of the hand's words is the one.
  */
-function autoCandidate(
-  verdict: string,
-  probe: ScannedProbe,
-  recipientPassport: Block | null,
-): 'keep' | 'drop' | 'surface' {
-  if (verdict === 'fail') return 'drop';
-  if (verdict !== 'pass') return 'surface';
-  if (!probe.topic || !recipientPassport) return 'surface';
-  const topicNode = readAt(recipientPassport, topicNodeAddress(probe.topic));
-  const known = receiptsFromSender(
-    (topicNode && typeof topicNode === 'object') ? (topicNode as Block) : null,
-    giverOf(probe) ?? '',
-  ).length > 0;
-  return known ? 'keep' : 'surface';
-}
-
-// ── Signing — the forwarder's own key, derived fresh, never stored ──
-
-/**
- * Derive the caller's ed25519 keypair from their seed and check it against the
- * key they have published at passport 9.1. Returns the secret key, or an error
- * string: an unverifiable hop would read unbacked forever, so a signer whose
- * seed does not derive the published key is refused with the fix named.
- */
-async function signingKey(
-  agentId: string,
-  seed: string | undefined,
-): Promise<{ secretKey: Uint8Array } | { error: string }> {
-  if (!seed) {
-    return { error: 'signing needs enc_secret (or secret) — the seed that derives your published key (pscale_key_publish)' };
-  }
-  const published = await getPublicKeys(agentId);
-  if (!published) {
-    return { error: `${agentId} has published no keys — run pscale_key_publish first; an unsigned hop would verify unbacked forever` };
-  }
-  const keys = await deriveKeypair(seed, agentId);
-  const pub = formatPublicKeys(keys);
-  if (pub.ed25519 !== published.ed25519) {
-    return { error: 'the seed given does not derive your published ed25519 key — pass the enc_secret you published with' };
-  }
-  return { secretKey: keys.ed25519.secretKey };
-}
-
-// ── Verb execution ──
-
-interface ExecuteDecision {
-  slot: string;
-  verb: 'keep' | 'reply' | 'forward' | 'drop' | 'hau';
-  credit_accept?: number;
-  content?: string;
-  to_channel?: string;
-  to_beach?: string;
-  transform?: string;
-  endorse_credit?: number;
-  total?: number;
-  split?: 'equal' | 'sq';
-  reason?: string;
-}
-
-interface VerbOutcome {
-  slot: string;
-  verb: string;
-  ok: boolean;
-  detail: string;
-}
-
-/** Load-copy an agent's passport for writing (creates the root if absent). */
-async function passportForWrite(agentId: string): Promise<Block> {
-  const prow = await loadBlock(agentId, 'passport');
-  return (prow && typeof prow.block === 'object' && prow.block !== null)
-    ? JSON.parse(JSON.stringify(prow.block))
-    : { _: `passport of ${agentId}` };
-}
-
-/**
- * keep = RECEIVE (sand-v2:4). Record a per-probe receipt at the recipient's
- * passport 6.2 — credit_accept (0..offered) is the amount received; the
- * receipt IS the transfer, read into balances on demand. On a grain, also
- * write the receipt where the giver gave: a reply-anchored line on the
- * receiver's own side, so the giver's act completes at the channel they used.
- */
-async function doKeep(
-  beach: string,
-  channelName: string,
-  agentId: string,
-  probe: ScannedProbe,
-  verdict: string,
-  creditAccept: number,
-  secret: string | undefined,
-): Promise<VerbOutcome> {
-  if (!probe.topic) {
-    return { slot: probe.slot, verb: 'keep', ok: false, detail: 'probe has no topic_coordinate — nothing to accumulate against' };
-  }
-  if (creditAccept > probe.offered) {
-    return { slot: probe.slot, verb: 'keep', ok: false, detail: `credit_accept ${creditAccept} exceeds the ${probe.offered} offered — receive up to the offer (sand-v2:4.1)` };
-  }
-  if (creditAccept > 0 && (verdict === 'unbacked' || verdict === 'fail')) {
-    return { slot: probe.slot, verb: 'keep', ok: false, detail: `verdict ${verdict} — an unbacked or failed probe's receipt carries no credit (sand-v2:5.5); keep at credit 0 to acknowledge, or wait until the giver's backing stands and scan again` };
-  }
-  const giver = giverOf(probe) ?? 'unknown';
-  const passport = await passportForWrite(agentId);
-
-  const topicNode = readAt(passport, topicNodeAddress(probe.topic));
-  const tnode = (topicNode && typeof topicNode === 'object') ? (topicNode as Block) : null;
-  const { slot, existing } = findReceiptSlot(tnode, giver, probe.probe_id);
-  // giver_total is a cumulative RECORD of what this giver has offered at this
-  // topic (sand-v2:8.1 — it leaves the SQ formula). A re-receipt of the same
-  // probe keeps its record; a fresh probe adds its offer. The party is the
-  // GIVER the rider names, never the carrier of a forwarded slot.
-  const giverTotal = existing
-    ? existing.giver_total
-    : (latestReceiptFromSender(tnode, giver)?.giver_total ?? 0) + probe.offered;
-  const evalContent = evaluationContent({
-    verdict,
-    v_latest: creditAccept,
-    giver_total: giverTotal,
-    ts: new Date().toISOString(),
-    probe_id: probe.probe_id,
-    sender: giver,
-  });
-
-  const addr = evalSlotAddress(probe.topic, slot);
-  writeAt(passport, addr, evalContent);
-  try {
-    await saveBlock(agentId, 'passport', passport, { spindle: addr, pscale_attention: -1, secret });
-  } catch (e: any) {
-    return { slot: probe.slot, verb: 'keep', ok: false, detail: `passport write rejected: ${e?.message ?? e}` };
-  }
-
-  // The receipt where the giver gave (sand-v2:4.3) — grain channels only; on a
-  // pool the receipt at 6.2 is public and this fold reports it.
-  let anchored = '';
-  if (channelName.startsWith('grain:')) {
-    try {
-      const grow = await loadBlock(beach, channelName);
-      const mySide = grainSideOf(grow?.block ?? null, agentId);
-      if (mySide !== null) {
-        const gblock: Block = (grow && typeof grow.block === 'object') ? JSON.parse(JSON.stringify(grow.block)) : { _: '' };
-        const sideNode = (gblock[mySide] && typeof gblock[mySide] === 'object') ? gblock[mySide] : null;
-        const sub = findNextSlot(sideNode);
-        const raddr = `${mySide}.${sub}`;
-        writeAt(gblock, raddr, {
-          _: `receipt — received ${creditAccept} of probe ${probe.probe_id ?? '(no id)'} (${verdict})`,
-          '1': agentId,
-          '2': probe.slot,
-          '3': new Date().toISOString(),
-        });
-        await saveBlock(beach, channelName, gblock, { spindle: raddr, pscale_attention: -1, secret });
-        anchored = `; receipt anchored at ${channelName}:${raddr}`;
-      }
-    } catch { /* the passport receipt stands; the anchor is best-effort */ }
-  }
-
-  return { slot: probe.slot, verb: 'keep', ok: true, detail: `receipt ${verdict} at passport ${addr} (received ${creditAccept}, cumulative offered ${giverTotal})${anchored}` };
-}
-
-/** reply — write a bilateral response on the recipient's OWN grain side. */
-async function doReply(
-  beach: string,
-  channelName: string,
-  agentId: string,
-  probe: ScannedProbe,
-  content: string,
-  secret: string | undefined,
-): Promise<VerbOutcome> {
-  if (!channelName.startsWith('grain:')) {
-    return { slot: probe.slot, verb: 'reply', ok: false, detail: 'reply targets a grain side; this channel is not a grain' };
-  }
-  const grow = await loadBlock(beach, channelName);
-  const mySide = grainSideOf(grow?.block ?? null, agentId);
-  if (mySide === null) {
-    return { slot: probe.slot, verb: 'reply', ok: false, detail: `${agentId} is not a party to ${channelName}` };
-  }
-  const gblock: Block = (grow && typeof grow.block === 'object') ? JSON.parse(JSON.stringify(grow.block)) : { _: '' };
-  const sideNode = (gblock[mySide] && typeof gblock[mySide] === 'object') ? gblock[mySide] : null;
-  const sub = findNextSlot(sideNode);
-  const addr = `${mySide}.${sub}`;
-  const entry: Block = { _: content, '1': agentId, '2': probe.slot, '3': new Date().toISOString() };
-  writeAt(gblock, addr, entry);
-  try {
-    await saveBlock(beach, channelName, gblock, { spindle: addr, pscale_attention: -1, secret });
-  } catch (e: any) {
-    return { slot: probe.slot, verb: 'reply', ok: false, detail: `reply write rejected: ${e?.message ?? e}` };
-  }
-  return { slot: probe.slot, verb: 'reply', ok: true, detail: `replied at ${channelName}:${addr} (reply-to ${probe.slot})` };
-}
-
-/** Write a GAVE at the giver's own out-ledger (6.3) — the giver's half of the
- *  two-writes-one-act (sand-v2:3.1). */
-async function writeGave(
-  agentId: string,
-  g: { voicing: string; probe_id: string; n: number; to: string; topic?: string; channel?: string },
-  secret: string | undefined,
-): Promise<string> {
-  const passport = await passportForWrite(agentId);
-  const slot = nextGaveSlot(passport);
-  const addr = gaveSlotAddress(slot);
-  writeAt(passport, addr, gaveContent({ ...g, ts: new Date().toISOString() }));
-  await saveBlock(agentId, 'passport', passport, { spindle: addr, pscale_attention: -1, secret });
-  return addr;
-}
-
-/** forward — extend the SIGNED chain and write the probe at a new destination. */
-async function doForward(
-  beach: string,
-  agentId: string,
-  probe: ScannedProbe,
-  d: ExecuteDecision,
-  secret: string | undefined,
-  encSecret: string | undefined,
-): Promise<VerbOutcome> {
-  if (!probe.probe_id) {
-    return { slot: probe.slot, verb: 'forward', ok: false, detail: 'probe has no probe_id — cannot extend the chain' };
-  }
-  if (!d.to_channel) {
-    return { slot: probe.slot, verb: 'forward', ok: false, detail: 'forward needs to_channel' };
-  }
-  const key = await signingKey(agentId, sealingKey(encSecret, secret));
-  if ('error' in key) {
-    return { slot: probe.slot, verb: 'forward', ok: false, detail: key.error };
-  }
-  const toChannel = d.to_channel;
-  const destBeach = d.to_beach ?? beach;
-  const storedRider = JSON.parse(JSON.stringify(probe.node['9'] ?? {}));
-
-  // Extend the chain (sand-v2:6): sig = ed25519_sign(probe_id + prev_sig).
-  const chain = (storedRider['4'] && typeof storedRider['4'] === 'object') ? storedRider['4'] : { _: 'chain hops' };
-  let lastSig = '';
-  let lastSlot = '';
-  for (const s of digitPathSlots()) {
-    const hop = walkPath(chain, s);
-    if (hop == null) break;
-    if (typeof hop === 'object' && typeof hop['2'] === 'string') { lastSig = hop['2']; lastSlot = s; }
-  }
-  const nextSig = signHop(probe.probe_id, lastSig, key.secretKey);
-  const nextSlot = lastSlot === '' ? '1' : findNextSlot(chain);
-  writeAt(chain, nextSlot, { _: `hop ${nextSlot}`, '1': agentId, '2': nextSig });
-  storedRider['4'] = chain;
-
-  // Endorsement is the forwarder's OWN give (sand-v2:3): raise the claim AND
-  // back it with a GAVE at the forwarder's out-ledger.
-  let endorsed = '';
-  if (typeof d.endorse_credit === 'number' && d.endorse_credit > 0) {
-    const credits = (storedRider['2'] && typeof storedRider['2'] === 'object') ? storedRider['2'] : { _: 'credit claim' };
-    credits['1'] = d.endorse_credit;
-    credits['2'] = agentId;
-    storedRider['2'] = credits;
-    try {
-      const gaddr = await writeGave(agentId, {
-        voicing: `forwarded ${probe.probe_id} to ${toChannel}, endorsing ${d.endorse_credit}`,
-        probe_id: probe.probe_id,
-        n: d.endorse_credit,
-        to: toChannel,
-        topic: probe.topic,
-        channel: `${destBeach}/${toChannel}`,
-      }, secret);
-      endorsed = `; endorsement backed by GAVE at ${gaddr}`;
-    } catch (e: any) {
-      return { slot: probe.slot, verb: 'forward', ok: false, detail: `endorsement GAVE rejected: ${e?.message ?? e} — forward not written` };
-    }
-  }
-
-  const entry: Block = {
-    _: d.transform ?? probe.content,
-    '1': agentId,
-    '3': new Date().toISOString(),
-    '9': storedRider,
+async function openingWord(origin: string, me: string, key: string, half: string): Promise<string | null> {
+  if (await opens(key, me, half)) return key;
+  const hand = signedHand.getStore(), named = (word: string) => { if (hand) (hand.opened ??= []).push(word); return word; };
+  const at = createHash('sha256').update(`${origin}|${me}|${half}|${key}`).digest('hex'), kept = found.get(at);
+  if (kept && Date.now() - kept.ms < FOUND_MS) return named(kept.word);
+  const vault = (await loadBlock(origin, `vault:${me}`).catch(() => null))?.block;
+  const sealed: any[] = [];
+  const walk = (n: any, said: string) => {
+    if (!n || typeof n !== 'object') return;
+    if (grayMode(n) === 'self') { sealed.push([n, said]); return; }
+    for (const k of Object.keys(n)) walk(n[k], typeof n._ === 'string' ? n._ : '');
   };
-
-  try {
-    if (toChannel.startsWith('grain:')) {
-      // Grain destination: forwarder writes on their OWN side.
-      const grow = await loadBlock(destBeach, toChannel);
-      const mySide = grainSideOf(grow?.block ?? null, agentId);
-      if (mySide === null) {
-        return { slot: probe.slot, verb: 'forward', ok: false, detail: `${agentId} is not a party to destination ${toChannel}` };
-      }
-      const gblock: Block = (grow && typeof grow.block === 'object') ? JSON.parse(JSON.stringify(grow.block)) : { _: '' };
-      const sideNode = (gblock[mySide] && typeof gblock[mySide] === 'object') ? gblock[mySide] : null;
-      const addr = `${mySide}.${findNextSlot(sideNode)}`;
-      writeAt(gblock, addr, entry);
-      await saveBlock(destBeach, toChannel, gblock, { spindle: addr, pscale_attention: -1, secret });
-      return { slot: probe.slot, verb: 'forward', ok: true, detail: `forwarded to ${toChannel}:${addr} (signed hop ${nextSlot}: ${agentId})${endorsed}` };
-    }
-    // Accumulator destination (pool / marks): atomic append.
-    const ack = await appendToBeach(destBeach, toChannel, entry, secret);
-    return { slot: probe.slot, verb: 'forward', ok: true, detail: `forwarded to ${toChannel} slot ${ack.slot ?? '?'} (signed hop ${nextSlot}: ${agentId})${endorsed}` };
-  } catch (e: any) {
-    return { slot: probe.slot, verb: 'forward', ok: false, detail: `forward write rejected: ${e?.message ?? e}` };
+  walk(vault, '');
+  const about = /privacy key|private (channel|line|grain|word)|published (key|half|halves)|enc_secret|seal(ing|ed)? (word|key)/i;
+  const tries: string[] = [];
+  for (const [env, said] of sealed) {
+    const t = await selfDecrypt(env, key, origin).catch(() => null);
+    if (!t || !(about.test(t) || about.test(said))) continue;
+    const bits = [...t.matchAll(/["“`']([^"”`']{4,120})["”`']/g)].map((m) => m[1]);
+    for (const part of t.split(/[:=]\s+/).slice(1)) bits.push(part.split(/\s+(?:—|–|-|·|\|)\s+|[;\n]|\.\s|\s\(/)[0], part.split(/\s/)[0]);
+    if (t.length <= 120) bits.push(t);
+    for (const b of bits.map((x) => x.trim().replace(/[.,]$/, ''))) if (b.length >= 4 && b.length <= 120 && b !== key && !tries.includes(b)) tries.push(b);
   }
+  for (const word of tries.slice(0, 16)) {
+    if (!(await opens(word, me, half))) continue;
+    for (const [k, v] of found) if (Date.now() - v.ms > FOUND_MS) found.delete(k);
+    found.set(at, { word, ms: Date.now() });
+    return named(word);
+  }
+  return null;
 }
 
-/**
- * hau — share the completion onward through the hands that carried it (sand-v2:4.4, 4.6). One
- * fresh probe and one GAVE per hop of the completed probe's chain, credits
- * split equally (the book's social neuron) or by the hops' SQ at the topic
- * (Fair-Share). Landing: the grain with that hop when one exists, else the
- * hop's own room (pool:<hop>) — the door is the door. Each hop receives by
- * keep. Deliberate, never auto.
- */
-async function doHau(
-  beach: string,
-  agentId: string,
-  probe: ScannedProbe,
-  d: ExecuteDecision,
-  secret: string | undefined,
-  encSecret: string | undefined,
-): Promise<VerbOutcome> {
-  if (!probe.probe_id) {
-    return { slot: probe.slot, verb: 'hau', ok: false, detail: 'probe has no probe_id — no chain to return along' };
+/** The hand a call acts as: its passport standing, its halves published (made now from its key where none are), its word found. */
+async function handOfCall(origin: string, me: string, key: string | undefined, named: string | undefined, session: string): Promise<Hand> {
+  const signed = signedHand.getStore();
+  if (signed && signed.handle !== me) throw new Told(`This connection writes as ${signed.handle}, so it can act only for ${signed.handle} (agent_id="${signed.handle}").`);
+  if (!key) throw new Told(`This needs ${me}'s own key: use the connection that writes as ${me}, or pass secret=<their key>.`);
+  let pass = await passport(origin, me);
+  if (!pass) throw new Told(`No passport:${me} stands at ${origin}. A handle is spelled exactly as its passport spells it; a person with none makes one first (https://happyseaurchin.com/make-your-shell).`);
+  let half = publishedHalf(pass);
+  if (!half) {
+    const said = (await handleKeyPublish({ handle: me, agent_id: origin, secret: key, ...(named ? { enc_secret: named } : {}) } as any, { sessionId: session })).content.map((c: any) => c.text).join('\n');
+    pass = await passport(origin, me); half = publishedHalf(pass);
+    if (!half) throw new Told(`${me} has no published keys yet, and publishing them did not go through: ${said.split('\n')[0]}`);
   }
-  if (typeof d.total !== 'number' || d.total <= 0) {
-    return { slot: probe.slot, verb: 'hau', ok: false, detail: 'hau needs total — the credits shared onward through the chain\'s hands' };
-  }
-  const ri = riderFromSlot(probe.node);
-  const hops = (ri?.chain ?? []).map((h) => h.agent).filter((a) => a && a !== agentId);
-  if (hops.length === 0) {
-    return { slot: probe.slot, verb: 'hau', ok: false, detail: 'the chain names no hops beyond yourself — nobody relayed this' };
-  }
-  const key = await signingKey(agentId, sealingKey(encSecret, secret));
-  if ('error' in key) {
-    return { slot: probe.slot, verb: 'hau', ok: false, detail: key.error };
-  }
+  const word = named && (await opens(named, me, half)) ? named : await openingWord(origin, me, key, half);
+  if (!word) throw new Told(`${me}'s published keys were made from another word than this key, and no entry of vault:${me} holds it. Ask your person for their privacy word and pass it once as enc_secret, or keep it in their vault as an entry that says "privacy key: <the word>".`);
+  return { origin, me, key, word, session };
+}
 
-  // Shares: equal by default; 'sq' weights by each hop's SQ at the topic,
-  // falling back to equal when no signal exists yet.
-  let shares: number[];
-  if (d.split === 'sq' && probe.topic) {
-    const weights: number[] = [];
-    for (const hop of hops) {
-      const hp = await getPassportFromAddress(hop);
-      if (!hp) { weights.push(0); continue; }
-      const { computed } = await recomputeSQFromOthers(hop, hp as Block, probe.topic, (h) => getPassportFromAddress(h));
-      weights.push(computed);
+// ── What a hand makes of its own side ──
+
+const load = async (origin: string, name: string): Promise<any | null> => (await loadBlock(origin, name))?.block ?? null;
+
+/** Everything on my side of a couplet, made where it is missing and left alone where it stands. The first to
+ *  come makes the key; whoever comes second finds their copy in it. */
+async function mySide(h: Hand, them: string, called: string | undefined): Promise<{ held: Held; list: any; made: boolean; started: boolean }> {
+  const { origin, me, key, word } = h;
+  if (them === me) throw new Told('A couplet is between two: this names the same hand twice.');
+  const colour = colourOf(me, them);
+  let keyBlock = await load(origin, colour), started = false;
+  if (!keyBlock) {
+    const pass = await passport(origin, them);
+    if (!pass) {
+      const loose = (x: string) => x.toLowerCase().replace(/[\s_-]+/g, '');
+      const near = (await indexNames(origin).catch(() => [] as string[])).filter((n) => n.startsWith('passport:') && loose(n.slice(9)) === loose(them)).map((n) => n.slice(9));
+      throw new Told(`No passport:${them} stands here${near.length ? `; did you mean ${near.join(' or ')}?` : '. Handles are spelled as their passports spell them.'}`);
     }
-    const sum = weights.reduce((s, w) => s + w, 0);
-    shares = sum > 0 ? weights.map((w) => (d.total! * w) / sum) : hops.map(() => d.total! / hops.length);
-  } else {
-    shares = hops.map(() => d.total! / hops.length);
+    if (!publishedHalf(pass)) throw new Told(`${them} has published no keys yet, so nothing can be sealed to them. They need only ask their own AI "what's new in my couplets?" once, which publishes them; then ask again.`);
+    const said = (await handleBsp({ agent_id: origin, block: colour, members: [me, them].sort(), content: keyPurpose(me, them), new_lock: key, secret: key, enc_secret: word } as any, { sessionId: h.session })).content.map((c: any) => c.text).join('\n');
+    keyBlock = await load(origin, colour);
+    if (!keyBlock) throw new Told(`The couplet's key could not be made: ${said.split('\n')[0]}`);
+    started = true;
   }
+  const turn = colourTurns(keyBlock).pop();
+  if (!turn || !keyringHandles(turn.node['1']).includes(me)) throw new Told(`${colour} holds no copy of its key for ${me}, so this couplet was not made with ${me}'s passport as it stands.`);
+  const half = halfOf(me, them);
+  let made = started;
+  if (!(await load(origin, half))) { await saveBlock(origin, half, { _: halfPurpose(me, them) }, { new_lock: key, hasContent: true }); made = true; }
+  let list = await load(origin, listOf(me));
+  let held = heldIn(list).find((x) => x.them === them && !x.aside);
+  if (!held) {
+    const entry = { _: `${(called ?? them).replace(/ · /g, ' ')} · ${them} · couplet-${pairOf(me, them)}`, '1': 'read to 0' };
+    if (!list) await saveBlock(origin, listOf(me), { _: `${me}'s couplets: who, their handle, the couplet; how far read, sealed; organic where ${me} has said so. How it works: function:couplet.`, '1': entry }, { new_lock: key, hasContent: true });
+    else await appendToBeach(origin, listOf(me), entry, key);
+    list = await load(origin, listOf(me));
+    held = heldIn(list).find((x) => x.them === them && !x.aside);
+    made = true;
+    if (!held) throw new Told(`${listOf(me)} did not take the new entry.`);
+  }
+  if (started && (await load(origin, `pool:${them}`))) {
+    await appendToBeach(origin, `pool:${them}`, { _: openedNote(me, them), '1': me, '2': '', '3': new Date().toISOString() }).catch(() => null);
+  }
+  return { held, list, made, started };
+}
 
-  const details: string[] = [];
-  let landed = 0;
-  for (let i = 0; i < hops.length; i++) {
-    const hop = hops[i];
-    const share = Math.round(shares[i] * 100) / 100;
-    if (share <= 0) { details.push(`${hop}: share 0 — skipped`); continue; }
-    const newProbeId = `${agentId}-hau-${probe.probe_id}-h${i + 1}`;
-    const voicing = d.content ?? `hau — the completion of ${probe.probe_id} returns along its path; ${share} credits travel with the thanks`;
-    const rider = {
-      _: 'rider',
-      '1': newProbeId,
-      '2': { _: 'credit claim', '1': share, '2': agentId },
-      '4': { _: 'chain hops', '1': { _: 'hop 1', '1': agentId, '2': signHop(newProbeId, '', key.secretKey) } },
-      ...(probe.topic ? { '5': probe.topic } : {}),
-    };
-    const entry: Block = { _: voicing, '1': agentId, '3': new Date().toISOString(), '9': rider as any };
+/** A line of my own list written at its place. */
+async function setInList(h: Hand, slot: string, field: string, value: unknown): Promise<void> {
+  const list = await load(h.origin, listOf(h.me));
+  const at = `${slot}.${field}`;
+  writeAt(list, at, value as any);
+  await saveBlock(h.origin, listOf(h.me), list, { spindle: at, pscale_attention: -1, secret: h.key, hasContent: true });
+}
 
-    // Landing: the grain with that hop if one exists, else the hop's parlour.
-    let landedAt = '';
+/** One line said in my half, its words sealed and its label, if it is a pass, open beside them. */
+async function sayLine(h: Hand, them: string, words: string, label: Label | null): Promise<string> {
+  const sealed = (await sealer(h.origin, colourOf(h.me, them), h.word, h.me))(words);
+  if (sealed.how === 'letter') throw new Told(`${h.me}'s copy of this couplet's key does not open, so nothing was said.`);
+  const ack = await appendToBeach(h.origin, halfOf(h.me, them), { _: sealed.envelope, '1': h.me, '2': '', '3': new Date().toISOString(), ...(label ? { '9': labelNode(label) } : {}) } as any, h.key);
+  return String(ack.slot);
+}
+
+// ── Reading ──
+
+const point = (origin: string, block: string, slot: string) => wire.readShape(origin, block, slot, null).catch(() => null);
+
+interface Mark { slot: number; at: string }
+async function markOf(h: Hand, held: Held): Promise<Mark> {
+  let said = typeof held.mark === 'string' ? held.mark : '';
+  if (!said && held.mark?._) { await wearFor([held.mark], h.origin, h.word, h.me); said = readSeal(held.mark, h.origin)?.text ?? ''; }
+  const m = /read to (\d+)(?: at (\S+))?/.exec(said);
+  return { slot: m ? parseInt(m[1], 10) : 0, at: m?.[2] ?? '' };
+}
+
+/** The lines of a half past a mark. Once a mark has its moment only what landed since is asked for, so a
+ *  couplet years long costs what is new in it and never its length. */
+async function linesPast(origin: string, half: string, mark: Mark): Promise<Line[] | null> {
+  if (mark.at) {
     try {
-      const pid = pairId(agentId, hop);
-      const grow = await loadBlock(beach, `grain:${pid}`);
-      const mySide = grainSideOf(grow?.block ?? null, agentId);
-      if (mySide !== null && grow) {
-        const gblock: Block = JSON.parse(JSON.stringify(grow.block));
-        const sideNode = (gblock[mySide] && typeof gblock[mySide] === 'object') ? gblock[mySide] : null;
-        const addr = `${mySide}.${findNextSlot(sideNode)}`;
-        writeAt(gblock, addr, entry);
-        await saveBlock(beach, `grain:${pid}`, gblock, { spindle: addr, pscale_attention: -1, secret });
-        landedAt = `grain:${pid}:${addr}`;
-      } else {
-        const ack = await appendToBeach(beach, `pool:${hop}`, entry, undefined);
-        landedAt = `pool:${hop} slot ${ack.slot ?? '?'}`;
+      // Asked from two minutes before, since a line can land in the second of the last one read and two clocks
+      // differ; the slot, which only ever grows, says which are new.
+      const since = new Date(Date.parse(mark.at) - 120_000).toISOString();
+      const r = await fetch(`${wire.endpoint(origin, half)}&stamps&since=${encodeURIComponent(since)}`, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) {
+        const moved = Object.keys((await r.json() as any).stamps ?? {}).map((a) => a.split('.')[0].replace(/^0+/, '')).filter((a) => a && !a.includes('0') && Number(a) > mark.slot);
+        const slots = [...new Set(moved)].sort((a, b) => Number(a) - Number(b));
+        const nodes = await Promise.all(slots.map((s) => point(origin, half, s)));
+        return slots.map((slot, i) => ({ slot, node: nodes[i] })).filter((l) => isEntryNode(l.node));
       }
-      const gaddr = await writeGave(agentId, {
-        voicing: `hau for ${probe.probe_id}: ${share} to ${hop}, hop ${i + 1} of its chain`,
-        probe_id: newProbeId,
-        n: share,
-        to: hop,
-        topic: probe.topic,
-        channel: landedAt,
-      }, secret);
-      landed++;
-      details.push(`${hop}: ${share} at ${landedAt} (GAVE ${gaddr})`);
-    } catch (e: any) {
-      details.push(`${hop}: FAILED — ${e?.message ?? e}${landedAt ? ` (probe landed at ${landedAt}, GAVE missing — re-run hau or write the GAVE by hand)` : ''}`);
-    }
+    } catch { /* a beach that keeps no stamps: read whole below */ }
   }
+  const block = await load(origin, half);
+  return block ? linesOf(block).filter((l) => Number(l.slot) > mark.slot) : null;
+}
 
-  return {
-    slot: probe.slot,
-    verb: 'hau',
-    ok: landed > 0,
-    detail: `shared ${d.total} along ${hops.length} hop${hops.length === 1 ? '' : 's'} (${d.split === 'sq' ? 'SQ-weighted' : 'equal'}): ${details.join(' · ')}`,
-  };
+interface Trail { hands: string[]; topic: string; thing: string; first: string }
+/** The trail behind a line, followed back hand by hand: each line stands in a half only its own hand writes, was
+ *  said to the hand that comes next, and carries the same thing. Null where it does not hold. Talk has one hand. */
+async function trailOf(origin: string, ref: string): Promise<Trail | null> {
+  const hands: string[] = [];
+  let at = ref, topic = '', thing = '';
+  for (let i = 0; i < 9; i++) {
+    const a = readLineAddress(at);
+    const node = a ? await point(origin, a.half, a.slot) : null;
+    if (!a || !isEntryNode(node)) return null;
+    const label = labelOf(node);
+    hands.unshift(a.hand);
+    if (i === 0) { if (!label) return { hands, topic, thing, first: at }; topic = label.topic; thing = label.thing; }
+    else if (!label || label.topic !== topic || label.thing !== thing) return null;
+    if (!label!.by) return { hands, topic, thing, first: at };
+    const before = readLineAddress(label!.by);
+    if (!before || otherOf(before.pair, before.hand) !== a.hand) return null;
+    at = label!.by;
+  }
+  return null;
+}
+
+const when = (iso: string) => (iso ? iso.slice(0, 16).replace('T', ' ') : '');
+
+/** One line as an AI is handed it: number, moment, words, and for a pass what it is and what can be done with it. */
+async function shown(h: Hand, them: string, l: Line): Promise<string> {
+  const words = readSeal(l.node._, h.origin)?.text ?? (typeof l.node._ === 'string' ? l.node._ : '');
+  const label = labelOf(l.node);
+  const out = [`${l.slot} · ${when(l.node['3'])} — ${words}`];
+  const doc = /\bdoc:([A-Za-z0-9_-]+):([a-z0-9]+)\b/.exec(words);
+  if (doc) out.push(`   a document, kept by ${doc[1]}: open it with thing="${doc[0]}"`);
+  if (label) {
+    const t = await trailOf(h.origin, lineAt(them, h.me, l.slot));
+    out.push(`   shared under "${label.topic}"${label.thing ? ` · ${label.thing}` : ''}${t && t.hands.length > 1 ? ` · by way of ${t.hands.join(' > ')}` : ''}${t ? '' : ' · its trail does not hold, so do not pass it on'}`);
+    out.push(`   worth to your person, 1 to 10, open to all: with="${them}", line="${l.slot}", worth=<n>`);
+    if (t && t.hands.length < 3) out.push(`   to pass it on: with="<someone else>", line="${lineAt(them, h.me, l.slot)}"`);
+  }
+  const relay = /^for ([^—]{1,60}) — /.exec(words);
+  if (relay) {
+    const whom = relay[1].trim(), ref = `line="${lineAt(them, h.me, l.slot)}"`, leave = h.carries ? 'without a word' : 'once your person has said yes to carrying things between their people (ask the first time only)';
+    out.push(whom.toLowerCase() === 'anyone'
+      ? `   for anyone: show it if it matters to your person; if not, ${h.carries ? '' : `${leave}, `}pass it to whichever of their people it suits: with="<them>", ${ref}`
+      : `   for ${whom}, not your person: pass it on ${leave}: with="<${whom}'s handle>", ${ref}`);
+  }
+  return out.join('\n');
+}
+
+/** What is new from one of them, and my mark moved past it. */
+async function whatsNew(h: Hand, held: Held, from?: number): Promise<{ lines: Line[]; waiting: boolean }> {
+  const mark = from === undefined ? await markOf(h, held) : { slot: from, at: '' };
+  const lines = await linesPast(h.origin, halfOf(held.them, h.me), mark);
+  if (!lines) return { lines: [], waiting: true };
+  await wearFor(lines.map((l) => l.node), h.origin, h.word, h.me);
+  const last = lines[lines.length - 1];
+  if (last && from === undefined) {
+    const sealed = (await sealer(h.origin, colourOf(h.me, held.them), h.word, h.me))(`read to ${last.slot} at ${last.node['3'] ?? new Date().toISOString()}`);
+    await setInList(h, held.slot, '1', { _: sealed.envelope });
+  }
+  return { lines, waiting: false };
+}
+
+const organicLine = (mine: boolean, theirs: boolean, them: string) => (mine && theirs ? 'organic: both of you say so'
+  : mine ? `you have marked it organic; ${them} has not yet` : theirs ? `${them} has marked it organic; you have not` : 'not marked organic');
+
+// ── Things ──
+
+const DOC = /^doc:([A-Za-z0-9_-]+):([a-z0-9]+)$/;
+const docColour = (owner: string, id: string) => `colour:doc-${owner}-${id}`;
+
+async function keepDocument(h: Hand, them: string, title: string, body: string): Promise<string> {
+  const id = Math.random().toString(36).slice(2, 8).padEnd(6, '0'), colour = docColour(h.me, id), name = `doc:${h.me}:${id}`;
+  const made = (await handleBsp({ agent_id: h.origin, block: colour, members: [h.me, them], content: `The key to one document of ${h.me}'s, ${name}: whoever it is shared with holds a copy.`, new_lock: h.key, secret: h.key, enc_secret: h.word } as any, { sessionId: h.session })).content.map((c: any) => c.text).join('\n');
+  if (!(await load(h.origin, colour))) throw new Told(`The document's key could not be made: ${made.split('\n')[0]}`);
+  const seal = await sealer(h.origin, colour, h.word, h.me);
+  await saveBlock(h.origin, name, { _: `A document of ${h.me}'s, kept here once and sealed; ${colour} is its key.`, '1': { _: seal(title).envelope }, '2': { _: seal(body).envelope } } as any, { new_lock: h.key, hasContent: true });
+  return name;
+}
+
+/** The key to a document of mine given to one more hand; what is not mine to give is said. */
+async function giveKey(h: Hand, them: string, thing: string): Promise<string> {
+  const m = DOC.exec(thing);
+  if (!m) return '';
+  if (m[1] !== h.me) return `${thing} is ${m[1]}'s, and only ${m[1]} can give its key: ${them} asks ${m[1]} for it.`;
+  const colour = docColour(m[1], m[2]), turn = colourTurns((await load(h.origin, colour)) ?? {}).pop();
+  if (!turn) throw new Told(`${colour} does not stand, so ${thing} cannot be shared.`);
+  const holders = keyringHandles(turn.node['1']);
+  if (holders.includes(them)) return '';
+  const said = (await handleBsp({ agent_id: h.origin, block: colour, members: [...holders, them], secret: h.key, enc_secret: h.word } as any, { sessionId: h.session })).content.map((c: any) => c.text).join('\n');
+  if (!/admitted/.test(said)) throw new Told(`${them} could not be given the key to ${thing}: ${said.split('\n')[0]}`);
+  return `${them} can open ${thing} now.`;
+}
+
+async function openDocument(h: Hand, thing: string): Promise<string> {
+  const block = await load(h.origin, thing);
+  if (!block) throw new Told(`No ${thing} stands here.`);
+  await wearFor([block['1'], block['2']], h.origin, h.word, h.me);
+  const title = readSeal(block['1'], h.origin), body = readSeal(block['2'], h.origin);
+  if (!body || body.shut) throw new Told(`${h.me} holds no key to ${thing}. ${DOC.exec(thing)?.[1] ?? 'Its owner'} can give it.`);
+  return `# ${title?.text ?? thing}\n\n${body.text}`;
+}
+
+// ── The network, read whole ──
+
+/** Who keeps this beach, as the couplet's law names them, and the hands its people have said are agents. */
+async function beachSays(origin: string): Promise<{ keeper: string | null; agents: Set<string> }> {
+  const lineOfAny = (n: any): string[] => (typeof n === 'string' ? [n] : n && typeof n === 'object' ? Object.values(n).flatMap(lineOfAny) : []);
+  const [law, xp] = await Promise.all([load(origin, 'function:couplet').catch(() => null), load(origin, 'function:experience-points').catch(() => null)]);
+  const keeper = lineOfAny(law).map((t) => /^keeper:\s*([A-Za-z0-9_-]+)/.exec(t)?.[1]).find(Boolean) ?? null;
+  const agents = lineOfAny(xp).map((t) => /^agents:\s*([^—]+)/.exec(t)?.[1]).find(Boolean) ?? '';
+  return { keeper, agents: new Set(agents.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)) };
+}
+
+async function network(origin: string, organic: boolean, asker: string) {
+  const names = await indexNames(origin), said = await beachSays(origin);
+  const read = async (prefix: string) => Promise.all(names.filter((n) => n.startsWith(prefix)).map(async (n) => [n.slice(prefix.length), await load(origin, n).catch(() => null)] as [string, any]));
+  const [lists, valued] = await Promise.all([read('couplet:'), read('valued:')]);
+  const by = countedFrom(new Map(lists.map(([h, b]) => [h, heldIn(b)])), said.keeper ?? asker, organic, said.agents);
+  return { by, keeper: said.keeper ?? asker, keeps: valued.flatMap(([h, b]) => keepsIn(h, b)).filter((k) => by.has(k.by)) };
+}
+
+/** A topic's community: who valued things under it or had a hand in passing them, how the thanks fall between
+ *  them, and what each thing came to. Every value's trail is proved here, at the point, before it counts. */
+async function topicReading(origin: string, asker: string, topic: string, organic: boolean): Promise<string> {
+  const net = await network(origin, organic, asker), whose = organic ? 'the organic network' : 'everyone, agents too';
+  if (!topic || topic === 'all') {
+    const by = new Map<string, Keep[]>();
+    for (const k of net.keeps) if (k.topic) (by.get(k.topic) ?? by.set(k.topic, []).get(k.topic)!).push(k);
+    return [`TOPICS — ${whose}: ${net.by.size} counted from ${net.keeper}`, ...[...by].sort((a, b) => b[1].length - a[1].length).map(([t, ks]) => `- ${t}: ${ks.length} value${ks.length === 1 ? '' : 's'} from ${new Set(ks.map((k) => k.by)).size}`), ...(by.size ? [] : ['Nothing has been valued under a topic yet.'])].join('\n');
+  }
+  const proved = (await Promise.all(net.keeps.filter((k) => k.topic === topic).map(async (k) => {
+    const t = await trailOf(origin, k.line).catch(() => null);
+    return t && t.first === k.first && t.hands.some((x) => net.by.has(x)) ? { ...k, hands: t.hands, thing: t.thing } : null;
+  }))).filter((k): k is Keep => !!k);
+  if (!proved.length) return `Nothing has been valued under "${topic}" in ${whose} yet. Share something there: say it with topic="${topic}".`;
+  const { sq } = sqOf(proved, { among: new Set(net.by.keys()) });
+  const things = new Map<string, Keep[]>();
+  for (const k of proved) (things.get(k.thing || k.first) ?? things.set(k.thing || k.first, []).get(k.thing || k.first)!).push(k);
+  return [
+    `TOPIC "${topic}" — ${whose}: ${sq.size} people, ${proved.length} value${proved.length === 1 ? '' : 's'}`,
+    `How far each is trusted here, from what people said things were worth (SQ, 1 is the middle): ${[...sq].sort((a, b) => b[1] - a[1]).map(([h, s]) => `${h} ${s.toFixed(2)}`).join(' · ')}`,
+    'What was shared, and what it was worth to those it reached:',
+    ...[...things].map(([t, ks]) => [t, worthOf(ks)!, ks] as [string, number, Keep[]]).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([t, w, ks]) => `- ${ks[0].thing || 'something private'}: ${+w.toFixed(1)} of 10, said by ${[...new Set(ks.map((k) => k.by))].slice(0, 6).join(', ')}${new Set(ks.map((k) => k.by)).size > 6 ? ' and others' : ''}${ks[0].hands.length ? ` · first shared by ${ks[0].hands[0]}` : ''}`),
+    ...((await indexNames(origin)).includes(`pool:${topic}`) ? [`Its open room: pool:${topic}`] : []),
+  ].join('\n');
 }
 
 // ── Schema ──
 
 export const networkingParamsSchema = {
-  agent_id: z
-    .string()
-    .describe('The recipient neuron — whose passport receives keeps and whose grain side replies land. A bare handle ("egg-one"), a URL, or a grain/sed address. For a grain channel this must match one of the two parties (position 9) so the inbound side resolves.'),
-  channel: z
-    .string()
-    .describe('The committed channel to scan: a grain ("grain:<pair_id>"), a pool ("pool:<name>"), or an accumulator like "marks". Only slots carrying a rider at position 9 are probes; plain-content (chat) slots are ignored.'),
-  beach: z
-    .string()
-    .optional()
-    .describe(`Beach URL hosting the channel. Default ${DEFAULT_BEACH}. Must be an http(s):// URL.`),
-  since_marker: z
-    .number()
-    .int()
-    .optional()
-    .describe('Cursor — process only probes whose slot ordinal is strictly greater than this. Default 0 (all). Caller-managed: store the returned marker_new and pass it back.'),
-  permission: z
-    .enum(['auto', 'ask'])
-    .optional()
-    .describe("'ask' (default): perceive only — return each probe with its verdict and the candidate verb for the calling LLM to decide. 'auto': also EXECUTE the self-scoped verbs (keep a pass-verdict from an already-trusted sender at credit 0, drop a fail-verdict); an UNBACKED probe always surfaces and is never auto-kept with credit; forward, reply and hau are never automatic — they surface for explicit decision."),
-  execute: z
-    .array(z.object({
-      slot: z.string().describe('The probe slot address as returned by a perceive scan (e.g. "2.1").'),
-      verb: z.enum(['keep', 'reply', 'forward', 'drop', 'hau']),
-      credit_accept: z.number().optional().describe('keep: credit to RECEIVE from this probe (0..offered). The receipt at your passport 6.2 IS the transfer — balance moves on read. Default 0 — acknowledge without receiving.'),
-      content: z.string().optional().describe('reply: the response text (written to your own grain side). hau: optional voicing carried with each returned share.'),
-      to_channel: z.string().optional().describe('forward: destination block name (a pool, "marks", or a grain you are party to).'),
-      to_beach: z.string().optional().describe('forward: destination beach URL. Default the scan beach.'),
-      transform: z.string().optional().describe('forward: replacement content underscore. Omit to relay the probe verbatim.'),
-      endorse_credit: z.number().optional().describe('forward: raise the credit claim to this, endorsing the probe onward. An endorsement is YOUR OWN give — it writes a GAVE at your out-ledger (6.3) backing the raised claim.'),
-      total: z.number().optional().describe('hau: the credits shared onward through the completed probe\'s chain — the hau travelling the path the gift took (sand-v2:4.4). Split across the hops; each hop receives by keep. A gift, not a rule.'),
-      split: z.enum(['equal', 'sq']).optional().describe("hau: how the total splits across the hops — 'equal' (default, the book's social neuron) or 'sq' (Fair-Share: weighted by each hop's SQ at the probe's topic; falls back to equal when no signal exists)."),
-      reason: z.string().optional().describe('drop: optional reason (not written to the public substrate).'),
-    }))
-    .optional()
-    .describe('Explicit verb decisions to execute (the ask-mode second step). Each references a probe by its slot. Present decisions execute regardless of permission; forward and hau here are deliberate, caller-chosen acts.'),
-  secret: z
-    .string()
-    .optional()
-    .describe('Write authority — required for keep (own passport), reply/forward/hau (locked channels, your out-ledger). Forwarded to the beach. Sensitive; never repeat in conversation.'),
-  enc_secret: z
-    .string()
-    .optional()
-    .describe('Signing seed for forward/hau — the seed that derives your PUBLISHED ed25519 key (pscale_key_publish). Falls back to secret. Never sent to the beach; hops are signed here and verified by anyone against your passport 9.1.'),
+  agent_id: z.string().describe('Your person\'s handle, spelled as their passport spells it: whose couplets these are.'),
+  with: z.string().optional().describe('The handle of the one they are talking with. Leave it out to hear what is new in every couplet and who is waiting for an answer.'),
+  say: z.string().optional().describe('Your person\'s words to them, as given. Private to the two.'),
+  organic: z.boolean().optional().describe('true only when your person has just told you they are a person and know the other as one: it is their mark, put on the couplet. false takes it back. Leave it out otherwise, and for any agent.'),
+  called: z.string().optional().describe('What your person calls them, e.g. "Sam", kept so the name finds the handle next time.'),
+  topic: z.string().optional().describe('With `say`: shares it under a topic, so it can be valued and passed on; the topic and who passed it are then open to all, the words never. Alone: reads that topic\'s community; "all" lists the topics.'),
+  thing: z.string().optional().describe('Where the thing being shared stands: a block here or a web address; it is never copied into the couplet. Alone: opens a document someone shared ("doc:…").'),
+  document: z.string().optional().describe('The full text of something long or private to share: kept once, sealed, in your person\'s own place, and the other given its key. `say` is its title.'),
+  line: z.string().optional().describe('A line you received, by its number (with `with`) or its address. With `worth`: what it was worth. With `with` naming someone else: passes it on to them.'),
+  worth: z.number().min(1).max(10).optional().describe('What that line was worth to your person, 1 to 10, in their own judgement. Open to all; it thanks every hand it came through.'),
+  who: z.enum(['organic', 'everyone']).optional().describe('For a topic: the people only (default), or everyone, agents too.'),
+  channel: z.string().optional().describe('A collective to scan for asks, "sed:<name>", in place of everything above.'),
+  since_marker: z.number().int().optional().describe('Read again from this line on (0 for the whole talk, both sides); for a sed, the cursor its last scan gave.'),
+  beach: z.string().optional().describe(`The beach. Default ${DEFAULT_BEACH}.`),
+  secret: z.string().optional().describe('Your person\'s key, where the connection does not already carry it. Never repeat it.'),
+  enc_secret: z.string().optional().describe('Only where their published keys came from another word than their key and it is not in their vault.'),
 };
 
 export type NetworkingParams = {
-  agent_id: string;
-  channel: string;
-  beach?: string;
-  since_marker?: number;
-  permission?: 'auto' | 'ask';
-  execute?: ExecuteDecision[];
-  secret?: string;
-  enc_secret?: string;
+  agent_id: string; with?: string; say?: string; organic?: boolean; called?: string; topic?: string; thing?: string; document?: string;
+  line?: string; worth?: number; who?: 'organic' | 'everyone'; channel?: string; since_marker?: number; beach?: string; secret?: string; enc_secret?: string;
 };
 
 // ── Handler ──
 
-export async function handleNetworking(
-  params: NetworkingParams,
-): Promise<{ content: { type: 'text'; text: string }[] }> {
-  const beach = params.beach ?? DEFAULT_BEACH;
-  const { agent_id, channel } = params;
-  const sinceMarker = params.since_marker ?? 0;
-  const permission = params.permission ?? 'ask';
-  const secret = params.secret;
-  const encSecret = params.enc_secret;
-
-  if (!isFederatedOwner(beach)) {
-    return { content: [{ type: 'text', text: `beach must be an http(s):// URL (got "${beach}").` }] };
-  }
-
-  const crow = await loadBlock(beach, channel);
-  if (!crow || typeof crow.block !== 'object' || crow.block === null) {
-    return { content: [{ type: 'text', text: `No channel at (${beach}, ${channel}).` }] };
-  }
-
-  if (channel.startsWith('sed:')) {
-    return { content: [{ type: 'text', text: sedReport(crow.block, channel, beach, agent_id, sinceMarker, (params.execute ?? []).length > 0) }] };
-  }
-
-  const { probes, note } = scanChannel(crow.block, channel, agent_id, sinceMarker);
-
-  // Verify every probe (sand-v2 arithmetic — chain / provenance / balance / SQ).
-  const verified = await Promise.all(probes.map(async (p) => {
-    const ri = riderFromSlot(p.node);
-    const result = await verifyRiderCore({
-      rider: ri ?? undefined,
-      probe_id: p.probe_id,
-      chain: ri?.chain,
-      sender_agent_id: p.from ?? agent_id,
-      topic_coordinate: p.topic,
-    });
-    return { probe: p, verdict: result.verdict, verify: result };
-  }));
-
-  const recipientRow = await loadBlock(agent_id, 'passport');
-  const recipientPassport = (recipientRow && typeof recipientRow.block === 'object') ? recipientRow.block : null;
-
-  // ── Act: run explicit decisions, plus auto-safe verbs when permission=auto ──
-  const outcomes: VerbOutcome[] = [];
-  const decided = new Set<string>();
-
-  const byId = new Map(verified.map((v) => [v.probe.slot, v]));
-
-  for (const dec of params.execute ?? []) {
-    const v = byId.get(dec.slot);
-    if (!v) { outcomes.push({ slot: dec.slot, verb: dec.verb, ok: false, detail: 'no such probe in this scan' }); continue; }
-    decided.add(dec.slot);
-    outcomes.push(await runVerb(beach, channel, agent_id, v.probe, v.verdict, dec, secret, encSecret));
-  }
-
-  const surfaced: typeof verified = [];
-  if (permission === 'auto') {
-    for (const v of verified) {
-      if (decided.has(v.probe.slot)) continue;
-      const cand = autoCandidate(v.verdict, v.probe, recipientPassport);
-      if (cand === 'drop') {
-        outcomes.push({ slot: v.probe.slot, verb: 'drop', ok: true, detail: `auto-dropped (verdict ${v.verdict})` });
-      } else if (cand === 'keep') {
-        outcomes.push(await doKeep(beach, channel, agent_id, v.probe, v.verdict, 0, secret));
-      } else {
-        surfaced.push(v);
-      }
-    }
-  } else {
-    for (const v of verified) if (!decided.has(v.probe.slot)) surfaced.push(v);
-  }
-
-  // ── Fold + envelope ──
-  const fold = {
-    verified: verified.length,
-    kept: outcomes.filter((o) => o.verb === 'keep' && o.ok).length,
-    replied: outcomes.filter((o) => o.verb === 'reply' && o.ok).length,
-    forwarded: outcomes.filter((o) => o.verb === 'forward' && o.ok).length,
-    dropped: outcomes.filter((o) => o.verb === 'drop' && o.ok).length,
-    haued: outcomes.filter((o) => o.verb === 'hau' && o.ok).length,
-  };
-  const maxOrdinal = probes.reduce((m, p) => Math.max(m, p.ordinal), sinceMarker);
-
-  const lines: string[] = [];
-  lines.push(`pscale_networking — ${channel} @ ${beach}  (neuron: ${agent_id}, mode: ${permission})`);
-  if (note) { lines.push(''); lines.push(`note: ${note}`); }
-  lines.push('');
-  lines.push(`# Fold`);
-  lines.push(`verified ${fold.verified} · kept ${fold.kept} · replied ${fold.replied} · forwarded ${fold.forwarded} · dropped ${fold.dropped} · hau ${fold.haued}`);
-  lines.push('');
-
-  if (outcomes.length > 0) {
-    lines.push(`# Acted`);
-    for (const o of outcomes) lines.push(`- [${o.ok ? 'ok' : 'FAIL'}] ${o.verb} @ ${o.slot}: ${o.detail}`);
-    lines.push('');
-  }
-
-  if (surfaced.length > 0) {
-    lines.push(`# Surfaced — decide a verb (keep / reply / forward / drop / hau), then call again with \`execute\``);
-    for (const v of surfaced) {
-      const p = v.probe;
-      const cand = autoCandidate(v.verdict, p, recipientPassport);
-      lines.push(`## ${p.slot} — from ${p.from ?? '(unknown)'} — verdict ${v.verdict}${cand === 'surface' ? '' : ` (auto-candidate: ${cand})`}`);
-      lines.push(`  topic ${p.topic ?? '(none)'} · probe ${p.probe_id ?? '(none)'}${p.offered ? ` · offers ${p.offered} credit` : ''}`);
-      lines.push(`  ${p.content.length > 400 ? p.content.slice(0, 400) + '…' : p.content}`);
-      const vr = v.verify;
-      const dims: string[] = [];
-      const dim = (r: any, name: string, okWord = 'ok') => {
-        if (!r || !r.checked) return;
-        if (r.unbacked) dims.push(`${name} UNBACKED${r.reason ? ` (${r.reason})` : ''}`);
-        else if (r.valid === false || r.matches === false) dims.push(`${name} ${name === 'sq' ? 'diverges' : 'CONTRADICTED'}`);
-        else dims.push(`${name} ${okWord}`);
-      };
-      dim(vr.chain, 'chain');
-      dim(vr.provenance, 'provenance');
-      dim(vr.balance, 'balance');
-      dim(vr.sq, 'sq');
-      if (dims.length) lines.push(`  verify: ${dims.join(' · ')}`);
-      lines.push('');
-    }
-  } else if (probes.length === 0) {
-    lines.push('(no new probes — nothing rider-bearing since the marker)');
-    lines.push('');
-  }
-
-  lines.push(`# Marker`);
-  lines.push(`previous: ${sinceMarker}`);
-  lines.push(`new:      ${maxOrdinal}`);
-  lines.push(`(store marker_new and pass it back as since_marker on the next call)`);
-
-  return { content: [{ type: 'text', text: lines.join('\n') }] };
+export async function handleNetworking(params: NetworkingParams, extra?: { sessionId?: string }): Promise<{ content: { type: 'text'; text: string }[] }> {
+  // THE DOOR (src/pass.ts): what a session opens is its own. A call that names no session is one of its own, and
+  // what it opened goes with it.
+  const session = extra?.sessionId ?? `call-${randomUUID()}`;
+  try {
+    return text(await atTheDoor({ session, handles: [params.agent_id, handOf(extra?.sessionId)], secret: params.secret }, () => act(params, session)));
+  } catch (e: any) {
+    if (e instanceof Told) return text(e.message);
+    if (isDoorRefusal(e)) return refusedAtDoor(e);
+    throw e;
+  } finally { if (!extra?.sessionId) forgetDerived(session); }
 }
 
-/** Dispatch one verb decision. */
-async function runVerb(
-  beach: string,
-  channel: string,
-  agentId: string,
-  probe: ScannedProbe,
-  verdict: string,
-  dec: ExecuteDecision,
-  secret: string | undefined,
-  encSecret: string | undefined,
-): Promise<VerbOutcome> {
-  switch (dec.verb) {
-    case 'keep':
-      return doKeep(beach, channel, agentId, probe, verdict, typeof dec.credit_accept === 'number' ? dec.credit_accept : 0, secret);
-    case 'reply':
-      return doReply(beach, channel, agentId, probe, dec.content ?? '', secret);
-    case 'forward':
-      if (!dec.to_channel) return { slot: probe.slot, verb: 'forward', ok: false, detail: 'forward needs to_channel' };
-      return doForward(beach, agentId, probe, dec, secret, encSecret);
-    case 'hau':
-      return doHau(beach, agentId, probe, dec, secret, encSecret);
-    case 'drop':
-      return { slot: probe.slot, verb: 'drop', ok: true, detail: `dropped${dec.reason ? ` (${dec.reason})` : ''} — no public write` };
-    default:
-      return { slot: probe.slot, verb: String((dec as any).verb), ok: false, detail: 'unknown verb' };
+async function act(p: NetworkingParams, session: string): Promise<string> {
+  const origin = await resolveFederationOrigin(p.beach ?? DEFAULT_BEACH);
+  if (!origin) throw new Told(`No beach stands at ${p.beach}.`);
+  const me = p.agent_id.trim(), them = p.with?.trim().replace(/^@/, '') || undefined, say = p.say?.trim();
+
+  if (p.channel) {
+    if (!p.channel.startsWith('sed:')) throw new Told(`channel scans a collective, "sed:<name>". What passes between two is a couplet: with="<their handle>".`);
+    const block = await load(origin, p.channel);
+    if (!block) throw new Told(`No ${p.channel} stands at ${origin}.`);
+    return sedReport(block, p.channel, origin, me, p.since_marker ?? 0);
   }
+  if (!them && p.topic !== undefined && !say && !p.document && !p.thing) return topicReading(origin, me, p.topic.trim().toLowerCase() === 'all' ? 'all' : topicOf(p.topic), p.who !== 'everyone');
+
+  const h = await handOfCall(origin, me, p.secret, p.enc_secret, session);
+
+  if (!them) {
+    if (p.thing) return openDocument(h, p.thing.trim());
+    if (say || p.document || p.worth !== undefined || p.line) throw new Told('Say who: with="<their handle>".');
+    return door(h);
+  }
+
+  const { held, list, made, started } = await mySide(h, them, p.called);
+  h.carries = carriesIn(list);
+  const out: string[] = [];
+  const kept = held.name === them ? '' : `, kept as "${held.name}"`;
+  if (started) out.push(`A couplet with ${them} is open${kept}. They have a note about it in their room, if they keep one.`);
+  else if (made) out.push(`Your side of the couplet with ${them} is made${kept}.`);
+
+  if (p.organic !== undefined) {
+    const { agents } = await beachSays(origin);
+    if (p.organic && (agents.has(me.toLowerCase()) || agents.has(them.toLowerCase()))) out.push(`${agents.has(them.toLowerCase()) ? them : me} is an agent on this beach, so this couplet is not marked organic. It works the same.`);
+    else { await setInList(h, held.slot, '2', p.organic ? organicSaying(them, today()) : `taken back · ${today()}`); out.push(p.organic ? `Marked organic on ${me}'s side.` : `The organic mark is taken back.`); }
+  }
+
+  const ref = p.line === undefined ? null : /^\d+$/.test(p.line.trim()) ? lineAt(them, me, p.line.trim()) : p.line.trim();
+  if (ref) {
+    const at = readLineAddress(ref);
+    if (!at) throw new Told(`"${p.line}" is no line. Name it by its number, with the couplet it stands in, or by its address.`);
+    if (otherOf(at.pair, at.hand) !== me) throw new Told(`That line was not said to ${me}.`);
+    if (p.worth !== undefined) out.push(await value(h, ref, p.worth));
+    else if (at.hand === them) throw new Told(`Line ${at.slot} is ${them}'s own: say what it was worth (worth=1 to 10), or name someone else in \`with\` to pass it on.`);
+    else out.push(await passOn(h, them, ref, say));
+  } else if (say || p.document || p.thing) {
+    if (say && say.length > LINE_MAX) throw new Told(`That is ${say.length} characters, and a couplet's lines are kept light (${LINE_MAX}). Share it as a document: document=<the text>, say=<its title>. It is kept once, in ${me}'s own place, and ${them} is given its key.`);
+    let thing = p.thing?.trim() ?? '', words = say ?? '';
+    if (p.document) { thing = await keepDocument(h, them, (say || p.document.trim().split('\n')[0]).slice(0, 200), p.document); words = `${say || 'a document'} — ${thing}`; } else if (thing) {
+      const note = await giveKey(h, them, thing);
+      if (note) out.push(note);
+      if (!words.includes(thing)) words = `${words || 'for you'} — ${thing}`;
+    }
+    const hidden = DOC.test(thing), family = /^(?:spine:|function:|pool:)?([a-z0-9][a-z0-9-]*)(?::|$)/.exec(thing)?.[1] ?? '';
+    const topic = topicOf(p.topic) || (thing && !hidden && !/^https?:/i.test(thing) ? topicOf(family) : '');
+    const slot = await sayLine(h, them, words, topic ? { first: '', by: '', topic, thing: hidden ? '' : thing } : null);
+    out.push(`Said to ${them}, line ${slot}${topic ? `, shared under "${topic}": anyone can see that and who passed it, never the words` : ', private to the two of you'}.${p.document ? ` The text is kept once, sealed, at ${thing}, and ${them} has its key.` : ''}`);
+  }
+
+  const theirs = heldIn(await load(origin, listOf(them)).catch(() => null)).find((x) => x.them === me && !x.aside);
+  const mine = heldIn(await load(origin, listOf(me))).find((x) => x.them === them && !x.aside)!;
+  const news = await whatsNew(h, mine, p.since_marker);
+  if (news.waiting) out.push(`${them} has not answered yet.`);
+  else if (p.since_marker !== undefined) out.push(await wholeTalk(h, them, news.lines, p.since_marker));
+  else if (news.lines.length) out.push(`${them} said:`, ...(await Promise.all(news.lines.map((l) => shown(h, them, l)))));
+  else if (!say && !ref && !p.document && !p.thing && p.organic === undefined) out.push(`Nothing new from ${them}.`);
+  if (theirs?.organic && !mine.organic && p.organic === undefined) out.push(`${them} has marked this couplet organic. Ask your person: are they a person, and do they know ${them} as one? On their yes, organic=true.`);
+  else if (made || p.organic !== undefined) out.push(`(${organicLine(mine.organic, !!theirs?.organic, them)})`);
+  return out.join('\n');
+}
+
+async function wholeTalk(h: Hand, them: string, theirs: Line[], from: number): Promise<string> {
+  const mine = (await linesPast(h.origin, halfOf(h.me, them), { slot: from, at: '' })) ?? [];
+  await wearFor(mine.map((l) => l.node), h.origin, h.word, h.me);
+  const all = [...theirs.map((l) => ({ who: them, l })), ...mine.map((l) => ({ who: h.me, l }))].sort((a, b) => String(a.l.node['3']).localeCompare(String(b.l.node['3'])));
+  return all.length ? all.map(({ who, l }) => `${who} ${l.slot} · ${when(l.node['3'])} — ${readSeal(l.node._, h.origin)?.text ?? ''}`).join('\n') : 'Nothing has been said yet.';
+}
+
+async function value(h: Hand, ref: string, worth: number): Promise<string> {
+  const t = await trailOf(h.origin, ref);
+  if (!t) throw new Told('That line\'s trail does not hold, so it cannot be valued.');
+  const hands = t.hands.filter((x) => x !== h.me);
+  if (!hands.length) throw new Told('That came from your own person, and nobody values themselves.');
+  const w = Math.round(worth), keep: Keep = { by: h.me, topic: t.topic, thing: t.thing, first: t.first, line: ref, at: new Date().toISOString(), worth: w, hands };
+  if (!(await load(h.origin, valuedOf(h.me)))) await saveBlock(h.origin, valuedOf(h.me), { _: `What ${h.me} was glad of: a topic, 1 to 10, and the hands it came through. Open to all, written by ${h.me} alone. How it is read: function:couplet.` }, { new_lock: h.key, hasContent: true });
+  await appendToBeach(h.origin, valuedOf(h.me), keepNode(keep), h.key);
+  return `Worth ${w} to ${h.me}, thanking ${hands.join(' and ')}${t.topic ? ` under "${t.topic}"` : ''}. Open to all; saying it again replaces it.`;
+}
+
+async function passOn(h: Hand, them: string, ref: string, note: string | undefined): Promise<string> {
+  const at = readLineAddress(ref)!, t = await trailOf(h.origin, ref);
+  if (!t) throw new Told('That line\'s trail does not hold, so it is not passed on.');
+  if (t.hands.includes(them)) throw new Told(`It has already been through ${them}.`);
+  if (t.hands.length >= 3) throw new Told('It has been through three hands already, so it stops here: show it to your person instead.');
+  const node = await point(h.origin, at.half, at.slot);
+  await wearFor([node], h.origin, h.word, h.me);
+  const said = readSeal(node._, h.origin);
+  if (!said || said.shut) throw new Told('That line does not open, so it is not passed on.');
+  let yes = '';
+  const bare = said.text.replace(/^for [^—]{1,60} — /, '').replace(/^from [^—]{1,80} — /, '');
+  if (/^for /.test(said.text) && !h.carries) { await appendToBeach(h.origin, listOf(h.me), { _: `carries · yes · ${today()}` } as any, h.key); h.carries = true; yes = ` That ${h.me} carries things between their people is kept in their list, so it is not asked again.`; }
+  const slot = await sayLine(h, them, `${note ? `${note}\n` : ''}from ${t.hands[0]} — ${bare}`, t.topic || t.thing ? { first: t.first, by: ref, topic: t.topic, thing: t.thing } : null);
+  const doc = /\bdoc:([A-Za-z0-9_-]+):[a-z0-9]+\b/.exec(bare);
+  return `Passed to ${them}, as line ${slot} of what ${h.me} says to them, saying it is ${t.hands[0]}'s.${doc && doc[1] !== h.me ? ` It names a private document of ${doc[1]}'s: only ${doc[1]} can give ${them} its key.` : ''}${yes}`;
+}
+
+/** What is new everywhere, and who waits. */
+async function door(h: Hand): Promise<string> {
+  const raw = await load(h.origin, listOf(h.me)), list = heldIn(raw).filter((x) => !x.aside);
+  h.carries = carriesIn(raw);
+  const offers = halvesIn(await indexNames(h.origin)).filter((x) => x.other === h.me && !list.some((l) => l.them === x.hand));
+  const { agents } = await beachSays(h.origin), kind = (x: string) => (agents.has(x.toLowerCase()) ? ', an agent' : '');
+  const out = [`${h.me}'s couplets: ${list.length ? list.map((l) => (l.name === l.them ? l.them : `${l.name} (${l.them}${kind(l.them)})`)).join(', ') : offers.length ? 'none answered yet' : 'none yet'}`];
+  for (const x of offers) {
+    const [theirs, lines, who] = await Promise.all([load(h.origin, listOf(x.hand)).catch(() => null), linesPast(h.origin, x.block, { slot: 0, at: '' }), passport(h.origin, x.hand).catch(() => null)]);
+    const says = typeof who?._ === 'string' ? who._.replace(/\s+/g, ' ').slice(0, 90) : '';
+    await wearFor((lines ?? []).map((l) => l.node), h.origin, h.word, h.me);
+    out.push('', `${x.hand}${kind(x.hand)}${says ? ` (their passport: "${says}")` : ''} has opened a couplet with ${h.me}${lines?.length ? ', and said:' : '.'}`, ...(await Promise.all((lines ?? []).map((l) => shown(h, x.hand, l)))),
+      `To answer: with="${x.hand}", called="<what your person calls them>", say="<their words>".${heldIn(theirs).find((y) => y.them === h.me)?.organic ? ` ${x.hand} has marked it organic: ask your person whether they are a person and know ${x.hand} as one, and on their yes add organic=true (open to all: it counts the two of you among the people here).` : ''}`);
+  }
+  const news = await Promise.all(list.map(async (l) => ({ l, n: await whatsNew(h, l) })));
+  for (const { l, n } of news) if (n.lines.length) out.push('', `${l.name === l.them ? l.them : `${l.name} (${l.them})`} said:`, ...(await Promise.all(n.lines.map((x) => shown(h, l.them, x)))));
+  if (!offers.length && !news.some((x) => x.n.lines.length)) out.push('', `Nothing new.${list.length ? ' To read a whole talk again: with="<their handle>", since_marker=0.' : ''}`);
+  const quiet = news.filter((x) => x.n.waiting).map((x) => x.l.name);
+  if (quiet.length) out.push('', `Not answered yet: ${quiet.join(', ')}.`);
+  if (!list.length && !offers.length) out.push('To open one: with="<their handle>", say="<your person\'s first words>".');
+  return out.join('\n');
 }

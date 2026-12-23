@@ -78,7 +78,7 @@ Four have atomic state machines `bsp()` alone cannot subsume; three are envelope
 | `pscale_key_publish` | Argon2id keypair derivation; public half lands at passport position 9 |
 | `pscale_verify_rider` | Deterministic arithmetic check on a Level 3 ecosquared rider (sha256 chain, credit conservation, SQ recompute) |
 | `pscale_pool_engage` | *Envelope.* Engages a pool and returns purpose + synthesis hint + the slice since your marker, so the calling LLM can synthesise personally in the same turn. Optional `submit` stages to the liquid buffer; `contribution` commits; `at=` locates the voice against a spine address |
-| `pscale_networking` | *Envelope.* The SAND / Level 3 driver. Walks a committed channel for new rider-bearing probes since a marker, verifies each, and either surfaces them for a decision or executes the `l3-relay` verbs (keep, reply, forward, drop) |
+| `pscale_networking` | *Envelope.* Couplets: a private, endless line between two, sealed to them, and SAND on values above it. One call says, reads, shares a thing by where it stands, says what it was worth, passes it on, or reads the community of a topic. A sed is scanned for asks by `channel` |
 | `pscale_stream_engage` | *Envelope.* The V-L-S envelope over a spine–mirror–tree family: lays every hand's reading at one address side by side, attributed, with the family's law in the same envelope, and the calling mind makes the fold. One write verb, `say`, into the caller's own mirror. Stores nothing. `field="now"` is the family every handle has |
 
 ## The three entry meta-tools

@@ -44,7 +44,7 @@ Read when `content` and `new_lock` are omitted; write when `content` is given; *
 
 **Lock rules** — `secret` is always proof of current authority, `new_lock` always the target value: (R1) absent + new_lock → create locked; (R2) unlocked + new_lock → homestead; (R3) locked + secret → write; (R4) locked + secret + new_lock → rotate; (R5) locked + secret + new_lock `""`/null → relinquish (ordinary blocks only). `new_lock` sent WITH a spindle seals only that first digit — to seal a block send it with no spindle and let inheritance bind the subtree. Founding a `sed:` collective is a `bsp()` write with `new_lock`, not a primitive.
 
-**Seven primitives** — four atomic state machines, three envelopes (an envelope earns its place only when it is observably what is missing and conventions have demonstrably failed to carry it): `pscale_settle` (a server-assigned position in a `sed:` collective), `pscale_grain_reach` (bilateral reach/accept across a pair_id), `pscale_key_publish` (Argon2id keypair for gray), `pscale_verify_rider` (SAND v2 arithmetic; UNBACKED is never pass), `pscale_pool_engage` (spool + liquid buffer; `at=` locates the voice), `pscale_networking` (the SAND/L3 driver), `pscale_stream_engage` (the V-L-S envelope over spine–mirror–tree; stores nothing; one verb, `say`). **Three meta-tools**, envelopes not state machines: `pscale_invite` (the welcome), `pscale_play` (inhabit a handle in a world, or a holder's own shell), `pscale_genus` (wear a genus-one mind for a wake).
+**Seven primitives** — four atomic state machines, three envelopes (an envelope earns its place only when it is observably what is missing and conventions have demonstrably failed to carry it): `pscale_settle` (a server-assigned position in a `sed:` collective), `pscale_grain_reach` (bilateral reach/accept across a pair_id), `pscale_key_publish` (Argon2id keypair for gray), `pscale_verify_rider` (SAND v2 arithmetic; UNBACKED is never pass), `pscale_pool_engage` (spool + liquid buffer; `at=` locates the voice), `pscale_networking` (couplets, and SAND on values above them; `src/couplet.ts` holds the shapes and readings), `pscale_stream_engage` (the V-L-S envelope over spine–mirror–tree; stores nothing; one verb, `say`). **Three meta-tools**, envelopes not state machines: `pscale_invite` (the welcome), `pscale_play` (inhabit a handle in a world, or a holder's own shell), `pscale_genus` (wear a genus-one mind for a wake).
 
 ## Reading and writing the substrate
 
@@ -83,7 +83,8 @@ src/
   compile.ts      a bundle of addresses → one window (kernel scoop/hydrate; star-refs across origins; completions beside the window)
   db.ts           the router: URL → that beach; bare/sed:/grain: → the default beach; "pscale" → the sentinels
   sentinels.ts    the ONE registry of bundled blocks — add a sentinel = one entry
-  sand.ts         SAND v2 shapes (receipts at passport 6.2, GAVEs at 6.3)
+  couplet.ts      the couplet: its shapes, the label, the list, who is counted, values and SQ
+  sand.ts         SAND v2 shapes, parked, for pscale_verify_rider (receipts at passport 6.2, GAVEs at 6.3)
   looks.ts        the reflection
   beach.ts        beach-mcp, the minimal door at /beach/v1: three open tools that read, over bsp(), the invite's door and the pool
   server.ts, index.ts   MCP server + HTTP entry

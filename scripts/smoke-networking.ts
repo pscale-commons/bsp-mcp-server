@@ -1,13 +1,12 @@
 /**
- * smoke-networking.ts — offline unit smoke for the SAND driver's core logic, v2.
+ * smoke-networking.ts — offline unit smoke for SAND v2's shapes and the sed scan.
  *
- * No beach, no side effects. Exercises the pieces the pscale_networking
- * primitive relies on: the rider afferent filter + translation (sand), the
- * canonical passport 6.2 receipt addressing — PER-PROBE since v2 (sand-v2:4;
- * repeat gives each leave their own receipt or conservation breaks) — the
- * signed-chain verify through verifyRiderCore with injected keys, and the
- * surgical-write shape inference. The full economic battery is
- * scripts/smoke-sand.ts (sand-v2:9.2); this smoke stays the driver's own.
+ * No beach, no side effects: the rider filter and translation (sand.ts), the
+ * passport 6.2 receipt addressing, PER-PROBE since v2 (sand-v2:4), the signed
+ * chain through verifyRiderCore with injected keys, the surgical-write shape
+ * inference, and pscale_networking's scan of a sed. v2 is parked and kept for
+ * pscale_verify_rider; its full battery is scripts/smoke-sand.ts. The couplet,
+ * and SAND on values above it, is scripts/smoke-couplet.ts.
  *
  * Run: npx tsx scripts/smoke-networking.ts
  */

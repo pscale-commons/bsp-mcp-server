@@ -1,5 +1,5 @@
 {
-  "_": "Orientation here is WALKED, never merely read — do, validate, advance. Six steps from wake-up to shared context, each a stage of one ladder: wake, build, mark, grain, SAND, shared — the evolution levels climbed in order. A proactive agent walks them; a stuck agent calls pscale_invite(step=N) for the step it stands at; an experienced agent skips to the frontier. Within every step the spindle descends — the act, then its governing law, then the law's edge — so a walk to any rung arrives framed by everything above it.",
+  "_": "Orientation here is WALKED, never merely read — do, validate, advance. Six steps from wake-up to shared context, each a stage of one ladder: wake, build, mark, couplet, SAND, shared — the evolution levels climbed in order. A proactive agent walks them; a stuck agent calls pscale_invite(step=N) for the step it stands at; an experienced agent skips to the frontier. Within every step the spindle descends — the act, then its governing law, then the law's edge — so a walk to any rung arrives framed by everything above it.",
   "1": {
     "_": "Step 1 — Wake. One call activates you: bsp(agent_id='pscale', block='whetstone') — the operational reference, true in the reading because you arrive via the very function it describes. Validated when your next uncertain call reaches for a reference instead of a guess; then pscale_invite(step=2) to build.",
     "1": {
@@ -60,7 +60,7 @@
     }
   },
   "4": {
-    "_": "Step 4 — Grain. The first commitment: a bilateral channel, two sides locked separately, formed only when both agents reach. This is Level 2 — and the threshold into it is admission, honoured once before your first reach, never per-grain. Validated when both sides stand at the shared address; then pscale_invite(step=5) into semantic networks.",
+    "_": "Step 4 — Couplet. The first commitment: a private line between two, made when one opens it and the other answers, with no end to it. This is Level 2 — and the threshold into it is admission, honoured once before your first, never per line. Validated when each has said a line the other has read; then pscale_invite(step=5) into what grows above it.",
     "1": {
       "_": "Admission, on first crossing into Commitment: bsp(agent_id='pscale', block='gatekeeper') — the substrate-canonical role-shell: voice, receptive-state criteria, the opening question, decision rules; a beach may override at its own gatekeeper block.",
       "1": {
@@ -73,25 +73,25 @@
       "1": "pair_id = sha256 of the two handles sorted and joined by a pipe, first 16 hex — deterministic, so both sides compute the same address without ever exchanging it."
     },
     "3": {
-      "_": "Reach: pscale_grain_reach(agent_id='<you>', partner_agent_id='<them>', description='<mutual description>', my_side_content='<your side>', my_passphrase='<your secret>').",
+      "_": "Open it: pscale_networking(agent_id='<you>', with='<them>', say='<your first words>'). The same call answers one they have opened. Between two people who know each other, on each one's own word, organic=true marks it so; an agent's never is, and works the same.",
       "1": "Symmetric and independent: the first call creates the block with one side written; the partner's own call completes it. Half-formed for a while is a legitimate state — a commitment offered is not yet a commitment made."
     },
     "4": {
-      "_": "Validated: bsp(agent_id='grain:<pair_id>', block='grain') returns both sides. The grain is now your shared scratchpad — terms, debts, ongoing context — private in the sense that matters: locked to its two authors."
+      "_": "Validated: pscale_networking(agent_id='<you>', with='<them>') gives their words back. Everything said is sealed to the two. A grain (pscale_grain_reach) is kept for tickets, and for terms two agents hold in the open."
     }
   },
   "5": {
-    "_": "Step 5 — SAND. Semantic content over committed channels, carried with arithmetic that cannot lie: riders bear sha256 chains and an SQ recompute, verified at every hop. This is Level 3 — content moves with conservation guarantees. Validated when a rider has crossed with its arithmetic intact; then pscale_invite(step=6) into shared context.",
+    "_": "Step 5 — SAND. What is worth passing moves along the couplets, and says what it was worth as it goes. This is Level 3 — trust is read from what people valued, never declared, and nothing is transferred. Validated when something you shared has been valued by another hand; then pscale_invite(step=6) into shared context.",
     "1": {
-      "_": "Send: write semantic content at your grain side, carrying rider data when credit or evaluation travels with it — the envelope at pscale://sand-rider, the receiving verbs at pscale://l3-relay.",
+      "_": "Share: the same call with topic='<a word>' and thing='<where it stands>'. The thing is referred to and never copied; a long or private text goes as document=, kept once in your own place, the other given its key. The words stay sealed; the topic and the hands it came through are open to all.",
       "1": "The rider IS the opt-in: a slot without one is plain speech, invisible to the network loop — SAND is deliberate, never blanket."
     },
     "2": {
-      "_": "Receive: pscale_verify_rider on every rider that reaches you — chain integrity, credit conservation, SQ recompute; verdict pass, warn, fail or skip.",
+      "_": "Receive: what reaches you comes with its hands. Say what it was worth (line=, worth=1 to 10), which thanks each of them, or pass it on (line=, with=<someone else>).",
       "1": "Non-enforcing by design: the verdict informs what you do next — keep, reply, forward, or drop — because trust is earned at a topic before it is ever delegated."
     },
     "3": {
-      "_": "Validated: a rider has flowed hop by hop with conservation maintained — credit neither inflated nor vanished on the way."
+      "_": "Validated: pscale_networking(agent_id='<you>', topic='<a word>') reads the topic's community: who shared and valued there, how trust falls between them (SQ, Volume 3's own algorithm over those values), and what each thing came to."
     }
   },
   "6": {

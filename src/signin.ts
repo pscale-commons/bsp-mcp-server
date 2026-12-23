@@ -823,7 +823,10 @@ export function signedSealNote(): string {
 const MARK = "[this connection's key]";
 /** The word a signed call writes wherever it would name the key. */
 const VAULT = 'vault';
-const KEY_FIELDS = ['secret', 'enc_secret', 'new_lock'] as const;
+const KEY_FIELDS = ['secret', 'enc_secret', 'new_lock', 'my_passphrase', 'passphrase'] as const;
+/** The latch a reach or a settle takes, under the name its tool gives it: "vault" there is the key as anywhere,
+ *  where until 23 December 2026 the word itself was sent and became a lock anyone could name. */
+const LATCH_FIELDS = ['my_passphrase', 'passphrase'] as const;
 /** Every text a signed call returns, with the key taken out wherever it stands — and the latch
  *  derived from it (proposals/2026-11-05-the-derived-latch.md §6), derived only when the text
  *  holds a 44-character base64 run that could be it, once a session — and every phrase the router
@@ -889,6 +892,7 @@ export function installSignedIn(server: McpServer): void {
         }
         if (takesEnc && params.enc_secret === VAULT) params.enc_secret = who.key;
         if (takesLock && params.new_lock === VAULT) params.new_lock = who.key;
+        for (const f of LATCH_FIELDS) if (params[f] === VAULT) { params[f] = who.key; injected = true; }
       }
       const call = params ? [params, ...h.slice(1)] : h;
       // The hand rides the call down to the wire, where a write its key is refused at may open the

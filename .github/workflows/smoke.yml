@@ -22,7 +22,7 @@ jobs:
       - name: Build (tsc)
         run: npm run build
       # The beach package, for the smokes that run against its real handler on a
-      # scratch folder (smoke:colour, smoke:private-room, smoke:derived-latch, smoke:line-alone; smoke:signin's third part): one checkout, one
+      # scratch folder (smoke:colour, smoke:private-room, smoke:couplet, smoke:derived-latch, smoke:line-alone; smoke:signin's third part): one checkout, one
       # install, no beach on the network.
       - uses: actions/checkout@v4
         with:
@@ -36,7 +36,7 @@ jobs:
           set -u
           FAILED=""
           for s in parser unit floor dots sentinel session wellknown wire-bsp \
-                   read-gate pool-engage reference-table networking beach-mcp gray gray-guard group genus play-split \
+                   read-gate pool-engage reference-table networking couplet beach-mcp gray gray-guard group genus play-split \
                    author-door room-fold stream-born-locked stream-map thread law-at-home \
                    grain-address grain-case grit-tree temporal temporal-envelope human-time wellformed compile compound thread-test proposal-test envelope gateway key-guard seal-price signin colour colour-default private-room pass looks derived-latch shared-lock door-orientation invite handle-surface nomad-dice line-alone; do
             echo "── smoke:$s ──"

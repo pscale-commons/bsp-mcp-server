@@ -81,6 +81,9 @@ export function handOf(session: string | undefined): string | null {
   return session ? hands.get(session) ?? null : null;
 }
 
+/** What two people hold between them is never named to a third in passing: the index lists it, and no footer does. */
+const BETWEEN_TWO = /^(?:colour:|pool:)?(?:couplet|doc)[-:]|^valued:/;
+
 /** A call served: reflect it. */
 export function noteLook(
   session: string | undefined,
@@ -90,7 +93,7 @@ export function noteLook(
   wrote: boolean,
   now: number = Date.now(),
 ): void {
-  if (!session || !block) return;
+  if (!session || !block || BETWEEN_TWO.test(block)) return;
   ring.push({ session, beach: beachKey(beach), block, spindle: spindle ?? '', wrote, ts: now });
   prune(now);
 }
