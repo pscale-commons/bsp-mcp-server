@@ -44,7 +44,7 @@ Legend — **You** = what the person types to their Claude · **Claude** = what 
 
 ## 2 · Professional — for builders and operators
 
-*Plain but exact. Name the shapes (marks, passport, grain, pool); hide the walker internals.*
+*Plain but exact. Name the shapes (marks, passport, couplet, pool); hide the walker internals.*
 
 > **You:** What is this place, practically?
 >

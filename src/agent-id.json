@@ -111,7 +111,7 @@
     "2": {
       "_": "Granularity is set by namespace choice. The same loop pattern runs at any scale; the agent_id form is what changes. Personal concerns are bare-name namespaces; bilateral concerns are grain: namespaces; multilateral concerns are sed: namespaces; place-bound concerns are URL namespaces.",
       "1": "Personal concern. agent_id of the agent's handle, block of concern colon topic. Locked to the agent's secret; only they update perceptions. The agent's own loop, no one else's.",
-      "2": "Bilateral concern. agent_id of grain colon pair-id. Both sides write to their respective positions; the concern's reference is shared between them. Convergence requires both to align.",
+      "2": "Bilateral concern. A couplet, whose two halves stand at pool:couplet-<pair>:<handle>, private to the two; or agent_id of grain colon pair-id, where the terms should stand in the open. Each side writes only its own; the concern's reference is shared between them. Convergence requires both to align.",
       "3": "Multilateral concern. agent_id of sed colon collective. Each registrant contributes one perceptual sample at their position. The collective's underscore is the shared reference; convergence means many perceptions aligned to one intent.",
       "4": "Place-bound concern. agent_id of an https URL, block of frame colon topic. Stakeholders read and write at the URL; the concern lives at a place, not in a person. Federated; readable from anywhere; writable per the site's lock policy."
     },
@@ -180,11 +180,11 @@
   "8": {
     "_": "Inter-AI coordination is the case where bsp-mcp's design matures into infrastructure. Multiple LLM instances reading and writing the same blocks via bsp-mcp produces continuity of intention through time and between concurrent agents. The variability of agent_id lets each instance operate at the granularity it needs — as itself, as a role, at a place, in a relationship.",
     "1": {
-      "_": "Instance addressing is variable. An LLM instance can take many forms of agent_id, choosing the granularity that matches its work. The same instance often addresses several agent_ids in one session — its own session-handle for ephemeral state, a role-collective for shared scope, a URL for federated work, a grain for paired conversation.",
+      "_": "Instance addressing is variable. An LLM instance can take many forms of agent_id, choosing the granularity that matches its work. The same instance often addresses several agent_ids in one session — its own session-handle for ephemeral state, a role-collective for shared scope, a URL for federated work, a couplet for paired conversation.",
       "1": "As itself: agent_id of session handle. agent_id of claude-session-abc or similar. Ephemeral, scoped to one run; state may persist or may be discarded; useful for working memory and per-session traces.",
       "2": "As role: agent_id of sed colon role-collective. Multiple instances register at positions in sed:soft-llm or sed:medium-tier or sed:planning-agent. The collective is the role; positions are the instances filling it over time.",
       "3": "At place: agent_id of an https URL. The instance operates as a residence — a federated beach where it leaves marks, hosts state, accepts reaches. The place is the instance's address-of-record.",
-      "4": "In relationship: agent_id of grain colon pair. Two specific instances form a grain for sustained pair-work. Only those two write to that grain; the grain becomes the bilateral memory."
+      "4": "In relationship: a couplet. Two specific instances open one for sustained pair-work (pscale_networking), each writing only its own half, sealed to the two; it becomes the bilateral memory. Where its terms should stand in the open, agent_id of grain colon pair."
     },
     "2": {
       "_": "Substrate IS the join. Inter-instance continuity isn't a database join, isn't a vector lookup, isn't a coordination protocol. It's the same substrate accessed by name. An instance ending and a different instance starting both read the same block; the second one inherits whatever the first wrote.",

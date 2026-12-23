@@ -390,14 +390,18 @@ async function whatsNew(h: Hand, held: Held, from?: number): Promise<{ lines: Li
   return { lines, waiting: false };
 }
 
-/** Their mark waiting for an answer: asked until my person has said yes or no, and then never again. */
-const askOrganic = (them: string) => `${them} has marked your couplet organic. Ask your person: are they a person, and do they know ${them} as one? On their yes, with="${them}", organic=true (open to all: it counts the two of you among the people here); on a no, organic=false, and it is not asked again.`;
+/** Where a person looks closer at what they are being asked, in as much detail as they want. */
+const ABOUT = 'https://happyseaurchin.com/couplet?about=organic';
+
+/** Organic validation is one question. Theirs given and mine not, it is asked until my person has said yes or no,
+ *  and then never again. */
+const askOrganic = (them: string) => `ORGANIC VALIDATION — ${them} has validated your person. Ask them: do you know ${them}, as a person? On their yes, with="${them}", organic=true (open to all: it counts the two of you among the people here); on a no, organic=false, and it is not asked again. If they want to know what it means first: ${ABOUT}`;
 
 /** Said under any words that are shown: a session keeps journals others can read, and these never go there. */
 const ALONE = '(What is said here is between the two: never write it into a journal, a report or any open block.)';
 
-const organicLine = (mine: boolean, theirs: boolean, them: string) => (mine && theirs ? 'organic: both of you say so'
-  : mine ? `you have marked it organic; ${them} has not yet` : theirs ? `${them} has marked it organic; you have not` : 'not marked organic');
+const organicLine = (mine: boolean, theirs: boolean, them: string) => (mine && theirs ? 'organic: each of you has validated the other'
+  : mine ? `you have validated ${them}; ${them} has not validated you yet` : theirs ? `${them} has validated you; you have not said whether you know ${them}` : 'no organic validation');
 
 // ── Things ──
 
@@ -491,7 +495,7 @@ export const networkingParamsSchema = {
   agent_id: z.string().describe('Your person\'s handle, spelled as their passport spells it: whose couplets these are.'),
   with: z.string().optional().describe('The handle of the one they are talking with. Leave it out to hear what is new in every couplet and who is waiting for an answer.'),
   say: z.string().optional().describe('Your person\'s words to them, as given. Private to the two.'),
-  organic: z.preprocess(asSaid, z.boolean().optional()).describe('true only when your person has just told you they are a person and know the other as one: it is their mark, put on the couplet. false takes it back. Leave it out otherwise, and for any agent.'),
+  organic: z.preprocess(asSaid, z.boolean().optional()).describe('Organic validation. true only when your person has just answered yes to "Do you know this person?"; false for their no, or to take a yes back. Leave it out otherwise, and for any agent.'),
   called: z.string().optional().describe('What your person calls them, e.g. "Sam", kept so the name finds the handle next time.'),
   topic: z.string().optional().describe('With `say`: shares it under a topic, so it can be valued and passed on; the topic and who passed it are then open to all, the words never. Alone: reads that topic\'s community; "all" lists the topics.'),
   thing: z.string().optional().describe('Where the thing being shared stands: a block here or a web address; it is never copied into the couplet. Alone: opens a document someone shared ("doc:…").'),
@@ -556,8 +560,8 @@ async function act(p: NetworkingParams, session: string): Promise<string> {
 
   if (p.organic !== undefined) {
     const { agents } = await beachSays(origin);
-    if (p.organic && (agents.has(me.toLowerCase()) || agents.has(them.toLowerCase()))) out.push(`${agents.has(them.toLowerCase()) ? them : me} is an agent on this beach, so this couplet is not marked organic. It works the same.`);
-    else { await setInList(h, held.slot, '2', p.organic ? organicSaying(them, today()) : `${held.organic ? 'taken back' : 'left unmarked'} · ${today()}`); out.push(p.organic ? `Marked organic on ${me}'s side.` : held.organic ? 'The organic mark is taken back.' : 'Left unmarked, and not asked again. It is as private as before.'); }
+    if (p.organic && (agents.has(me.toLowerCase()) || agents.has(them.toLowerCase()))) out.push(`${agents.has(them.toLowerCase()) ? them : me} is an agent on this beach, and organic validation is between people. The couplet works the same.`);
+    else { await setInList(h, held.slot, '2', p.organic ? organicSaying(them, today()) : `${held.organic ? 'taken back' : 'not validated'} · ${today()}`); out.push(p.organic ? `Organic validation given: ${me} knows ${them}, a person.` : held.organic ? 'Organic validation taken back.' : 'Not validated, and not asked again. The couplet is as private as before.'); }
   }
 
   const ref = p.line === undefined ? null : /^\d+$/.test(p.line.trim()) ? lineAt(them, me, p.line.trim()) : p.line.trim();
@@ -629,8 +633,8 @@ async function passOn(h: Hand, them: string, ref: string, note: string | undefin
   return `Passed to ${them}, as line ${slot} of what ${h.me} says to them, saying it is ${t.hands[0]}'s.${doc && doc[1] !== h.me ? ` It names a private document of ${doc[1]}'s: only ${doc[1]} can give ${them} its key.` : ''}${yes}`;
 }
 
-/** Those who have marked our couplet organic where I have said neither yes nor no to it. */
-async function marksWaiting(origin: string, me: string, list: Held[], agents: Set<string>): Promise<Held[]> {
+/** Those who have validated me where I have said neither yes nor no to whether I know them. */
+async function validationsWaiting(origin: string, me: string, list: Held[], agents: Set<string>): Promise<Held[]> {
   const open = list.filter((l) => !l.said && !agents.has(l.them.toLowerCase()));
   const theirs = await Promise.all(open.map(async (l) => heldIn(await load(origin, listOf(l.them)).catch(() => null)).some((y) => y.them === me && y.organic)));
   return open.filter((_, i) => theirs[i]);
@@ -648,12 +652,12 @@ async function door(h: Hand): Promise<string> {
     const says = typeof who?._ === 'string' ? who._.replace(/\s+/g, ' ').slice(0, 90) : '';
     await wearFor((lines ?? []).map((l) => l.node), h.origin, h.word, h.me);
     out.push('', `${x.hand}${kind(x.hand)}${says ? ` (their passport: "${says}")` : ''} has opened a couplet with ${h.me}${lines?.length ? ', and said:' : '.'}`, ...(await Promise.all((lines ?? []).map((l) => shown(h, x.hand, l)))),
-      `To answer: with="${x.hand}", called="<what your person calls them>", say="<their words>".${heldIn(theirs).find((y) => y.them === h.me)?.organic ? ` ${x.hand} has marked it organic: ask your person whether they are a person and know ${x.hand} as one, and on their yes add organic=true (open to all: it counts the two of you among the people here).` : ''}`);
+      `To answer: with="${x.hand}", called="<what your person calls them>", say="<their words>".${heldIn(theirs).find((y) => y.them === h.me)?.organic ? ` ${x.hand} has given your person organic validation: ask them, do you know ${x.hand}, as a person?, and on their yes add organic=true (open to all: it counts the two of you among the people here; what it means: ${ABOUT}).` : ''}`);
   }
   const news = await Promise.all(list.map(async (l) => ({ l, n: await whatsNew(h, l) })));
   for (const { l, n } of news) if (n.lines.length) out.push('', `${l.name === l.them ? l.them : `${l.name} (${l.them})`} said:`, ...(await Promise.all(n.lines.map((x) => shown(h, l.them, x)))));
   if (offers.length || news.some((x) => x.n.lines.length)) out.push('', ALONE);
-  const asks = await marksWaiting(h.origin, h.me, list, agents);
+  const asks = await validationsWaiting(h.origin, h.me, list, agents);
   for (const l of asks) out.push('', askOrganic(l.them));
   if (!offers.length && !asks.length && !news.some((x) => x.n.lines.length)) out.push('', `Nothing new.${list.length ? ' To read a whole talk again: with="<their handle>", since_marker=0.' : ''}`);
   const quiet = news.filter((x) => x.n.waiting).map((x) => x.l.name);
@@ -681,7 +685,7 @@ async function whoWaits(origin: string, me: string, key: string | undefined, ses
     const halves = halvesIn((index?.blocks ?? []).map(String)).filter((x) => x.other === me), list = heldIn(raw).filter((x) => !x.aside);
     const touched = ((index as any)?.touched ?? {}) as Record<string, string>, theirs = list.filter((l) => halves.some((x) => x.hand === l.them));
     const opened = halves.map((x) => x.hand).filter((x) => !list.some((l) => l.them === x));
-    const marked = (await marksWaiting(origin, me, list, (await beachSays(origin)).agents)).map((l) => (l.name === l.them ? l.them : `${l.name} (${l.them})`));
+    const validated = (await validationsWaiting(origin, me, list, (await beachSays(origin)).agents)).map((l) => (l.name === l.them ? l.them : `${l.name} (${l.them})`));
     let said: string[] = [];
     if (key && theirs.length) {
       const h = await handOfCall(origin, me, key, undefined, session);
@@ -691,7 +695,7 @@ async function whoWaits(origin: string, me: string, key: string | undefined, ses
         return (await linesPast(origin, half, mark))?.length ? (l.name === l.them ? l.them : `${l.name} (${l.them})`) : '';
       }))).filter(Boolean);
     }
-    if (!said.length && !opened.length && !marked.length) return '';
-    return `COUPLETS — ${[said.length ? `new words from ${said.join(', ')}` : '', opened.length ? `${opened.join(', ')} ${opened.length > 1 ? 'have each' : 'has'} opened one with ${me}` : '', marked.length ? `${marked.join(', ')} ${marked.length > 1 ? 'have each' : 'has'} marked theirs with ${me} organic, and waits for ${me}'s yes or no` : ''].filter(Boolean).join('; ')}: pscale_networking(agent_id="${me}") reads them. What is said there is between the two, so it goes into no journal or report, and a pass run while your person is away leaves it unread and says only who has written.`;
+    if (!said.length && !opened.length && !validated.length) return '';
+    return `COUPLETS — ${[said.length ? `new words from ${said.join(', ')}` : '', opened.length ? `${opened.join(', ')} ${opened.length > 1 ? 'have each' : 'has'} opened one with ${me}` : '', validated.length ? `${validated.join(', ')} ${validated.length > 1 ? 'have each' : 'has'} given ${me} organic validation, and waits for ${me}'s yes or no to the same question` : ''].filter(Boolean).join('; ')}: pscale_networking(agent_id="${me}") reads them. What is said there is between the two, so it goes into no journal or report, and a pass run while your person is away leaves it unread and says only who has written.`;
   } catch { return ''; /* a door is never held up by this */ }
 }

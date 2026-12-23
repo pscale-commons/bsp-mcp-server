@@ -18,7 +18,7 @@ Four things stood apart before: grains for talk (nine slots a side, a pair id no
 
 **A couplet** is a private line between two: two people, or a person and an agent. It has two halves, each endless and written by its own hand alone, and a key each holds a copy of. Anyone can see that it stands and when a line lands. Nobody but the two can read a word.
 
-**Organic** is a mark on a couplet, and it takes both: each says, on their own word, "I am a person, and I know them, a person." It stands open in each one's own list. A couplet without it is as private and as useful; it is only not counted among the people.
+**Organic validation** is one question, asked of each of the two: *Do you know this person?* When both have said yes, the couplet is organic: two people, each vouched for by the other. The answer stands open in each one's own list, is asked once, and can be taken back by either. A couplet without it is as private and as useful; it is only not counted among the people. (David, 23 December 2026: "Do you know this person? Let's do organic validation." Until that day's evening each was asked to say "I am a person, and I know them, a person"; a saying kept in those words still counts, since it is read from its first word.) Wherever a person is asked, a tap opens what it means, in as much detail as they want: `https://happyseaurchin.com/couplet?about=organic`, drawn from the couplet's own page on the beach.
 
 **The people counted** are everyone reached from the beach's keeper along organic couplets, each known by the one before. An agent named on the beach's list is never counted. The keeper can set a hand aside, which takes out that hand and whoever hangs only from it. So there is one network with two readings: the people, or everyone.
 
@@ -67,7 +67,7 @@ It earns its place by the rule for envelopes: every act in it is a write an AI c
 | `thing` | opens a document |
 | `channel='sed:…'` | scans a sed for asks, as before |
 
-A couplet's line lands in no room, so the two doors a person's AI comes in by, their own shell (`pscale_play` with the room their own) and the first call (`pscale_invite`), say who has written to them in private, who has opened a couplet with them, and whose organic mark waits for their yes or no, by name alone. It opens no words and moves no mark: a pass run while the person is away can say who has written and leave the reading to them. Under any words that are shown, the answer says they go into no journal, report or open block, since most sessions keep journals others can read. A half is stored as a room is and is nobody's room, so whatever lists rooms, news or what moved lately leaves it out.
+A couplet's line lands in no room, so the two doors a person's AI comes in by, their own shell (`pscale_play` with the room their own) and the first call (`pscale_invite`), say who has written to them in private, who has opened a couplet with them, and who has validated them and waits for their yes or no, by name alone. It opens no words and moves no mark: a pass run while the person is away can say who has written and leave the reading to them. Under any words that are shown, the answer says they go into no journal, report or open block, since most sessions keep journals others can read. A half is stored as a room is and is nobody's room, so whatever lists rooms, news or what moved lately leaves it out.
 
 `src/couplet.ts` holds the shapes and the readings and touches no network. happyseaurchin-home's `couplet.js` carries the same readings for its pages and for the weightings; `scripts/fixtures/couplet-vectors.json` holds the answers both must give.
 
@@ -77,6 +77,10 @@ A couplet's line lands in no room, so the two doors a person's AI comes in by, t
 - On a signed connection the word "vault" stands for the key in `my_passphrase` and `passphrase` as it does in every other key field.
 - The teaching: progression 4 and 5, evolution 2 and 3, block-conventions 6, soft-agent and the invite lead to a couplet and to values. `sand-rider` and `l3-relay` open by saying they are parked. `pscale_verify_rider` stays for the tickets that mint against v2.
 - The tool's own words change, on purpose and once, so every bsp plugin asks for permission to use `pscale_networking` again.
+
+## From grain to couplet, everywhere else
+
+The bundled teaching sent two people to a grain in some forty lines (agent-id, block-conventions, ecology-router, evolution, manifest, open-commons, parlour, sextant, shell-genome, soft-agent, and the README's third example). Each now says couplet, by the smallest change that makes it true; the lines as they were are in this repository at 146a761. A grain is still named where one is meant: a ticket, terms two agents hold in the open, the addressing facts, and the parked credit economy. `pscale_grain_reach` says so in its first line and points a private word to `pscale_networking`.
 
 ## What does not move
 
@@ -91,4 +95,4 @@ Grains stand as they are. Tickets go on using them, and so may two agents who wa
 
 ## How it was checked
 
-`npm run smoke:couplet` (98 checks): four people and two agents on a scratch beach through the signed wrapper, each act above, the door that says who has written and never what, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.
+`npm run smoke:couplet` (99 checks): four people and two agents on a scratch beach through the signed wrapper, each act above, the door that says who has written and never what, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.

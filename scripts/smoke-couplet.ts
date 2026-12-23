@@ -100,15 +100,15 @@ try {
   r = await net('David', { with: 'matthew', say: 'hello' });
   check('a handle spelled wrong is caught before anything is made', /did you mean Matthew/.test(r) && !(await raw('colour:couplet-David-Matthew')), r);
   r = await net('David', { with: 'Matthew', called: 'Matt', say: 'Shall we walk on Friday?', organic: true });
-  check('one call opens it, says the first words and marks it organic', /is open, kept as "Matt"/.test(r) && /Said to Matthew, line 1, private/.test(r) && /has not answered yet/.test(r) && /you have marked it organic; Matthew has not yet/.test(r), r);
+  check('one call opens it, says the first words and gives organic validation', /is open, kept as "Matt"/.test(r) && /Said to Matthew, line 1, private/.test(r) && /has not answered yet/.test(r) && /Organic validation given: David knows Matthew, a person\./.test(r) && /you have validated Matthew; Matthew has not validated you yet/.test(r) && /^organic validation — I know Matthew, a person · 20/.test(heldIn(await raw('couplet:David')).find((h) => h.them === 'Matthew')!.said), r);
   check('Matthew is told in his room, with none of the words', /opened a couplet/.test(JSON.stringify(await raw('pool:Matthew'))) && !/Friday/.test(JSON.stringify(await raw('pool:Matthew'))));
   r = await door('Matthew');
   check('his own door says who has opened one with him', /David has opened one with Matthew: pscale_networking\(agent_id="Matthew"\) reads them/.test(r) && !/Friday|new words/.test(r), r);
   r = await net('Matthew', {});
   check('and under the words is where they must never go', /between the two: never write it into a journal/.test(r), r);
-  check('Matthew hears who waits and who they are, what they said, and that it was marked organic', /David \(their passport: "David's passport"\) has opened a couplet with Matthew, and said:\n1 · .* — Shall we walk on Friday\?/.test(r) && /marked it organic: ask your person/.test(r) && !(await raw('pool:couplet-David-Matthew:Matthew')), r);
+  check('Matthew hears who waits and who they are, what they said, and the one question he is asked', /David \(their passport: "David's passport"\) has opened a couplet with Matthew, and said:\n1 · .* — Shall we walk on Friday\?/.test(r) && /David has given your person organic validation: ask them, do you know David, as a person\?, .*couplet\?about=organic/.test(r) && !(await raw('pool:couplet-David-Matthew:Matthew')), r);
   r = await net('Matthew', { with: 'David', called: 'David', say: 'Yes, at ten.', organic: true }, 'matt-1');
-  check('his one call answers it, though his published keys came from a word in his vault', /Your side of the couplet with David is made/.test(r) && /Shall we walk on Friday\?/.test(r) && /organic: both of you say so/.test(r), r);
+  check('his one call answers it, though his published keys came from a word in his vault', /Your side of the couplet with David is made/.test(r) && /Shall we walk on Friday\?/.test(r) && /organic: each of you has validated the other/.test(r), r);
   check('that word is never shown, nor anything else from the vault', !r.includes(PRIVACY) && !/slate-otter/.test(r));
   r = await handleBsp({ agent_id: BEACH, block: 'pool:David', content: { _: "David's room" } } as any).then(() => door('David'));
   check('David\'s door says who has written, with none of the words', /^COUPLETS — new words from Matt \(Matthew\): /.test(r) && !/ten/.test(r.replace(/written/g, '')), r);
@@ -137,7 +137,7 @@ try {
 
   console.log('\n=== an agent ===');
   r = await net('David', { with: 'weft', say: 'hello weft', organic: true });
-  check('a couplet with an agent opens and is never marked organic', /is an agent on this beach/.test(r) && /Said to weft, line 1/.test(r) && !heldIn(await raw('couplet:David')).find((h) => h.them === 'weft')!.organic, r);
+  check('a couplet with an agent opens, and an agent is never validated', /is an agent on this beach/.test(r) && /Said to weft, line 1/.test(r) && !heldIn(await raw('couplet:David')).find((h) => h.them === 'weft')!.organic, r);
   r = await net('weft', { with: 'David', say: 'hello David' });
   check('the agent answers, and is not asked to be a person', /hello weft/.test(r) && !/are they a person/.test(r), r);
 
@@ -224,7 +224,7 @@ try {
   check('and so is a seat taken with it', !(await seat('vault')) && (await seat(KEY.David)));
   check('where no key is hidden, "vault" is refused before it can become one', /stands for the key only/.test((await tools.reach({ agent_id: BEACH, handle: 'tom', partner_handle: 'julie', description: 'd', my_side_content: 'm', my_passphrase: 'vault' }, { sessionId: 'open' })).content[0].text));
 
-  console.log('\n=== taking the mark back ===');
+  console.log('\n=== taking organic validation back ===');
   await net('David', { with: 'Matthew', organic: false });
   const lists = new Map<string, any>(); for (const h of ['David', 'Matthew', 'julie', 'tom', 'weft']) lists.set(h, heldIn(await raw(`couplet:${h}`)));
   let by = countedFrom(lists, 'David', true, new Set(['weft']));
@@ -234,17 +234,17 @@ try {
   lists.set('David', heldIn(await raw('couplet:David'))); by = countedFrom(lists, 'David', true, new Set(['weft']));
   check('the keeper can set a hand aside', !by.has('Matthew') && by.has('julie') && by.has('tom'), JSON.stringify([...by]));
 
-  console.log('\n=== a mark that waits for an answer ===');
+  console.log('\n=== a validation that waits for an answer ===');
   await net('Matthew', { with: 'tom', organic: true });
   r = await net('tom', {});
-  check('a mark on a couplet already made is told, though nothing new was said in it', /Matthew has marked your couplet organic\. Ask your person/.test(r) && !/Nothing new/.test(r), r);
-  check('the first call tells it too', /^COUPLETS — .*Matthew has marked theirs with tom organic, and waits for tom's yes or no/.test(await as('invite', 'tom', {})), (await as('invite', 'tom', {})).slice(0, 300));
+  check('a validation on a couplet already made is told, with the one question and where to look closer, though nothing new was said in it', /ORGANIC VALIDATION — Matthew has validated your person\. Ask them: do you know Matthew, as a person\?/.test(r) && /couplet\?about=organic/.test(r) && !/Nothing new/.test(r), r);
+  check('the first call tells it too', /^COUPLETS — .*Matthew has given tom organic validation, and waits for tom's yes or no to the same question/.test(await as('invite', 'tom', {})), (await as('invite', 'tom', {})).slice(0, 300));
   r = await net('tom', { with: 'Matthew', organic: false });
-  check('a no is kept, open and plain, and never asked again', /Left unmarked, and not asked again/.test(r) && /^left unmarked · 20/.test(heldIn(await raw('couplet:tom')).find((h) => h.them === 'Matthew')!.said) && /Nothing new\./.test(await net('tom', {})) && !/marked your couplet/.test(await net('tom', { with: 'Matthew' })) && !/^COUPLETS/.test(await as('invite', 'tom', {})), r);
+  check('a no is kept, open and plain, and never asked again', /Not validated, and not asked again/.test(r) && /^not validated · 20/.test(heldIn(await raw('couplet:tom')).find((h) => h.them === 'Matthew')!.said) && /Nothing new\./.test(await net('tom', {})) && !/ORGANIC VALIDATION/.test(await net('tom', { with: 'Matthew' })) && !/^COUPLETS/.test(await as('invite', 'tom', {})), r);
   r = await net('tom', { with: 'Matthew', organic: true });
-  check('and a later yes still counts', /organic: both of you say so/.test(r), r);
+  check('and a later yes still counts', /organic: each of you has validated the other/.test(r), r);
   r = await net('David', { with: 'weft' });
-  check('an agent\'s couplet never waits for a mark', !/organic\. Ask/.test(r), r);
+  check('an agent\'s couplet is never asked about', !/ORGANIC VALIDATION/.test(r), r);
 
   console.log('\n=== years of it ===');
   for (let i = 0; i < 95; i++) await handleBsp({ agent_id: BEACH, block: 'pool:couplet-David-weft:weft', append: true, content: { _: `an old line ${i} ${'and more '.repeat(20)}`, '1': 'weft', '3': new Date().toISOString() }, secret: KEY.weft } as any);
