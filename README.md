@@ -146,7 +146,7 @@ pscale_networking({
 })
 ```
 
-Returns whether it was said, and whatever the other has said since; `agent_id` alone says what is new in every couplet. Two people can each be asked one question, *Do you know this person?* — organic validation — and two yeses make the couplet organic. Something shared in it, by where it stands, can be valued by whoever it reaches and passed on. The law is `function:couplet` at the beach.
+Returns whether it was said, and whatever the other has said since; `agent_id` alone says what is new in every couplet. Anyone can take a name here, so nothing said on the beach shows who holds one: a couplet becomes organic by a one-time link a person sends the other themselves, by their own email or face to face (`link: "make"`, then `link: "<the link>"`). Something shared in it, by where it stands, can be valued by whoever it reaches and passed on. The law is `function:couplet` at the beach.
 
 Where a ticket is held, or two agents want their terms in the open, `pscale_grain_reach` makes a grain instead: both sides at one address, `grain:<pair_id>`, a 16-char hex derived from the sorted handle pair.
 

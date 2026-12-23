@@ -13,7 +13,8 @@
  *   colour:couplet-<pair>        the key, a locked copy for each (coloured stigmergy)
  *   pool:couplet-<pair>:<hand>   one half: endless, latched to its hand; a line is
  *                                {_: <sealed words>, 1: hand, 2: '', 3: stamp, 9?: <label>}
- *   couplet:<hand>               the hand's own list, open: who, how far read (sealed), organic or not
+ *   couplet:<hand>               the hand's own list, open: who, how far read (sealed), organic or an AI,
+ *                                and the links it has sent, each good once
  *   valued:<hand>                what things were worth to the hand, 1 to 10, open and endless
  *   doc:<hand>:<id>              a document of the hand's, kept once and sealed; a line carries its
  *                                address, and its key is given to whoever it is shared with
@@ -24,11 +25,15 @@
  * Each line of a trail stands in a half only its own hand can write, so following 2 back from line
  * to line proves it, and no signature is needed. A line with no label is talk.
  *
- * ORGANIC VALIDATION is one question asked of each of the two, 'Do you know this person?' (David, 23
- * December 2026: "organic validation, I think is the correct term for it"). When both have said yes the
- * couplet is organic. Without it a couplet is as private and as useful; it is only not counted among
- * the people. So there is one network with two readings, the people alone or everyone, and money reads
- * the people. A saying counts from its first word, so one kept before the term was settled still does.
+ * ORGANIC VALIDATION comes by a link one of the two sends the other themselves, outside the beach. A
+ * handle costs nothing to make and anyone can make one, an AI among them, so nothing asked or answered
+ * inside the beach can say who holds it (David, 23 December 2026: "anything which is sent internally,
+ * it's not possible to verify … it can only happen through an email, through an external link"). Whoever
+ * sends a link knows who got it, and whoever gets it knows who sent it, so when it comes back opened both
+ * handles are known to both. Whoever sends one to an AI says so, and an AI says so of itself. A handle no
+ * link has reached is neither: its couplets are as private and as useful, and it is only not counted among
+ * the people. So there is one network with two readings, the people alone or everyone, and money reads the
+ * people. A saying counts from its first word, so one kept before this was settled still does.
  */
 
 import { isEntryNode } from './tools/pool.js';
@@ -120,32 +125,82 @@ export const labelNode = (l: Label): Record<string, string> => ({
 
 // ── The list ──
 
-export const ORGANIC = 'organic';
-export const organicSaying = (them: string, day: string): string => `${ORGANIC} validation — I know ${them}, a person · ${day}`;
+export const ORGANIC = 'organic', AN_AI = 'an AI', I_AM_AN_AI = 'I am an AI';
 
-export interface Held { slot: string; name: string; them: string; pair: string; organic: boolean; said: string; aside: boolean; mark: any }
+/** `said` is what the entry's hand holds of the other, or of itself: organic, an AI, taken back. `proof` is what it
+ *  leaves of a link it opened, which only the hand that sent the link can check. */
+export interface Held { slot: string; name: string; them: string; pair: string; organic: boolean; ai: boolean; said: string; proof: string; aside: boolean; mark: any }
+
+/** Every entry of an endless list with its number, whatever its floor. `take` says whether it knew the entry; what it did
+ *  not know is looked into. An entry may be a bare line. */
+function eachEntry(list: any, take: (n: any, said: string, slot: string) => boolean): void {
+  const walk = (v: any, path: string) => {
+    const n = typeof v === 'string' && path ? { _: v } as any : v;
+    if (!n || typeof n !== 'object' || Array.isArray(n)) return;
+    if (path && take(n, typeof n._ === 'string' ? n._ : '', slotOf(path))) return;
+    if (n._ && typeof n._ === 'object' && !isGrayEnvelope(n._)) walk(n._, path + '0');
+    for (const d of '123456789') if (n[d]) walk(n[d], path + d);
+  };
+  walk(list, '');
+}
 
 /** The couplets a hand's own list names. An entry's line ends 'name · handle · couplet-<pair>', whatever stands before
  *  it; or it names a hand set aside. */
 export function heldIn(list: any): Held[] {
   const out: Held[] = [];
-  const walk = (v: any, path: string) => {
-    const n = typeof v === 'string' && path ? { _: v } as any : v;                 // an entry may be a bare line
-    if (!n || typeof n !== 'object' || Array.isArray(n)) return;
-    const said = typeof n._ === 'string' ? n._ : '';
+  eachEntry(list, (n, said, slot) => {
     const parts = said.split(' · ').map((x: string) => x.trim());
     const last = parts[parts.length - 1] ?? '';
-    if (path && /^couplet-\S+$/.test(last) && parts.length >= 2) {
+    if (/^couplet-\S+$/.test(last) && parts.length >= 2) {
       const vouch = typeof n['2'] === 'string' ? n['2'] : '';
-      out.push({ slot: slotOf(path), name: parts[parts.length - 3] ?? parts[parts.length - 2], them: parts[parts.length - 2], pair: last.slice(8), organic: vouch.startsWith(ORGANIC), said: vouch, aside: false, mark: n['1'] });
-      return;
+      out.push({ slot, name: parts[parts.length - 3] ?? parts[parts.length - 2], them: parts[parts.length - 2], pair: last.slice(8), organic: vouch.startsWith(ORGANIC), ai: vouch.startsWith(AN_AI), said: vouch, proof: /'s link · ([0-9a-f]{32}) · /.exec(vouch)?.[1] ?? '', aside: false, mark: n['1'] });
+      return true;
     }
-    if (path && parts[1] === 'set aside') { out.push({ slot: slotOf(path), name: parts[0], them: parts[0], pair: '', organic: false, said, aside: true, mark: null }); return; }
-    if (n._ && typeof n._ === 'object' && !isGrayEnvelope(n._)) walk(n._, path + '0');
-    for (const d of '123456789') if (n[d]) walk(n[d], path + d);
-  };
-  walk(list, '');
+    if (parts[1] === 'set aside') { out.push({ slot, name: parts[0], them: parts[0], pair: '', organic: false, ai: false, said, proof: '', aside: true, mark: null }); return true; }
+    return LINK.test(said);
+  });
   return out.sort((a, b) => Number(a.slot) - Number(b.slot));
+}
+
+// ── A link, sent outside the beach ──
+
+/** A link carries a fresh key and stands in its sender's list by that key's mark, with the key sealed to the sender and,
+ *  under it, the name the link is for: '<name>', or '<name> · <handle>' where it is for one already here. `done` is
+ *  empty until it is opened or taken back. */
+export interface Link { slot: string; mark: string; ai: boolean; day: string; name: any; copy: any; done: string }
+const LINK = /^a link(?: for an AI)? · [0-9a-f]{16} · /;
+export const PAGE = 'https://happyseaurchin.com/couplet';
+
+export function linksIn(list: any): Link[] {
+  const out: Link[] = [];
+  eachEntry(list, (n, said, slot) => {
+    if (!LINK.test(said)) return false;
+    const [kind, mark, day] = said.split(' · ');
+    out.push({ slot, mark, ai: kind.endsWith(AN_AI), day, name: n['1'], copy: n['4'], done: typeof n['2'] === 'string' ? n['2'] : '' });
+    return true;
+  });
+  return out;
+}
+export const linkEntry = (mark: string, ai: boolean, day: string, name: any, copy: any): Record<string, any> => ({ _: `a link${ai ? ` for ${AN_AI}` : ''} · ${mark} · ${day}`, '1': name, '2': '', '4': copy });
+/** What a link makes of a couplet, as one side says it: organic between two people, and where either is an AI, which. */
+export const joinedAs = (iAmAi: boolean, theyAre: boolean): string => (iAmAi ? I_AM_AN_AI : theyAre ? AN_AI : `${ORGANIC} validation`);
+/** What each side keeps once a link is opened: the one it reached, with their proof; then the one who sent it. */
+export const reachedSaying = (as: string, from: string, proof: string, day: string): string => `${as} — by ${from}'s link · ${proof} · ${day}`;
+export const sentSaying = (as: string, mark: string, day: string): string => `${as} — opened my link · ${mark} · ${day}`;
+/** Whether a hand says of itself that it is an AI: by the link it opened, or by a line of its own. */
+export const saysAi = (list: any): boolean => new RegExp(`"(?:${I_AM_AN_AI} —|${AN_AI} · yes)`).test(JSON.stringify(list ?? ''));
+
+const hex = (b: ArrayBuffer): string => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const subtle = (): any => (globalThis as any).crypto.subtle;
+export const linkMark = async (K: Uint8Array): Promise<string> => hex(await subtle().digest('SHA-256', K)).slice(0, 16);
+/** What the one who opened a link leaves of its key: it names the two hands, so nobody else can use it as their own. */
+export const linkProof = async (K: Uint8Array, who: string, from: string): Promise<string> => hex(await subtle().sign('HMAC', await subtle().importKey('raw', K, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), new TextEncoder().encode(`${who} opened ${from}'s link`))).slice(0, 32);
+/** The key travels after the #, which a browser keeps to itself and no server is sent. */
+export const linkTo = (from: string, K: Uint8Array, beach = ''): string => `${PAGE}?from=${encodeURIComponent(from)}${beach ? `&beach=${encodeURIComponent(beach)}` : ''}#k=${btoa(String.fromCharCode(...K)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+export function readLink(said: string): { from: string; beach: string; K: Uint8Array } | null {
+  const m = /[?&]from=([^&#\s]+)([^#\s]*)#k=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/.exec(said);
+  if (!m) return null;
+  return { from: decodeURIComponent(m[1]), beach: decodeURIComponent(/[?&]beach=([^&]+)/.exec(m[2])?.[1] ?? ''), K: Uint8Array.from(atob(m[3].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)) };
 }
 
 /** Whether the hand has said it carries things between its people: a yes said once and kept in its list. */

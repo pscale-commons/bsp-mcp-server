@@ -73,7 +73,7 @@
       "1": "pair_id = sha256 of the two handles sorted and joined by a pipe, first 16 hex — deterministic, so both sides compute the same address without ever exchanging it."
     },
     "3": {
-      "_": "Open it: pscale_networking(agent_id='<you>', with='<them>', say='<your first words>'). The same call answers one they have opened. Between two people, each is asked once, 'Do you know this person?' (organic validation), and organic=true is their own yes; an agent is never asked, and its couplet works the same.",
+      "_": "Open it: pscale_networking(agent_id='<you>', with='<them>', say='<your first words>'). The same call answers one they have opened. Anyone can take a name, so nothing said here shows who holds one: a couplet becomes organic by a link one person sends the other themselves, outside the beach (link='make', then link=<it>). An AI's is marked as an AI's and works the same.",
       "1": "Symmetric and independent: the first call creates the block with one side written; the partner's own call completes it. Half-formed for a while is a legitimate state — a commitment offered is not yet a commitment made."
     },
     "4": {
