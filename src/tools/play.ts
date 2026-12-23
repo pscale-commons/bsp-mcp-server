@@ -47,6 +47,7 @@ import { SENTINELS } from '../sentinels.js';
 import { clockTable, composeClockDoor } from './clock.js';
 import { plexSection } from './invite.js';
 import { waitingLine } from './networking.js';
+import { isHalf } from '../couplet.js';
 import { atTheDoor, mintedLine, isDoorRefusal, refusedAtDoor, membersOnlyLine, type Door } from '../pass.js';
 
 /** THE STRATA WHOLE AT A HOLDER'S DOOR (proposals/2026-11-20-door-health.md; David,
@@ -678,7 +679,7 @@ async function handlePlayInner(
       roomName = locAddr;                              // location-derived room
     } else {
       const rooms = index
-        .filter((b) => b.startsWith('pool:') && !b.startsWith('liquid:') && b !== 'pool:gate')
+        .filter((b) => b.startsWith('pool:') && !b.startsWith('liquid:') && b !== 'pool:gate' && !isHalf(b))
         .map((b) => b.slice('pool:'.length));
       const digitRooms = rooms.filter((r) => isLocationAddress(r));
       const namedRooms = rooms.filter((r) => !isLocationAddress(r));

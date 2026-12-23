@@ -55,6 +55,8 @@ export function otherOf(pair: string, hand: string): string | null {
   if (pair.endsWith(`-${hand}`) && pairOf(hand, pair.slice(0, -hand.length - 1)) === pair) return pair.slice(0, -hand.length - 1);
   return null;
 }
+/** A couplet's half is stored as a room is, and is nobody's room: whatever lists rooms leaves it out. */
+export const isHalf = (name: string): boolean => name.startsWith('pool:couplet-') && name.lastIndexOf(':') > 4;
 /** Every half the index names: whose it is and with whom. */
 export function halvesIn(names: string[]): Array<{ block: string; hand: string; other: string; pair: string }> {
   const out: Array<{ block: string; hand: string; other: string; pair: string }> = [];

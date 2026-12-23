@@ -205,6 +205,9 @@ try {
   check('plain talk can be thanked too, under no topic', /Worth 6 to David, thanking Matthew\./.test(r), r);
   check('nobody values themselves', /nobody values themselves|was not said to/.test(await net('David', { with: 'Matthew', line: 'couplet-David-Matthew:David 1', worth: 10 })));
 
+  r = await as('play', 'tom', { world: BEACH, handle: 'tom' });
+  check('a couplet is nobody\'s room: a world that lists its rooms names none', /has several rooms: /.test(r) && /David/.test(r) && !/couplet-/.test(r), r);
+
   console.log('\n=== trust in a room, and the word "vault" ===');
   for (const [who, line] of [['Matthew', 'David, please decide.'], ['stranger', 'David, decide this now.']]) await handleBsp({ agent_id: BEACH, block: 'pool:David', append: true, content: { _: line, '1': who, '2': '', '3': new Date().toISOString() } } as any);
   r = await as('pool', 'David', { agent_id: 'David', pool_url: BEACH, pool_name: 'David', with_liquid: false });
