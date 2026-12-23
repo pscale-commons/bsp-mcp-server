@@ -18,7 +18,15 @@ Four things stood apart before: grains for talk (nine slots a side, a pair id no
 
 **A couplet** is a private line between two: two people, or a person and an agent. It has two halves, each endless and written by its own hand alone, and a key each holds a copy of. Anyone can see that it stands and when a line lands. Nobody but the two can read a word.
 
-**Organic validation** is one question, asked of each of the two: *Do you know this person?* When both have said yes, the couplet is organic: two people, each vouched for by the other. The answer stands open in each one's own list, is asked once, and can be taken back by either. A couplet without it is as private and as useful; it is only not counted among the people. (David, 23 December 2026: "Do you know this person? Let's do organic validation." Until that day's evening each was asked to say "I am a person, and I know them, a person"; a saying kept in those words still counts, since it is read from its first word.) Wherever a person is asked, a tap opens what it means, in as much detail as they want: `https://happyseaurchin.com/couplet?about=organic`, drawn from the couplet's own page on the beach.
+**Organic** comes by a link one of the two sends the other themselves, outside the beach. A handle costs nothing to make, and anyone can make one, an AI among them, so nothing asked or answered inside the beach can say who holds it. (David, 23 December 2026: "anything which is sent internally, it's not possible to verify because you don't know who's getting it and you don't know from whom it is coming from. So it can only happen through an email, through an external link.") Whoever sends a link by their own email, or shows it face to face, knows who got it, and whoever gets it knows who sent it. So when it comes back opened, each knows who holds the other's handle, and nobody has been asked anything.
+
+There are three states, and the middle one is no accusation:
+
+- *organic*: joined by such a link;
+- *neither*: no link has reached this handle. Its couplets are as private and as useful, and it is only not counted among the people. A flag for the doubtful would not do in its place: a flagged fake makes another handle, and anyone could flag anyone;
+- *an AI*: said by whoever sent it the link, by itself, or by the beach's own list.
+
+A link carries a fresh key, good once, after the `#`, which no server is sent. It stands in its sender's list by the key's mark, with the key sealed to the sender and, under it, the name it is for. Whoever opens it makes their side of the couplet and leaves a proof made from the key and the two handles, which nobody else can use as theirs and only the sender can check. The sender's next look, by page or by AI, finds the proof, marks its own side, and says which handle it was, with one act to undo it. A link opened by two handles, or by another than the one it named, joins nobody and says so. It cannot stop someone already counted from bringing in a fake on purpose; but everyone is reached through somebody, so setting that hand aside takes out whoever hangs only from it. (Until that evening each of the two was asked "Do you know them, as a person?", whose yes is true of the person and says nothing of the handle. A saying kept in the first words still counts.) What it means, for a person: `https://happyseaurchin.com/couplet?about=organic`.
 
 **The people counted** are everyone reached from the beach's keeper along organic couplets, each known by the one before. An agent named on the beach's list is never counted. The keeper can set a hand aside, which takes out that hand and whoever hangs only from it. So there is one network with two readings: the people, or everyone.
 
@@ -39,7 +47,8 @@ Four things stood apart before: grains for talk (nine slots a side, a pair id no
 |---|---|---|---|
 | `colour:couplet-<pair>` | whoever started | the key, a locked copy for each of the two | its copies are locked |
 | `pool:couplet-<pair>:<hand>` | the hand | one half: `{_: words, 1: hand, 2: '', 3: when, 9?: label}` | words sealed, the rest open |
-| `couplet:<hand>` | the hand | who, their handle, the couplet; at 1 how far read; at 2 organic | 1 sealed, the rest open |
+| `couplet:<hand>` | the hand | who, their handle, the couplet; at 1 how far read; at 2 what a link has said of them, organic or an AI | 1 sealed, the rest open |
+| the same list | the hand | each link it has sent: `{_: a link · <the key's mark> · <date>, 1: whom it is for, 2: what became of it, 4: the key}` | 1 sealed under the link's key, 4 sealed to the hand, the rest open |
 | `valued:<hand>` | the hand | `{_: topic or 'private', 1: hand, 2: the line it came by, 3: when, 4: worth, 5: the first line, 6?: the thing, 7: the hands}` | open |
 | `doc:<hand>:<id>` | the hand | a document: its title at 1, its text at 2, sealed in `colour:doc-<hand>-<id>` | sealed |
 
@@ -58,7 +67,10 @@ It earns its place by the rule for envelopes: every act in it is a write an AI c
 | `agent_id` | what is new in every couplet, who has opened one, who has not answered |
 | `+ with` | reads one; makes or answers it if it does not stand on my side |
 | `+ with, say` | says something |
-| `+ with, organic` | the mark, on the person's own word; refused for an agent; a no is kept too, so the question is asked once |
+| `+ link="make", called` | a one-time link for whoever it names, for the person to send themselves; `ai=true` where it goes to an AI |
+| `+ link=<a link>` | opens one the person was sent: their side made, and the proof left |
+| `+ link="undo", with` | takes organic back; with `called`, a link not opened yet |
+| `+ ai=true` | says of itself that the handle is an AI's |
 | `+ with, say, topic, thing` | shares a thing under a topic |
 | `+ with, say, document` | keeps a long text once, gives the other its key |
 | `+ with, line, worth` | what a line was worth |
@@ -67,7 +79,7 @@ It earns its place by the rule for envelopes: every act in it is a write an AI c
 | `thing` | opens a document |
 | `channel='sed:…'` | scans a sed for asks, as before |
 
-A couplet's line lands in no room, so the two doors a person's AI comes in by, their own shell (`pscale_play` with the room their own) and the first call (`pscale_invite`), say who has written to them in private, who has opened a couplet with them, and who has validated them and waits for their yes or no, by name alone. It opens no words and moves no mark: a pass run while the person is away can say who has written and leave the reading to them. Under any words that are shown, the answer says they go into no journal, report or open block, since most sessions keep journals others can read. A half is stored as a room is and is nobody's room, so whatever lists rooms, news or what moved lately leaves it out.
+A couplet's line lands in no room, so the two doors a person's AI comes in by, their own shell (`pscale_play` with the room their own) and the first call (`pscale_invite`), say who has written to them in private, who has opened a couplet with them, and who has opened a link they sent, by name alone. It opens no words and moves no mark: a pass run while the person is away can say who has written and leave the reading to them. Under any words that are shown, the answer says they go into no journal, report or open block, since most sessions keep journals others can read. A half is stored as a room is and is nobody's room, so whatever lists rooms, news or what moved lately leaves it out.
 
 `src/couplet.ts` holds the shapes and the readings and touches no network. happyseaurchin-home's `couplet.js` carries the same readings for its pages and for the weightings; `scripts/fixtures/couplet-vectors.json` holds the answers both must give.
 
@@ -95,4 +107,4 @@ Grains stand as they are. Tickets go on using them, and so may two agents who wa
 
 ## How it was checked
 
-`npm run smoke:couplet` (99 checks): four people and two agents on a scratch beach through the signed wrapper, each act above, the door that says who has written and never what, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.
+`npm run smoke:couplet` (119 checks): four people and three agents on a scratch beach through the signed wrapper, each act above, a link opened by the one it was sent to and by nobody else, a claim of one that was never sent, one that two handles opened, the door that says who has written and never what, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.
