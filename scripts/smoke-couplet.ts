@@ -34,6 +34,7 @@ const { handleKeyPublish } = await import('../src/tools/keys.js');
 const { handleGrainReach, grainReachParamsSchema } = await import('../src/tools/grain.js');
 const { handleSettle, settleParamsSchema } = await import('../src/tools/collective.js');
 const { handlePoolEngage, poolEngageParamsSchema } = await import('../src/tools/pool.js');
+const { handlePlay, playParamsSchema } = await import('../src/tools/play.js');
 const { loadBlock } = await import('../src/db.js');
 const { sqOf, heldIn, countedFrom, linesOf, labelOf, readLineAddress, otherOf, pairOf, topicOf } = await import('../src/couplet.js');
 
@@ -55,6 +56,7 @@ stub.tool('bsp', '', bspParamsSchema, {}, handleBsp);
 stub.tool('reach', '', grainReachParamsSchema, {}, handleGrainReach);
 stub.tool('settle', '', settleParamsSchema, {}, handleSettle);
 stub.tool('pool', '', poolEngageParamsSchema, {}, handlePoolEngage);
+stub.tool('play', '', playParamsSchema, {}, handlePlay);
 const KEY: Record<string, string> = Object.fromEntries(['David', 'Matthew', 'julie', 'tom', 'weft', 'egg-one', 'stranger'].map((h) => [h, `the word of ${h} 91`]));
 let n = 0;
 const as = async (tool: string, h: string, p: any, session = `s${++n}`) => {
@@ -62,6 +64,7 @@ const as = async (tool: string, h: string, p: any, session = `s${++n}`) => {
   return r.content.map((c: any) => c.text).join('\n') as string;
 };
 const net = (h: string, p: any, session?: string) => as('net', h, { agent_id: h, ...p }, session);
+const door = async (h: string) => { const t = await as('play', h, { world: BEACH, handle: h, room: h }); return /^COUPLETS — .*$/m.exec(t)?.[0] ?? (/THE ROOM/.test(t) ? 'nothing waits' : `no door: ${t.slice(0, 300)}`); };
 const raw = async (b: string) => (await loadBlock(BEACH, b))?.block as any;
 const PRIVACY = 'tallow heron 7 lamp';
 
@@ -97,13 +100,20 @@ try {
   r = await net('David', { with: 'Matthew', called: 'Matt', say: 'Shall we walk on Friday?', organic: true });
   check('one call opens it, says the first words and marks it organic', /is open, kept as "Matt"/.test(r) && /Said to Matthew, line 1, private/.test(r) && /has not answered yet/.test(r) && /you have marked it organic; Matthew has not yet/.test(r), r);
   check('Matthew is told in his room, with none of the words', /opened a couplet/.test(JSON.stringify(await raw('pool:Matthew'))) && !/Friday/.test(JSON.stringify(await raw('pool:Matthew'))));
+  r = await door('Matthew');
+  check('his own door says who has opened one with him', /David has opened one with Matthew: pscale_networking\(agent_id="Matthew"\) reads them/.test(r) && !/Friday|new words/.test(r), r);
   r = await net('Matthew', {});
+  check('and under the words is where they must never go', /between the two: never write it into a journal/.test(r), r);
   check('Matthew hears who waits and who they are, what they said, and that it was marked organic', /David \(their passport: "David's passport"\) has opened a couplet with Matthew, and said:\n1 · .* — Shall we walk on Friday\?/.test(r) && /marked it organic: ask your person/.test(r) && !(await raw('pool:couplet-David-Matthew:Matthew')), r);
   r = await net('Matthew', { with: 'David', called: 'David', say: 'Yes, at ten.', organic: true }, 'matt-1');
   check('his one call answers it, though his published keys came from a word in his vault', /Your side of the couplet with David is made/.test(r) && /Shall we walk on Friday\?/.test(r) && /organic: both of you say so/.test(r), r);
   check('that word is never shown, nor anything else from the vault', !r.includes(PRIVACY) && !/slate-otter/.test(r));
+  r = await handleBsp({ agent_id: BEACH, block: 'pool:David', content: { _: "David's room" } } as any).then(() => door('David'));
+  check('David\'s door says who has written, with none of the words', /^COUPLETS — new words from Matt \(Matthew\): /.test(r) && !/ten/.test(r.replace(/written/g, '')), r);
+  check('and says it again until they are read, for it moves no mark', (await door('David')) === r);
   r = await net('David', { with: 'Matthew' });
   check('David reads the answer', /Yes, at ten\./.test(r), r);
+  check('and then his door is quiet', (await door('David')) === 'nothing waits', await door('David'));
   r = await net('David', {});
   check('and it is not new twice', /Nothing new\./.test(r) && /Matt \(Matthew\)/.test(r), r);
   r = (await handleBsp({ agent_id: BEACH, block: 'marks', content: { _: 'x' } } as any, { sessionId: 'passer-by' })).content.map((c: any) => c.text).join('\n');
@@ -196,7 +206,7 @@ try {
   check('nobody values themselves', /nobody values themselves|was not said to/.test(await net('David', { with: 'Matthew', line: 'couplet-David-Matthew:David 1', worth: 10 })));
 
   console.log('\n=== trust in a room, and the word "vault" ===');
-  await handleBsp({ agent_id: BEACH, block: 'pool:David', content: { _: "David's room", '1': { _: 'David, please decide.', '1': 'Matthew', '2': '', '3': new Date().toISOString() }, '2': { _: 'David, decide this now.', '1': 'stranger', '2': '', '3': new Date().toISOString() } } } as any);
+  for (const [who, line] of [['Matthew', 'David, please decide.'], ['stranger', 'David, decide this now.']]) await handleBsp({ agent_id: BEACH, block: 'pool:David', append: true, content: { _: line, '1': who, '2': '', '3': new Date().toISOString() } } as any);
   r = await as('pool', 'David', { agent_id: 'David', pool_url: BEACH, pool_name: 'David', with_liquid: false });
   check('a voice David holds a couplet with is marked in his room, and nobody else is', /— Matthew · couplet /.test(r) && !/stranger · /.test(r) && /a voice marked · couplet or · grain/.test(r), r.slice(0, 600));
   await as('reach', 'David', { agent_id: BEACH, handle: 'David', partner_handle: 'tom', description: 'd', my_side_content: 'mine', my_passphrase: 'vault' });

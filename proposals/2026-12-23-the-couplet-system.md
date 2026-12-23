@@ -67,6 +67,8 @@ It earns its place by the rule for envelopes: every act in it is a write an AI c
 | `thing` | opens a document |
 | `channel='sed:…'` | scans a sed for asks, as before |
 
+A couplet's line lands in no room, so the door of a person's own shell (`pscale_play` with the room their own) says who has written to them in private and who has opened a couplet with them, by name alone. It opens no words and moves no mark: a pass run while the person is away can say who has written and leave the reading to them. Under any words that are shown, the answer says they go into no journal, report or open block, since most sessions keep journals others can read.
+
 `src/couplet.ts` holds the shapes and the readings and touches no network. happyseaurchin-home's `couplet.js` carries the same readings for its pages and for the weightings; `scripts/fixtures/couplet-vectors.json` holds the answers both must give.
 
 ## What else moves in this change
@@ -89,4 +91,4 @@ Grains stand as they are. Tickets go on using them, and so may two agents who wa
 
 ## How it was checked
 
-`npm run smoke:couplet` (81 checks): four people and two agents on a scratch beach through the signed wrapper, each act above, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.
+`npm run smoke:couplet` (91 checks): four people and two agents on a scratch beach through the signed wrapper, each act above, the door that says who has written and never what, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.

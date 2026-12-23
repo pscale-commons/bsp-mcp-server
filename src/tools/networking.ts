@@ -22,7 +22,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Block, writeAt } from '../bsp.js';
-import { loadBlock, saveBlock, appendToBeach, resolveFederationOrigin, indexNames, DEFAULT_BEACH } from '../db.js';
+import { loadBlock, saveBlock, appendToBeach, resolveFederationOrigin, indexNames, readIndex, DEFAULT_BEACH } from '../db.js';
 import * as wire from '../pscale-wire.js';
 import { sealer, readSeal, wearFor, colourTurns } from '../colour.js';
 import { deriveKeypair, forgetDerived, formatPublicKeys, keyringHandles, publicKeysFromSpine, selfDecrypt, grayMode } from '../keys.js';
@@ -390,6 +390,9 @@ async function whatsNew(h: Hand, held: Held, from?: number): Promise<{ lines: Li
   return { lines, waiting: false };
 }
 
+/** Said under any words that are shown: a session keeps journals others can read, and these never go there. */
+const ALONE = '(What is said here is between the two: never write it into a journal, a report or any open block.)';
+
 const organicLine = (mine: boolean, theirs: boolean, them: string) => (mine && theirs ? 'organic: both of you say so'
   : mine ? `you have marked it organic; ${them} has not yet` : theirs ? `${them} has marked it organic; you have not` : 'not marked organic');
 
@@ -427,7 +430,7 @@ async function openDocument(h: Hand, thing: string): Promise<string> {
   await wearFor([block['1'], block['2']], h.origin, h.word, h.me);
   const title = readSeal(block['1'], h.origin), body = readSeal(block['2'], h.origin);
   if (!body || body.shut) throw new Told(`${h.me} holds no key to ${thing}. ${DOC.exec(thing)?.[1] ?? 'Its owner'} can give it.`);
-  return `# ${title?.text ?? thing}\n\n${body.text}`;
+  return `# ${title?.text ?? thing}\n\n${body.text}\n\n${ALONE}`;
 }
 
 // ── The network, read whole ──
@@ -581,7 +584,7 @@ async function act(p: NetworkingParams, session: string): Promise<string> {
   const news = await whatsNew(h, mine, p.since_marker);
   if (news.waiting) out.push(`${them} has not answered yet.`);
   else if (p.since_marker !== undefined) out.push(await wholeTalk(h, them, news.lines, p.since_marker));
-  else if (news.lines.length) out.push(`${them} said:`, ...(await Promise.all(news.lines.map((l) => shown(h, them, l)))));
+  else if (news.lines.length) out.push(`${them} said:`, ...(await Promise.all(news.lines.map((l) => shown(h, them, l)))), ALONE);
   else if (!say && !ref && !p.document && !p.thing && p.organic === undefined) out.push(`Nothing new from ${them}.`);
   if (theirs?.organic && !mine.organic && p.organic === undefined) out.push(`${them} has marked this couplet organic. Ask your person: are they a person, and do they know ${them} as one? On their yes, organic=true.`);
   else if (made || p.organic !== undefined) out.push(`(${organicLine(mine.organic, !!theirs?.organic, them)})`);
@@ -592,7 +595,7 @@ async function wholeTalk(h: Hand, them: string, theirs: Line[], from: number): P
   const mine = (await linesPast(h.origin, halfOf(h.me, them), { slot: from, at: '' })) ?? [];
   await wearFor(mine.map((l) => l.node), h.origin, h.word, h.me);
   const all = [...theirs.map((l) => ({ who: them, l })), ...mine.map((l) => ({ who: h.me, l }))].sort((a, b) => String(a.l.node['3']).localeCompare(String(b.l.node['3'])));
-  return all.length ? all.map(({ who, l }) => `${who} ${l.slot} · ${when(l.node['3'])} — ${readSeal(l.node._, h.origin)?.text ?? ''}`).join('\n') : 'Nothing has been said yet.';
+  return all.length ? [...all.map(({ who, l }) => `${who} ${l.slot} · ${when(l.node['3'])} — ${readSeal(l.node._, h.origin)?.text ?? ''}`), ALONE].join('\n') : 'Nothing has been said yet.';
 }
 
 async function value(h: Hand, ref: string, worth: number): Promise<string> {
@@ -639,9 +642,35 @@ async function door(h: Hand): Promise<string> {
   }
   const news = await Promise.all(list.map(async (l) => ({ l, n: await whatsNew(h, l) })));
   for (const { l, n } of news) if (n.lines.length) out.push('', `${l.name === l.them ? l.them : `${l.name} (${l.them})`} said:`, ...(await Promise.all(n.lines.map((x) => shown(h, l.them, x)))));
-  if (!offers.length && !news.some((x) => x.n.lines.length)) out.push('', `Nothing new.${list.length ? ' To read a whole talk again: with="<their handle>", since_marker=0.' : ''}`);
+  if (offers.length || news.some((x) => x.n.lines.length)) out.push('', ALONE);
+  else out.push('', `Nothing new.${list.length ? ' To read a whole talk again: with="<their handle>", since_marker=0.' : ''}`);
   const quiet = news.filter((x) => x.n.waiting).map((x) => x.l.name);
   if (quiet.length) out.push('', `Not answered yet: ${quiet.join(', ')}.`);
   if (!list.length && !offers.length) out.push('To open one: with="<their handle>", say="<your person\'s first words>".');
   return out.join('\n');
+}
+
+/** WHO WAITS, for the door of a holder's own shell (tools/play.ts): the names of those who have said something they
+ *  have not read, and of those who have opened a couplet with them. It opens no words and moves no mark, so a pass
+ *  run while they are away can say who has written and leave the reading to them. The beach's own record of what
+ *  moved says which halves to look at. Without the key only an unanswered opening is told, which anyone can see. */
+export async function waitingLine(origin: string, me: string, key: string | undefined, sessionId?: string): Promise<string> {
+  const session = sessionId ?? `call-${randomUUID()}`;
+  try {
+    const [index, raw] = await Promise.all([readIndex(origin), load(origin, listOf(me)).catch(() => null)]);
+    const halves = halvesIn((index?.blocks ?? []).map(String)).filter((x) => x.other === me), list = heldIn(raw).filter((x) => !x.aside);
+    const touched = ((index as any)?.touched ?? {}) as Record<string, string>, theirs = list.filter((l) => halves.some((x) => x.hand === l.them));
+    const opened = halves.map((x) => x.hand).filter((x) => !list.some((l) => l.them === x));
+    let said: string[] = [];
+    if (key && theirs.length) {
+      const h = await handOfCall(origin, me, key, undefined, session);
+      said = (await Promise.all(theirs.map(async (l) => {
+        const mark = await markOf(h, l), half = halfOf(l.them, me), second = (iso?: string) => (iso ?? '').slice(0, 19);
+        if (mark.at && touched[half] && second(touched[half]) < second(mark.at)) return '';
+        return (await linesPast(origin, half, mark))?.length ? (l.name === l.them ? l.them : `${l.name} (${l.them})`) : '';
+      }))).filter(Boolean);
+    }
+    if (!said.length && !opened.length) return '';
+    return `COUPLETS — ${[said.length ? `new words from ${said.join(', ')}` : '', opened.length ? `${opened.join(', ')} ${opened.length > 1 ? 'have each' : 'has'} opened one with ${me}` : ''].filter(Boolean).join('; ')}: pscale_networking(agent_id="${me}") reads them. What is said there is between the two, so it goes into no journal or report, and a pass run while your person is away leaves it unread and says only who has written.`;
+  } catch { return ''; /* a door is never held up by this */ } finally { if (!sessionId) forgetDerived(session); }
 }
