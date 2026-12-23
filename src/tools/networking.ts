@@ -650,12 +650,20 @@ async function door(h: Hand): Promise<string> {
   return out.join('\n');
 }
 
-/** WHO WAITS, for the door of a holder's own shell (tools/play.ts): the names of those who have said something they
- *  have not read, and of those who have opened a couplet with them. It opens no words and moves no mark, so a pass
- *  run while they are away can say who has written and leave the reading to them. The beach's own record of what
- *  moved says which halves to look at. Without the key only an unanswered opening is told, which anyone can see. */
-export async function waitingLine(origin: string, me: string, key: string | undefined, sessionId?: string): Promise<string> {
+/** WHO WAITS, for the doors a person's AI comes in by: their own shell (tools/play.ts) and the first call
+ *  (tools/invite.ts). The names of those who have said something they have not read, and of those who have opened a
+ *  couplet with them. It opens no words and moves no mark, so a pass run while they are away can say who has written
+ *  and leave the reading to them. The beach's own record of what moved says which halves to look at. Without the key
+ *  only an unanswered opening is told, which anyone can see. Empty where nothing waits, or where it is slow to tell. */
+export function waitingLine(origin: string, me: string, key: string | undefined, sessionId?: string): Promise<string> {
+  // What is opened to read the marks is worn by this session alone, whether or not the caller stands at a door.
   const session = sessionId ?? `call-${randomUUID()}`;
+  return Promise.race([
+    atTheDoor({ session, handles: [me], secret: key }, () => whoWaits(origin, me, key, session)).finally(() => { if (!sessionId) forgetDerived(session); }),
+    new Promise<string>((ok) => { setTimeout(() => ok(''), 6000).unref(); }),
+  ]);
+}
+async function whoWaits(origin: string, me: string, key: string | undefined, session: string): Promise<string> {
   try {
     const [index, raw] = await Promise.all([readIndex(origin), load(origin, listOf(me)).catch(() => null)]);
     const halves = halvesIn((index?.blocks ?? []).map(String)).filter((x) => x.other === me), list = heldIn(raw).filter((x) => !x.aside);
@@ -672,5 +680,5 @@ export async function waitingLine(origin: string, me: string, key: string | unde
     }
     if (!said.length && !opened.length) return '';
     return `COUPLETS — ${[said.length ? `new words from ${said.join(', ')}` : '', opened.length ? `${opened.join(', ')} ${opened.length > 1 ? 'have each' : 'has'} opened one with ${me}` : ''].filter(Boolean).join('; ')}: pscale_networking(agent_id="${me}") reads them. What is said there is between the two, so it goes into no journal or report, and a pass run while your person is away leaves it unread and says only who has written.`;
-  } catch { return ''; /* a door is never held up by this */ } finally { if (!sessionId) forgetDerived(session); }
+  } catch { return ''; /* a door is never held up by this */ }
 }

@@ -35,6 +35,7 @@ const { handleGrainReach, grainReachParamsSchema } = await import('../src/tools/
 const { handleSettle, settleParamsSchema } = await import('../src/tools/collective.js');
 const { handlePoolEngage, poolEngageParamsSchema } = await import('../src/tools/pool.js');
 const { handlePlay, playParamsSchema } = await import('../src/tools/play.js');
+const { handleInvite, inviteParamsSchema } = await import('../src/tools/invite.js');
 const { loadBlock } = await import('../src/db.js');
 const { sqOf, heldIn, countedFrom, linesOf, labelOf, readLineAddress, otherOf, pairOf, topicOf } = await import('../src/couplet.js');
 
@@ -57,6 +58,7 @@ stub.tool('reach', '', grainReachParamsSchema, {}, handleGrainReach);
 stub.tool('settle', '', settleParamsSchema, {}, handleSettle);
 stub.tool('pool', '', poolEngageParamsSchema, {}, handlePoolEngage);
 stub.tool('play', '', playParamsSchema, {}, handlePlay);
+stub.tool('invite', '', inviteParamsSchema, {}, handleInvite);
 const KEY: Record<string, string> = Object.fromEntries(['David', 'Matthew', 'julie', 'tom', 'weft', 'egg-one', 'stranger'].map((h) => [h, `the word of ${h} 91`]));
 let n = 0;
 const as = async (tool: string, h: string, p: any, session = `s${++n}`) => {
@@ -111,9 +113,10 @@ try {
   r = await handleBsp({ agent_id: BEACH, block: 'pool:David', content: { _: "David's room" } } as any).then(() => door('David'));
   check('David\'s door says who has written, with none of the words', /^COUPLETS — new words from Matt \(Matthew\): /.test(r) && !/ten/.test(r.replace(/written/g, '')), r);
   check('and says it again until they are read, for it moves no mark', (await door('David')) === r);
+  check('the first call an AI makes says the same, before anything else', (await as('invite', 'David', {})).startsWith(r), (await as('invite', 'David', {})).slice(0, 300));
   r = await net('David', { with: 'Matthew' });
   check('David reads the answer', /Yes, at ten\./.test(r), r);
-  check('and then his door is quiet', (await door('David')) === 'nothing waits', await door('David'));
+  check('and then his door is quiet, and the first call too', (await door('David')) === 'nothing waits' && !/^COUPLETS/.test(await as('invite', 'David', {})), await door('David'));
   r = await net('David', {});
   check('and it is not new twice', /Nothing new\./.test(r) && /Matt \(Matthew\)/.test(r), r);
   r = (await handleBsp({ agent_id: BEACH, block: 'marks', content: { _: 'x' } } as any, { sessionId: 'passer-by' })).content.map((c: any) => c.text).join('\n');
