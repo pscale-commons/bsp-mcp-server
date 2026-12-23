@@ -82,6 +82,13 @@ try {
   await handleBsp({ agent_id: BEACH, block: 'function:experience-points', content: { _: 'the law', '2': { _: 'x', '1': 'agents: weft, egg-one — named' } }, new_lock: 'x9 law' } as any);
   await handleBsp({ agent_id: BEACH, block: 'pool:Matthew', content: { _: "Matthew's room" } } as any);
 
+  // An app with an older copy of the tool sends a yes and a number as text: taken either way, and the schema shows no change.
+  const { z } = await import('zod'), { zodToJsonSchema } = await import('zod-to-json-schema'), shape = z.object(networkingParamsSchema);
+  const said = shape.parse({ agent_id: 'x', organic: 'true', worth: '8', since_marker: '0', line: '3' }) as any, shown = (zodToJsonSchema(shape as any) as any);
+  check('a yes, a number and a cursor sent as text are taken as meant, and a line stays text', said.organic === true && said.worth === 8 && said.since_marker === 0 && said.line === '3', JSON.stringify(said));
+  check('and are still shown as what they are, none of them required', shown.properties.organic.type === 'boolean' && shown.properties.worth.type === 'number' && shown.properties.worth.maximum === 10 && shown.properties.since_marker.type === 'integer' && JSON.stringify(shown.required) === '["agent_id"]', JSON.stringify([shown.properties.organic, shown.properties.worth, shown.required]));
+  check('nonsense is still refused', !shape.safeParse({ agent_id: 'x', organic: 'maybe' }).success && !shape.safeParse({ agent_id: 'x', worth: '11' }).success);
+
   console.log('\n=== opening one, and answering it ===');
   let r = await net('David', {});
   check('a first look with none says how to open one, and publishes the keys that were missing', /none yet/.test(r) && /To open one/.test(r) && (await raw('passport:David'))['9']?.['2'], r);

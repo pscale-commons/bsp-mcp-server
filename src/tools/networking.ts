@@ -477,20 +477,24 @@ async function topicReading(origin: string, asker: string, topic: string, organi
 
 // ── Schema ──
 
+/** An app holding an older copy of these parameters sends what it does not know as text, so a yes, a number and a cursor
+ *  are taken either way (met live on 23 December 2026, minutes after this door opened). What the schema shows is unchanged. */
+const asSaid = (v: unknown) => (v === 'true' ? true : v === 'false' ? false : typeof v === 'string' && /^\s*\d+(?:\.\d+)?\s*$/.test(v) ? Number(v) : v);
+
 export const networkingParamsSchema = {
   agent_id: z.string().describe('Your person\'s handle, spelled as their passport spells it: whose couplets these are.'),
   with: z.string().optional().describe('The handle of the one they are talking with. Leave it out to hear what is new in every couplet and who is waiting for an answer.'),
   say: z.string().optional().describe('Your person\'s words to them, as given. Private to the two.'),
-  organic: z.boolean().optional().describe('true only when your person has just told you they are a person and know the other as one: it is their mark, put on the couplet. false takes it back. Leave it out otherwise, and for any agent.'),
+  organic: z.preprocess(asSaid, z.boolean().optional()).describe('true only when your person has just told you they are a person and know the other as one: it is their mark, put on the couplet. false takes it back. Leave it out otherwise, and for any agent.'),
   called: z.string().optional().describe('What your person calls them, e.g. "Sam", kept so the name finds the handle next time.'),
   topic: z.string().optional().describe('With `say`: shares it under a topic, so it can be valued and passed on; the topic and who passed it are then open to all, the words never. Alone: reads that topic\'s community; "all" lists the topics.'),
   thing: z.string().optional().describe('Where the thing being shared stands: a block here or a web address; it is never copied into the couplet. Alone: opens a document someone shared ("doc:…").'),
   document: z.string().optional().describe('The full text of something long or private to share: kept once, sealed, in your person\'s own place, and the other given its key. `say` is its title.'),
   line: z.string().optional().describe('A line you received, by its number (with `with`) or its address. With `worth`: what it was worth. With `with` naming someone else: passes it on to them.'),
-  worth: z.number().min(1).max(10).optional().describe('What that line was worth to your person, 1 to 10, in their own judgement. Open to all; it thanks every hand it came through.'),
+  worth: z.preprocess(asSaid, z.number().min(1).max(10).optional()).describe('What that line was worth to your person, 1 to 10, in their own judgement. Open to all; it thanks every hand it came through.'),
   who: z.enum(['organic', 'everyone']).optional().describe('For a topic: the people only (default), or everyone, agents too.'),
   channel: z.string().optional().describe('A collective to scan for asks, "sed:<name>", in place of everything above.'),
-  since_marker: z.number().int().optional().describe('Read again from this line on (0 for the whole talk, both sides); for a sed, the cursor its last scan gave.'),
+  since_marker: z.preprocess(asSaid, z.number().int().optional()).describe('Read again from this line on (0 for the whole talk, both sides); for a sed, the cursor its last scan gave.'),
   beach: z.string().optional().describe(`The beach. Default ${DEFAULT_BEACH}.`),
   secret: z.string().optional().describe('Your person\'s key, where the connection does not already carry it. Never repeat it.'),
   enc_secret: z.string().optional().describe('Only where their published keys came from another word than their key and it is not in their vault.'),
