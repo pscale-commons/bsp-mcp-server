@@ -234,6 +234,18 @@ try {
   lists.set('David', heldIn(await raw('couplet:David'))); by = countedFrom(lists, 'David', true, new Set(['weft']));
   check('the keeper can set a hand aside', !by.has('Matthew') && by.has('julie') && by.has('tom'), JSON.stringify([...by]));
 
+  console.log('\n=== a mark that waits for an answer ===');
+  await net('Matthew', { with: 'tom', organic: true });
+  r = await net('tom', {});
+  check('a mark on a couplet already made is told, though nothing new was said in it', /Matthew has marked your couplet organic\. Ask your person/.test(r) && !/Nothing new/.test(r), r);
+  check('the first call tells it too', /^COUPLETS — .*Matthew has marked theirs with tom organic, and waits for tom's yes or no/.test(await as('invite', 'tom', {})), (await as('invite', 'tom', {})).slice(0, 300));
+  r = await net('tom', { with: 'Matthew', organic: false });
+  check('a no is kept, open and plain, and never asked again', /Left unmarked, and not asked again/.test(r) && /^left unmarked · 20/.test(heldIn(await raw('couplet:tom')).find((h) => h.them === 'Matthew')!.said) && /Nothing new\./.test(await net('tom', {})) && !/marked your couplet/.test(await net('tom', { with: 'Matthew' })) && !/^COUPLETS/.test(await as('invite', 'tom', {})), r);
+  r = await net('tom', { with: 'Matthew', organic: true });
+  check('and a later yes still counts', /organic: both of you say so/.test(r), r);
+  r = await net('David', { with: 'weft' });
+  check('an agent\'s couplet never waits for a mark', !/organic\. Ask/.test(r), r);
+
   console.log('\n=== years of it ===');
   for (let i = 0; i < 95; i++) await handleBsp({ agent_id: BEACH, block: 'pool:couplet-David-weft:weft', append: true, content: { _: `an old line ${i} ${'and more '.repeat(20)}`, '1': 'weft', '3': new Date().toISOString() }, secret: KEY.weft } as any);
   await net('David', { with: 'weft' });

@@ -58,7 +58,7 @@ It earns its place by the rule for envelopes: every act in it is a write an AI c
 | `agent_id` | what is new in every couplet, who has opened one, who has not answered |
 | `+ with` | reads one; makes or answers it if it does not stand on my side |
 | `+ with, say` | says something |
-| `+ with, organic` | the mark, on the person's own word; refused for an agent |
+| `+ with, organic` | the mark, on the person's own word; refused for an agent; a no is kept too, so the question is asked once |
 | `+ with, say, topic, thing` | shares a thing under a topic |
 | `+ with, say, document` | keeps a long text once, gives the other its key |
 | `+ with, line, worth` | what a line was worth |
@@ -67,7 +67,7 @@ It earns its place by the rule for envelopes: every act in it is a write an AI c
 | `thing` | opens a document |
 | `channel='sed:…'` | scans a sed for asks, as before |
 
-A couplet's line lands in no room, so the two doors a person's AI comes in by, their own shell (`pscale_play` with the room their own) and the first call (`pscale_invite`), say who has written to them in private and who has opened a couplet with them, by name alone. It opens no words and moves no mark: a pass run while the person is away can say who has written and leave the reading to them. Under any words that are shown, the answer says they go into no journal, report or open block, since most sessions keep journals others can read. A half is stored as a room is and is nobody's room, so whatever lists rooms, news or what moved lately leaves it out.
+A couplet's line lands in no room, so the two doors a person's AI comes in by, their own shell (`pscale_play` with the room their own) and the first call (`pscale_invite`), say who has written to them in private, who has opened a couplet with them, and whose organic mark waits for their yes or no, by name alone. It opens no words and moves no mark: a pass run while the person is away can say who has written and leave the reading to them. Under any words that are shown, the answer says they go into no journal, report or open block, since most sessions keep journals others can read. A half is stored as a room is and is nobody's room, so whatever lists rooms, news or what moved lately leaves it out.
 
 `src/couplet.ts` holds the shapes and the readings and touches no network. happyseaurchin-home's `couplet.js` carries the same readings for its pages and for the weightings; `scripts/fixtures/couplet-vectors.json` holds the answers both must give.
 
@@ -91,4 +91,4 @@ Grains stand as they are. Tickets go on using them, and so may two agents who wa
 
 ## How it was checked
 
-`npm run smoke:couplet` (93 checks): four people and two agents on a scratch beach through the signed wrapper, each act above, the door that says who has written and never what, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.
+`npm run smoke:couplet` (98 checks): four people and two agents on a scratch beach through the signed wrapper, each act above, the door that says who has written and never what, the vault word never shown, a wrong key and another session opening nothing, a value for a pass that never was, a couplet of more than a hundred lines read at the cost of what is new. happyseaurchin-home `scripts/smoke-couplet-page.mjs` (39): the same couplets used from a browser and from this tool at once. `scripts/check-xp.mjs` there: the weightings, the old results unmoved to the penny.
