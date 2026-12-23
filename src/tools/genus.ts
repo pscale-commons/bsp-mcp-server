@@ -124,8 +124,8 @@ const GENUS_TOOLS =
   'the block to survey a surface), bsp-floor, and the six primitives — pscale_settle, ' +
   'pscale_grain_reach, pscale_key_publish (so a passport, published keys, and gray-encrypted ' +
   'grain ARE reachable from here), pscale_verify_rider, pscale_pool_engage (marker-sliced room ' +
-  'reads located by an at= address), pscale_networking (the SAND relay: keep, reply, forward, ' +
-  'drop) — plus pscale_invite, pscale_play and pscale_genus itself. This is the widest door I ' +
+  'reads located by an at= address), pscale_networking (couplets: a private line between two, and ' +
+  'the SAND values above it) — plus pscale_invite, pscale_play and pscale_genus itself. This is the widest door I ' +
   'have. Work that needs a primitive belongs in a wake taken here.';
 
 const GENUS_MISSING =

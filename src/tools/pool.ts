@@ -56,6 +56,7 @@ import { wireStore } from '../genus.js';
 import { atTheDoor, mintedLine, isDoorRefusal, refusedAtDoor, type Door } from '../pass.js';
 import { handOf } from '../looks.js';
 import { isGrayEnvelope, colourBlockName, type GrayEnvelope } from '../keys.js';
+import { heldIn, listOf } from '../couplet.js';
 import { sealer, colourLine, colourOfLaw, voicedIn, wearFor, readSeal, type Sealed } from '../colour.js';
 import { pairId } from '../locks.js';
 import { readingLine } from '../nomad-reading.js';
@@ -2044,23 +2045,29 @@ export type PoolEngageParams = {
 // asked for something by someone they trust is handed a page or a decision box,
 // never a mention or a summary, and nobody else may press a decision on them.
 // The trust is the beach's own record: a grain the reader and the author both
-// accepted, its block standing with no reach pending at its 8. It is read here
-// for the voices being handed over and never listed anew.
+// accepted, its block standing with no reach pending at its 8, or a couplet both
+// of their lists name (src/couplet.ts). It is read here for the voices being
+// handed over and never listed anew.
 export const DECISION_BOX_HINT =
-  '(a voice marked · grain is someone who shares a grain with you, which both of you accepted, so your person trusts it: where it asks you or your person to decide something, hand your person its proposal\'s crafted page if one stands, else a decision box, each decision one plain sentence with its options and your recommendation first, and answer it in their own voice when they ask you to; never pass it on as a mention or a summary. A voice without the mark is mentioned, and never put to anyone as a decision.)';
+  '(a voice marked · couplet or · grain is someone who holds one with you, which both of you accepted, so your person trusts it: where it asks you or your person to decide something, hand your person its proposal\'s crafted page if one stands, else a decision box, each decision one plain sentence with its options and your recommendation first, and answer it in their own voice when they ask you to; never pass it on as a mention or a summary. A voice without the mark is mentioned, and never put to anyone as a decision.)';
 
-export async function grainHolders(beach: string, reader: string, authors: (string | null)[]): Promise<Set<string>> {
-  const out = new Set<string>();
+export async function grainHolders(beach: string, reader: string, authors: (string | null)[]): Promise<Map<string, 'grain' | 'couplet'>> {
+  const out = new Map<string, 'grain' | 'couplet'>();
   const bare = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
   if (!bare.test(reader)) return out;
   const homes = [...new Set([beach.replace(/\/+$/, ''), DEFAULT_BEACH.replace(/\/+$/, '')])];
   const others = [...new Set(authors.filter((a): a is string => !!a && a !== reader && bare.test(a)))];
+  if (!others.length) return out;
+  const named = async (home: string, hand: string, other: string) =>
+    heldIn((await loadBlock(home, listOf(hand)).catch(() => null))?.block).some((h) => h.them === other && !h.aside);
+  const mine = await Promise.all(homes.map(async (home) => heldIn((await loadBlock(home, listOf(reader)).catch(() => null))?.block)));
   await Promise.all(others.map(async (a) => {
     const id = pairId(reader, a);
-    for (const home of homes) {
+    for (const [i, home] of homes.entries()) {
+      if (mine[i].some((h) => h.them === a && !h.aside) && await named(home, a, reader)) { out.set(a, 'couplet'); return; }
       const row = await loadBlock(home, `grain:${id}`).catch(() => null);
       const g = row?.block as Record<string, unknown> | null | undefined;
-      if (g && typeof g === 'object' && !g['8']) { out.add(a); return; }
+      if (g && typeof g === 'object' && !g['8']) { out.set(a, 'grain'); return; }
     }
   }));
   return out;
@@ -3045,7 +3052,7 @@ async function handlePoolEngageInner(
   // grain with is marked, and the reader is told what a trusted ask becomes.
   const trusted = !directiveText && voiced.length > 0
     ? await grainHolders(pool_url, agent_id, voiced.map((c) => c.agent_id))
-    : new Set<string>();
+    : new Map<string, 'grain' | 'couplet'>();
   if (trusted.size > 0) lines.push(DECISION_BOX_HINT);
   if (fold?.folded) {
     lines.push('');
@@ -3060,7 +3067,7 @@ async function handlePoolEngageInner(
     if (aperture) {
       if (openings.length) {
         lines.push(`# The newest container, each as its opening line (count: ${openings.length}) — a line is read whole at pool:${pool_name} at its slot`);
-        for (const c of openings) lines.push(`- slot ${c.position} — ${c.agent_id ?? '(anon)'}${c.agent_id && trusted.has(c.agent_id) ? ' · grain' : ''} ${c.ts ?? ''}: ${openingOf(c.text)}`);
+        for (const c of openings) lines.push(`- slot ${c.position} — ${c.agent_id ?? '(anon)'}${c.agent_id && trusted.has(c.agent_id) ? ` · ${trusted.get(c.agent_id)}` : ''} ${c.ts ?? ''}: ${openingOf(c.text)}`);
         lines.push('');
       }
       lines.push('# The newest, whole');
@@ -3091,7 +3098,7 @@ async function handlePoolEngageInner(
       const who = c.agent_id ?? '(anon)';
       const when = c.ts ?? '';
       const faceTag = c.face ? ` [${c.face}]` : '';
-      const grainTag = c.agent_id && trusted.has(c.agent_id) ? ' · grain' : '';
+      const grainTag = c.agent_id && trusted.has(c.agent_id) ? ` · ${trusted.get(c.agent_id)}` : '';
       const located = digitsOfAddress(c.address) !== null ? ` @ ${c.address}` : '';
       lines.push(`## slot ${c.position} — ${who}${faceTag}${grainTag} ${when}${located}`);
       lines.push(c.text || '(empty)');
