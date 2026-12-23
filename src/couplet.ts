@@ -5,9 +5,9 @@
  * couplets, for the organic or non-organic, for the values, for the SAND protocol, for the SQ
  * algorithm, and for the whatever it is that's been shared and evaluated." The design is
  * proposals/2026-12-23-the-couplet-system.md; the law a person's AI reads is function:couplet at the
- * beach. This module holds the shapes and the readings and touches no network; src/tools/couplet.ts
- * is the door that writes and reads them, and happyseaurchin-home's couplet.js is the same reading
- * for a page, held to this one by the vectors in scripts/smoke-couplet.ts.
+ * beach. This module holds the shapes and the readings and touches no network; src/tools/networking.ts
+ * is the door that writes and reads them, and happyseaurchin-home's couplet.js carries the same
+ * readings for a page and for the weightings, held to these by scripts/fixtures/couplet-vectors.json.
  *
  * THE BLOCKS, all at the beach, their names and stamps open and their words sealed:
  *   colour:couplet-<pair>        the key, a locked copy for each (coloured stigmergy)
@@ -180,12 +180,12 @@ export function keepsIn(hand: string, block: any): Keep[] {
   return [...out.values()];
 }
 
-/** The middle of what the keepers gave a thing. */
+/** What a thing was worth: the mean of its keepers' values, each keeper's latest (value-weightings 1.13, "v[s] the mean
+ *  of a thing's ratings"). Null where nobody has valued it: beside others, it then stands at their average. */
 export function worthOf(keeps: Keep[]): number | null {
-  const v = keeps.map((k) => k.worth).sort((a, b) => a - b);
-  if (!v.length) return null;
-  const h = v.length >> 1;
-  return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2;
+  const last = new Map<string, Keep>();
+  for (const k of keeps) if (!last.has(k.by) || k.at >= last.get(k.by)!.at) last.set(k.by, k);
+  return last.size ? [...last.values()].reduce((t, k) => t + k.worth, 0) / last.size : null;
 }
 
 // ── SQ ──
@@ -193,62 +193,49 @@ export function worthOf(keeps: Keep[]): number | null {
 export interface Sq { sq: Map<string, number>; passes: number; settled: boolean }
 
 /**
- * SQ, as Volume 3 of Fulcrum gives it and unchanged: each person's values are taken as shares of what
- * they gave; each share is multiplied by its giver's values received over values given, again and again,
- * until every ratio lies between 0.995 and 1.005, or fifty passes. A value is shared equally among the
- * hands it came through (David's CHAIN, experience-points 1.1118); nobody values themselves; nothing is
- * transferred.
+ * SQ, as Volume 3 of Fulcrum gives it: each person's values are taken as shares of what they gave; each
+ * share is multiplied by its giver's values received over values given, again and again, until every ratio
+ * lies between 0.995 and 1.005, or fifty passes. The middle is 1, nobody values themselves, and nothing
+ * is transferred. What goes in depends on who is being read:
  *
- * `among` keeps the reading to a set of hands, which is how it is the people's or a thing's makers'.
- * `commons` is one mark from each hand to the community as a whole, for a topic where not everyone has
- * valued everyone; a team of makers reads with none. Weighed are those who have both given and received,
- * the ones the ratio exists for; with a commons mark that is everyone there. The rest stand at 1.
+ *   OPEN, a topic's community: whoever valued something there or had a hand in passing it, `among` those
+ *   counted. A value is shared equally by the hands it came through (David's CHAIN, experience-points
+ *   1.1118), the more given the more thanked, and each person adds one mark spread over everyone there,
+ *   so that a community where few have met still reads as one and nobody falls to nothing.
+ *
+ *   CLOSED, a thing's makers (David's WITHIN, value-weightings 1.118), `team`: each one's rating of each
+ *   other, the mean of what they gave what came from them. Whoever they have not rated stands at the
+ *   average of those they have, so silence moves nobody and a team that has said nothing shares equally.
  */
-export function sqOf(keeps: Keep[], opts: { among?: Set<string>; commons?: boolean } = {}): Sq {
-  const inside = (h: string) => !opts.among || opts.among.has(h);
-  const V = new Map<string, Map<string, number>>();
-  const all = new Set<string>();
+export function sqOf(keeps: Keep[], opts: { among?: Set<string>; team?: string[] } = {}): Sq {
+  const given = new Map<string, Map<string, number[]>>(), met = new Set<string>(), team = opts.team && new Set(opts.team);
+  const inside = (h: string) => (team ? team.has(h) : !opts.among || opts.among.has(h));
   for (const k of keeps) {
     if (!inside(k.by)) continue;
-    all.add(k.by);
-    const hands = [...new Set(k.hands)].filter((h) => h !== k.by && inside(h));
-    for (const h of hands) {
-      all.add(h);
-      const row = V.get(k.by) ?? V.set(k.by, new Map()).get(k.by)!;
-      row.set(h, (row.get(h) ?? 0) + k.worth / hands.length);
-    }
+    met.add(k.by);
+    const hands = [...new Set(k.hands)].filter((h) => h !== k.by && inside(h)), row = given.get(k.by) ?? new Map<string, number[]>();
+    given.set(k.by, row);
+    for (const h of hands) { met.add(h); row.set(h, [...(row.get(h) ?? []), team ? k.worth : k.worth / hands.length]); }
   }
-  let P = [...all].sort();
-  if (!opts.commons) {
-    for (;;) {
-      const S = new Set(P), given = new Set(P.filter((p) => [...(V.get(p)?.keys() ?? [])].some((q) => S.has(q))));
-      const got = new Set(P.flatMap((p) => [...(V.get(p)?.keys() ?? [])]));
-      const next = P.filter((p) => given.has(p) && got.has(p));
-      if (next.length === P.length) break;
-      P = next;
-    }
-  }
-  const n = P.length, sq = new Map([...all].sort().map((p) => [p, 1] as [string, number]));
-  if (n < 2) return { sq, passes: 0, settled: true };
-  let FV = P.map((p) => {
-    const row = P.map((q) => (V.get(p)?.get(q) ?? 0) + (opts.commons && q !== p ? 1 / (n - 1) : 0));
-    const t = row.reduce((a, b) => a + b, 0);
-    return row.map((x) => (t > 0 ? x / t : 0));
+  const P = [...(team ?? met)].sort(), n = P.length;
+  if (n < 2) return { sq: new Map(P.map((p) => [p, 1])), passes: 0, settled: true };
+  const total = (v: number[]) => v.reduce((a, b) => a + b, 0);
+  let V = P.map((p) => {
+    const row = given.get(p), rated = [...(row?.values() ?? [])].map((v) => total(v) / v.length);
+    const silent = team ? (rated.length ? total(rated) / rated.length : 1) : 0;
+    const marks = P.map((q) => {
+      if (q === p) return 0;
+      const v = row?.get(q);
+      return team ? (v ? total(v) / v.length : silent) : (v ? total(v) : 0) + 1 / (n - 1);
+    });
+    return marks.map((x) => x / total(marks));
   });
-  let G = P.map(() => 1), passes = 0, settled = false;
-  for (; passes < 50; passes++) {
-    const R = P.map((_, j) => FV.reduce((t, row) => t + row[j], 0));
-    G = FV.map((row) => row.reduce((a, b) => a + b, 0));
-    const ratio = R.map((r, i) => (G[i] > 1e-9 ? r / G[i] : 1));
-    if (ratio.every((x) => x >= 0.995 && x <= 1.005)) { settled = true; break; }
-    FV = FV.map((row, i) => row.map((x) => x * ratio[i]));
+  const received = () => P.map((_, j) => total(V.map((row) => row[j])));
+  for (let passes = 0; ; passes++) {
+    const R = received(), G = V.map(total), ratio = R.map((r, i) => r / G[i]);
+    const settled = ratio.every((x) => x >= 0.995 && x <= 1.005);
+    // Where two sides thank only each other the passes swing about the answer, so an unsettled fifty are read at their middle.
+    if (settled || passes === 50) return { sq: new Map(P.map((p, i) => [p, settled ? G[i] : (G[i] + R[i]) / 2])), passes, settled };
+    V = V.map((row, i) => row.map((x) => x * ratio[i]));
   }
-  if (!settled) {
-    // Two halves that only thank each other swing for ever, each pass the last one mirrored: the book stops at
-    // fifty passes, and the answer it is swinging about is the middle of the last two.
-    const R = P.map((_, j) => FV.reduce((t, row) => t + row[j], 0));
-    G = FV.map((row, i) => (row.reduce((a, b) => a + b, 0) + R[i]) / 2);
-  }
-  P.forEach((p, i) => sq.set(p, G[i]));
-  return { sq, passes, settled };
 }

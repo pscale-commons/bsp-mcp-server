@@ -458,14 +458,14 @@ async function topicReading(origin: string, asker: string, topic: string, organi
     return t && t.first === k.first && t.hands.some((x) => net.by.has(x)) ? { ...k, hands: t.hands, thing: t.thing } : null;
   }))).filter((k): k is Keep => !!k);
   if (!proved.length) return `Nothing has been valued under "${topic}" in ${whose} yet. Share something there: say it with topic="${topic}".`;
-  const { sq } = sqOf(proved, { among: new Set(net.by.keys()), commons: true });
+  const { sq } = sqOf(proved, { among: new Set(net.by.keys()) });
   const things = new Map<string, Keep[]>();
   for (const k of proved) (things.get(k.thing || k.first) ?? things.set(k.thing || k.first, []).get(k.thing || k.first)!).push(k);
   return [
     `TOPIC "${topic}" — ${whose}: ${sq.size} people, ${proved.length} values`,
     `Trust (SQ, 1 is the middle): ${[...sq].sort((a, b) => b[1] - a[1]).map(([h, s]) => `${h} ${s.toFixed(2)}`).join(' · ')}`,
     'What was shared, and what it was worth to those it reached:',
-    ...[...things].map(([t, ks]) => [t, worthOf(ks)!, ks] as [string, number, Keep[]]).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([t, w, ks]) => `- ${ks[0].thing || 'something private'}: ${w} of 10, from ${ks.length}${ks[0].hands.length ? ` · first shared by ${ks[0].hands[0]}` : ''}`),
+    ...[...things].map(([t, ks]) => [t, worthOf(ks)!, ks] as [string, number, Keep[]]).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([t, w, ks]) => `- ${ks[0].thing || 'something private'}: ${+w.toFixed(1)} of 10, from ${new Set(ks.map((k) => k.by)).size}${ks[0].hands.length ? ` · first shared by ${ks[0].hands[0]}` : ''}`),
     `Its open room: pool:${topic}`,
   ].join('\n');
 }

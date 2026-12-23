@@ -7,7 +7,7 @@
  *   npm run smoke:couplet
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -35,7 +35,7 @@ const { handleGrainReach, grainReachParamsSchema } = await import('../src/tools/
 const { handleSettle, settleParamsSchema } = await import('../src/tools/collective.js');
 const { handlePoolEngage, poolEngageParamsSchema } = await import('../src/tools/pool.js');
 const { loadBlock } = await import('../src/db.js');
-const { sqOf, keepsIn, heldIn, countedFrom, linesOf, labelOf, readLineAddress, otherOf, pairOf, topicOf } = await import('../src/couplet.js');
+const { sqOf, heldIn, countedFrom, linesOf, labelOf, readLineAddress, otherOf, pairOf, topicOf } = await import('../src/couplet.js');
 
 let pass = 0, fail = 0;
 const check = (what: string, ok: unknown, note = '') => { if (ok) pass++; else { fail++; } console.log(`  ${ok ? '✓' : '✗ FAILED'} ${what}${!ok && note ? `\n      ${note.slice(0, 700)}` : ''}`); };
@@ -215,17 +215,15 @@ try {
   r = await net('David', { with: 'weft', since_marker: 0 });
   check('and the whole talk can be read, both sides in order', r.indexOf('hello weft') >= 0 && r.indexOf('hello weft') < r.indexOf('hello David') && /the newest line/.test(r), r.slice(0, 400));
 
-  console.log('\n=== the reading of trust, by numbers (shared with the site\'s couplet.js) ===');
-  const K = (byH: string, to: string[], worth: number, i = 0) => ({ by: byH, topic: 't', thing: 'x', first: `f${byH}${to}${i}`, line: 'l', at: '', worth, hands: to });
-  const team = [K('a', ['b'], 4), K('a', ['c'], 6), K('b', ['a'], 9), K('b', ['c'], 3), K('c', ['a'], 5), K('c', ['b'], 5)];
-  const t1 = sqOf(team); const show = (m: Map<string, number>) => [...m].map(([h, v]) => `${h} ${v.toFixed(3)}`).join(' ');
-  check('three who value each other: Volume 3\'s passes settle', t1.settled && Math.abs([...t1.sq.values()].reduce((x, y) => x + y, 0) - 3) < 0.01, show(t1.sq));
-  // at rest each receives what they give: SQ = Σ giver's SQ × the share they gave
-  const s = t1.sq; check('and each then receives what they give', Math.abs(s.get('a')! - (s.get('b')! * 0.75 + s.get('c')! * 0.5)) < 0.02 && Math.abs(s.get('b')! - (s.get('a')! * 0.4 + s.get('c')! * 0.5)) < 0.02, show(s));
-  const star = Array.from({ length: 8 }, (_, i) => [K(`l${i}`, ['hub'], 9), K('hub', [`l${i}`], 5)]).flat();
-  check('one who helps eight stands above them, though the passes swing', sqOf(star, { commons: true }).sq.get('hub')! > 3 && sqOf(star).sq.get('hub')! > 3, show(sqOf(star, { commons: true }).sq));
-  check('in a thin topic nobody thanked falls to nothing', Math.min(...sqOf([K('ana', ['ben'], 8), K('ben', ['cai'], 9), K('dee', ['cai'], 6), K('eli', ['ben'], 7)], { commons: true }).sq.values()) > 0.05);
-  check('a value is shared among the hands it came through', (() => { const x = keepsIn('k', { _: 'v', '1': { _: 't', '1': 'k', '2': 'couplet-a-k:a 1', '3': '2026-01-01T00:00:00Z', '4': '9', '5': 'couplet-b-a:b 1', '7': 'b a' } }); return x.length === 1 && x[0].hands.join() === 'b,a' && x[0].worth === 9; })());
+  console.log('\n=== the readings, by the examples the site answers too ===');
+  const { check: vectors, same } = await import('./lib/couplet-vectors.mjs');
+  vectors(await import('../src/couplet.js'), JSON.parse(readFileSync(new URL('./fixtures/couplet-vectors.json', import.meta.url), 'utf8')), check);
+  // At rest each receives what they give: SQ is the sum of every giver's SQ times the share they gave.
+  const K = (byH: string, to: string[], worth: number) => ({ by: byH, topic: 't', thing: 'x', first: `f${byH}${to}`, line: 'l', at: '', worth, hands: to });
+  const sq = sqOf([K('a', ['b'], 4), K('a', ['c'], 6), K('b', ['a'], 9), K('b', ['c'], 3), K('c', ['a'], 5), K('c', ['b'], 5)], { team: ['a', 'b', 'c'] });
+  const g = (h: string) => sq.sq.get(h)!;
+  check('Volume 3\'s passes settle, and each then receives what they give', sq.settled && Math.abs(g('a') - (g('b') * 0.75 + g('c') * 0.5)) < 0.01 && Math.abs(g('b') - (g('a') * 0.4 + g('c') * 0.5)) < 0.01 && Math.abs(g('a') + g('b') + g('c') - 3) < 0.01);
+  check('the examples would notice a slip', !same({ a: 1 }, { a: 1.01 }) && !same({ a: 1 }, { b: 1 }) && !same([1], [1, 2]));
 } catch (e) { fail++; console.error('\n✗ THREW', e); } finally { beach?.kill(); rmSync(dir, { recursive: true, force: true }); }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
