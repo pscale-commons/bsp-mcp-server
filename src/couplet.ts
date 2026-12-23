@@ -24,9 +24,11 @@
  * Each line of a trail stands in a half only its own hand can write, so following 2 back from line
  * to line proves it, and no signature is needed. A line with no label is talk.
  *
- * ORGANIC is a mark both hands put on a couplet: 'I am a person, and I know <them>, a person.' A
- * couplet without it is as private and as useful; it is only not counted among the people. So there
- * is one network with two readings, the people alone or everyone, and money reads the people.
+ * ORGANIC VALIDATION is one question asked of each of the two, 'Do you know this person?' (David, 23
+ * December 2026: "organic validation, I think is the correct term for it"). When both have said yes the
+ * couplet is organic. Without it a couplet is as private and as useful; it is only not counted among
+ * the people. So there is one network with two readings, the people alone or everyone, and money reads
+ * the people. A saying counts from its first word, so one kept before the term was settled still does.
  */
 
 import { isEntryNode } from './tools/pool.js';
@@ -119,7 +121,7 @@ export const labelNode = (l: Label): Record<string, string> => ({
 // ── The list ──
 
 export const ORGANIC = 'organic';
-export const organicSaying = (them: string, day: string): string => `${ORGANIC} — I am a person, and I know ${them}, a person · ${day}`;
+export const organicSaying = (them: string, day: string): string => `${ORGANIC} validation — I know ${them}, a person · ${day}`;
 
 export interface Held { slot: string; name: string; them: string; pair: string; organic: boolean; said: string; aside: boolean; mark: any }
 
@@ -153,7 +155,7 @@ export const carriesIn = (list: any): boolean => /carries\s*[:·]\s*yes/i.test(J
 
 /**
  * Everyone reached from the keeper along couplets both lists name; `organic` keeps only the links both
- * lists mark organic, and never a hand on the beach's list of agents. Each hand is returned with the one
+ * have validated, and never a hand on the beach's list of agents. Each hand is returned with the one
  * it was reached by, so who answers for whom can be read back. A hand the keeper has set aside is out,
  * and so is whoever hangs only from it.
  */
