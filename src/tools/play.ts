@@ -46,6 +46,8 @@ import { toPNode, pyDumps, type Loader, type PNode, type PMap } from '../genus.j
 import { SENTINELS } from '../sentinels.js';
 import { clockTable, composeClockDoor } from './clock.js';
 import { plexSection } from './invite.js';
+import { waitingLine } from './networking.js';
+import { isHalf } from '../couplet.js';
 import { atTheDoor, mintedLine, isDoorRefusal, refusedAtDoor, membersOnlyLine, type Door } from '../pass.js';
 
 /** THE STRATA WHOLE AT A HOLDER'S DOOR (proposals/2026-11-20-door-health.md; David,
@@ -677,7 +679,7 @@ async function handlePlayInner(
       roomName = locAddr;                              // location-derived room
     } else {
       const rooms = index
-        .filter((b) => b.startsWith('pool:') && !b.startsWith('liquid:') && b !== 'pool:gate')
+        .filter((b) => b.startsWith('pool:') && !b.startsWith('liquid:') && b !== 'pool:gate' && !isHalf(b))
         .map((b) => b.slice('pool:'.length));
       const digitRooms = rooms.filter((r) => isLocationAddress(r));
       const namedRooms = rooms.filter((r) => !isLocationAddress(r));
@@ -762,6 +764,11 @@ async function handlePlayInner(
   //    before it arrive as they were told, in the account, and never a second
   //    time as the raw record (8k of Ugarth's arrival, 2026-09-21). A handle whose
   //    account names no slot here reads the room from its first, folded as ever.
+  // Who has written in private is asked beside everything else, and never waited for long.
+  const waiting = roomName !== handle ? Promise.resolve('') : Promise.race([
+    waitingLine(resolved, handle, params.secret, extra?.sessionId),
+    new Promise<string>((ok) => { setTimeout(() => ok(''), 6000).unref(); }),
+  ]);
   let told = 0;
   for (const organ of ['history', 'witnessed']) {
     const arow = await read(resolved, `${organ}:${handle}`);
@@ -1045,6 +1052,10 @@ async function handlePlayInner(
     const plex = mirror === undefined ? [] : plexSection(law?.block, mirror?.block ?? null, handle);
     if (plex.length) out.push(...plex, '');
   }
+  // WHO HAS WRITTEN IN PRIVATE (function:couplet 2): a couplet's line lands in no room, so without this a holder
+  // who never asks would never hear of it.
+  const waits = await waiting;
+  if (waits) out.push(waits, '');
   out.push(holderDoor
     ? 'Follow the operating directive below every turn. Say only what these reads return, and invent nothing.'
     : 'Follow the operating directive below every turn. Render the scene to the player in second person, present tense — only what these reads return; invent nothing; name others only as you have earned their names.');
