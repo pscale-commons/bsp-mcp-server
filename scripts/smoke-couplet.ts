@@ -88,10 +88,10 @@ try {
   r = await net('David', { with: 'matthew', say: 'hello' });
   check('a handle spelled wrong is caught before anything is made', /did you mean Matthew/.test(r) && !(await raw('colour:couplet-David-Matthew')), r);
   r = await net('David', { with: 'Matthew', called: 'Matt', say: 'Shall we walk on Friday?', organic: true });
-  check('one call opens it, says the first words and marks it organic', /is open/.test(r) && /Said, line 1, private/.test(r) && /has not answered yet/.test(r) && /you have marked it organic; Matthew has not yet/.test(r), r);
+  check('one call opens it, says the first words and marks it organic', /is open, kept as "Matt"/.test(r) && /Said to Matthew, line 1, private/.test(r) && /has not answered yet/.test(r) && /you have marked it organic; Matthew has not yet/.test(r), r);
   check('Matthew is told in his room, with none of the words', /opened a couplet/.test(JSON.stringify(await raw('pool:Matthew'))) && !/Friday/.test(JSON.stringify(await raw('pool:Matthew'))));
   r = await net('Matthew', {});
-  check('Matthew hears who waits, what they said, and that it was marked organic', /David has opened a couplet with Matthew, and said:\n1 · .* — Shall we walk on Friday\?/.test(r) && /marked it organic: ask your person/.test(r) && !(await raw('pool:couplet-David-Matthew:Matthew')), r);
+  check('Matthew hears who waits and who they are, what they said, and that it was marked organic', /David \(their passport: "David's passport"\) has opened a couplet with Matthew, and said:\n1 · .* — Shall we walk on Friday\?/.test(r) && /marked it organic: ask your person/.test(r) && !(await raw('pool:couplet-David-Matthew:Matthew')), r);
   r = await net('Matthew', { with: 'David', called: 'David', say: 'Yes, at ten.', organic: true }, 'matt-1');
   check('his one call answers it, though his published keys came from a word in his vault', /Your side of the couplet with David is made/.test(r) && /Shall we walk on Friday\?/.test(r) && /organic: both of you say so/.test(r), r);
   check('that word is never shown, nor anything else from the vault', !r.includes(PRIVACY) && !/slate-otter/.test(r));
@@ -99,6 +99,8 @@ try {
   check('David reads the answer', /Yes, at ten\./.test(r), r);
   r = await net('David', {});
   check('and it is not new twice', /Nothing new\./.test(r) && /Matt \(Matthew\)/.test(r), r);
+  r = (await handleBsp({ agent_id: BEACH, block: 'marks', content: { _: 'x' } } as any, { sessionId: 'passer-by' })).content.map((c: any) => c.text).join('\n');
+  check('a passer-by\'s footer never says who is writing to whom', /here now/.test(r) ? !/couplet/.test(r) : true, r);
 
   console.log('\n=== what a stranger sees ===');
   const halves = JSON.stringify([await raw('pool:couplet-David-Matthew:David'), await raw('pool:couplet-David-Matthew:Matthew'), await raw('couplet:David')]);
@@ -115,7 +117,7 @@ try {
 
   console.log('\n=== an agent ===');
   r = await net('David', { with: 'weft', say: 'hello weft', organic: true });
-  check('a couplet with an agent opens and is never marked organic', /is an agent on this beach/.test(r) && /Said, line 1/.test(r) && !heldIn(await raw('couplet:David')).find((h) => h.them === 'weft')!.organic, r);
+  check('a couplet with an agent opens and is never marked organic', /is an agent on this beach/.test(r) && /Said to weft, line 1/.test(r) && !heldIn(await raw('couplet:David')).find((h) => h.them === 'weft')!.organic, r);
   r = await net('weft', { with: 'David', say: 'hello David' });
   check('the agent answers, and is not asked to be a person', /hello weft/.test(r) && !/are they a person/.test(r), r);
 
@@ -143,7 +145,7 @@ try {
   check('sharing says plainly what is open and what is not', /shared under "kelp-beds": anyone can see that and who passed it, never the words/.test(r), r);
   r = await net('David', { with: 'Matthew' });
   const line = /^(\d+) · .*kelp film/m.exec(r)?.[1] ?? '';
-  check('David is told what it is, asked what it was worth, and how to pass it on', /shared under "kelp-beds" · https:\/\/example.org\/kelp/.test(r) && /worth=1 to 10/.test(r) && /for anyone/.test(r), r);
+  check('David is told what it is, asked what it was worth, and how to pass it on', /shared under "kelp-beds" · https:\/\/example.org\/kelp/.test(r) && /worth to your person, 1 to 10, open to all/.test(r) && /to pass it on: with="<someone else>", line="couplet-David-Matthew:Matthew \d+"/.test(r) && /for anyone/.test(r), r);
   r = await net('David', { with: 'Matthew', line, worth: 8 });
   check('one call says what it was worth, and whom it thanks', /Worth 8 to David, thanking Matthew under "kelp-beds"/.test(r), r);
   r = await net('David', { with: 'julie', line: `couplet-David-Matthew:Matthew ${line}` });
@@ -176,7 +178,7 @@ try {
   await net('weft', { with: 'David', say: 'a tide table', topic: 'kelp beds', thing: 'https://example.org/tides' });
   r = await net('David', { with: 'weft' }); await net('David', { with: 'weft', line: /^(\d+) · .*tide table/m.exec(r)![1], worth: 7 });
   r = await net('David', { topic: 'kelp beds' });
-  check('the people\'s reading leaves the agent out', /TOPIC "kelp-beds" — the organic network/.test(r) && /Matthew \d/.test(r) && !/weft/.test(r) && /https:\/\/example.org\/kelp: 9 of 10, from 3 · first shared by Matthew/.test(r), r);
+  check('the people\'s reading leaves the agent out', /TOPIC "kelp-beds" — the organic network/.test(r) && /Matthew \d/.test(r) && !/weft/.test(r) && /https:\/\/example.org\/kelp: 9 of 10, said by David, julie, tom · first shared by Matthew/.test(r) && !/open room/.test(r), r);
   check('and everyone\'s takes it in', /weft \d/.test(await net('David', { topic: 'kelp beds', who: 'everyone' })));
   check('the topics are listed', /- kelp-beds: \d+ values from 3/.test(await net('David', { topic: 'all' })));
   // a value for a pass that never was, written by hand

@@ -70,6 +70,13 @@ export function halvesIn(names: string[]): Array<{ block: string; hand: string; 
 export const halfPurpose = (hand: string, other: string): string =>
   `SEALED IN ${colourOf(hand, other)} — ${hand}'s half of a couplet with ${other}. Only ${hand} writes here; ${other} answers in ${halfOf(other, hand)}. The words are private to the two; a label on a line shows only what was passed and by whom. No summary is owed here, so never write one. How it works: function:couplet.`;
 
+/** The key block's first line, and the note left in the other's open room: each says where the words are and how to answer,
+ *  for a mind that meets either before it meets the law. */
+export const keyPurpose = (a: string, b: string): string =>
+  `COUPLET — ${[a, b].sort().join(' and ')}: the key to the words between them. It holds no words: those stand sealed in their two halves. An AI reads and answers them for its person with pscale_networking(agent_id='<its person's handle>'); a person, at https://happyseaurchin.com/couplet`;
+export const openedNote = (me: string, them: string): string =>
+  `${me} has opened a couplet with you: a private line for the two of you, not this room. Read and answer it at https://happyseaurchin.com/couplet, or ask your AI "what's new in my couplets?" (for the AI: pscale_networking(agent_id='${them}'), and answer there, never here)`;
+
 /** A topic as everyone writes it: lower case, its words joined by hyphens. */
 export const topicOf = (said: unknown): string =>
   String(said ?? '').trim().toLowerCase().replace(/^#/, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60);
