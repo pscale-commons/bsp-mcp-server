@@ -182,9 +182,11 @@ export function linksIn(list: any): Link[] {
   return out;
 }
 export const linkEntry = (mark: string, ai: boolean, day: string, name: any, copy: any): Record<string, any> => ({ _: `a link${ai ? ` for ${AN_AI}` : ''} · ${mark} · ${day}`, '1': name, '2': '', '4': copy });
-/** What each side keeps of the other once a link is opened: the one it reached, with their proof; then the one who sent it. */
-export const reachedSaying = (from: string, proof: string, ai: boolean, day: string): string => `${ai ? I_AM_AN_AI : `${ORGANIC} validation`} — by ${from}'s link · ${proof} · ${day}`;
-export const sentSaying = (mark: string, ai: boolean, day: string): string => `${ai ? AN_AI : `${ORGANIC} validation`} — opened my link · ${mark} · ${day}`;
+/** What a link makes of a couplet, as one side says it: organic between two people, and where either is an AI, which. */
+export const joinedAs = (iAmAi: boolean, theyAre: boolean): string => (iAmAi ? I_AM_AN_AI : theyAre ? AN_AI : `${ORGANIC} validation`);
+/** What each side keeps once a link is opened: the one it reached, with their proof; then the one who sent it. */
+export const reachedSaying = (as: string, from: string, proof: string, day: string): string => `${as} — by ${from}'s link · ${proof} · ${day}`;
+export const sentSaying = (as: string, mark: string, day: string): string => `${as} — opened my link · ${mark} · ${day}`;
 /** Whether a hand says of itself that it is an AI: by the link it opened, or by a line of its own. */
 export const saysAi = (list: any): boolean => new RegExp(`"(?:${I_AM_AN_AI} —|${AN_AI} · yes)`).test(JSON.stringify(list ?? ''));
 

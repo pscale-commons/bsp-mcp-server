@@ -176,6 +176,8 @@ try {
   check('a link for an AI marks the couplet so, on both sides', /for egg-one, an AI, good once/.test(ai.made) && /Opened as an AI/.test(ai.opened) && /marked as with an AI/.test(ai.told) && (await entry('David', 'egg-one')).ai && !(await entry('David', 'egg-one')).organic && saysAi(await raw('couplet:egg-one')), JSON.stringify(ai));
   const odd = await joined('David', 'weft');
   check('an AI the beach lists is one whatever the link said', /Opened as an AI/.test(odd.opened) && (await entry('David', 'weft')).ai, JSON.stringify(odd));
+  const fromAi = await joined('egg-one', 'tom');
+  check('nor does a link an AI sends make anything organic', /egg-one is an AI, and sent this to your person/.test(fromAi.opened) && (await entry('tom', 'egg-one')).ai && !(await entry('tom', 'egg-one')).organic && /^I am an AI — opened my link/.test((await entry('egg-one', 'tom')).said), JSON.stringify(fromAi));
   await joined('David', 'robot');
   check('one nobody has named is taken for a person, by a link sent as to a person', (await entry('David', 'robot')).organic && !saysAi(await raw('couplet:robot')));
   r = await net('robot', { ai: true });

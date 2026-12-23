@@ -39,7 +39,7 @@ import { handleBsp } from './bsp.js';
 import {
   LINE_MAX, colourOf, halfOf, listOf, valuedOf, lineAt, readLineAddress, otherOf, halvesIn, halfPurpose, keyPurpose, openedNote, topicOf,
   linesOf, labelOf, labelNode, heldIn, carriesIn, countedFrom, keepNode, keepsIn, worthOf, sqOf, pairOf,
-  linksIn, linkEntry, linkMark, linkProof, linkTo, readLink, reachedSaying, sentSaying, saysAi, PAGE, AN_AI,
+  linksIn, linkEntry, linkMark, linkProof, linkTo, readLink, joinedAs, reachedSaying, sentSaying, saysAi, PAGE, AN_AI,
   type Held, type Keep, type Label, type Line, type Link,
 } from '../couplet.js';
 
@@ -419,16 +419,17 @@ async function makeLink(h: Hand, name: string | undefined, want: string | undefi
 async function openLink(h: Hand, l: NonNullable<ReturnType<typeof readLink>>, iAmAi: boolean, called: string | undefined): Promise<string> {
   const { origin, me } = h, mark = await linkMark(l.K);
   if (l.from === me) throw new Told(`${me} made that link: it is for whoever ${me} sends it to.`);
-  const link = linksIn(await load(origin, listOf(l.from)).catch(() => null)).find((x) => x.mark === mark);
+  const theirs = await load(origin, listOf(l.from)).catch(() => null), link = linksIn(theirs).find((x) => x.mark === mark);
   if (!link) throw new Told(`No such link of ${l.from}'s stands here. Ask them for another.`);
   if (link.done.startsWith(`opened by ${me} ·`)) return `${me} has opened this link already.`;
   if (link.done) throw new Told(`That link is spent (${link.done}). Ask ${l.from} for another, and tell them, if it was not your person who opened it.`);
   const want = nameIn(link, l.K)[1];
   if (want && want !== me) throw new Told(`That link is for ${want}, and this is ${me}.`);
-  const ai = link.ai || iAmAi || (await beachSays(origin)).agents.has(me.toLowerCase());
+  const { agents } = await beachSays(origin), ai = link.ai || iAmAi || agents.has(me.toLowerCase()), sender = agents.has(l.from.toLowerCase()) || saysAi(theirs);
   const { held } = await mySide(h, l.from, called);
-  await setInList(h, held.slot, '2', reachedSaying(l.from, await linkProof(l.K, me, l.from), ai, today()));
+  await setInList(h, held.slot, '2', reachedSaying(joinedAs(ai, sender), l.from, await linkProof(l.K, me, l.from), today()));
   return ai ? `Opened as ${AN_AI}: the couplet with ${l.from} is made, as private as any, and ${me} is never counted among the people.`
+    : sender ? `Opened: ${l.from} is ${AN_AI}, and sent this to your person. The couplet is made, as private as any, and marked as with ${AN_AI}.`
     : `Opened: ${l.from} sent this to your person, and will see that ${me} is the handle it reached. The couplet with ${l.from} is organic as soon as ${l.from}'s page or AI has looked.`;
 }
 
@@ -463,11 +464,11 @@ async function settle(h: Hand): Promise<{ back: string[]; out: string[] }> {
       back.push(`The link your person sent ${name} ${wrong}. They can ask ${name} what happened, outside the beach, and send another.`);
       continue;
     }
-    const ai = link.ai || (await beachSays(h.origin)).agents.has(x.toLowerCase());
-    const { held } = await mySide(h, x, name);
-    await setInList(h, held.slot, '2', sentSaying(link.mark, ai, today()));
+    const { agents } = await beachSays(h.origin), ai = link.ai || agents.has(x.toLowerCase());
+    const { held, list } = await mySide(h, x, name), iAm = agents.has(h.me.toLowerCase()) || saysAi(list);
+    await setInList(h, held.slot, '2', sentSaying(joinedAs(iAm, ai), link.mark, today()));
     await setInList(h, link.slot, '2', `opened by ${x} · ${today()}`);
-    back.push(`${name} opened your person's link, as ${x}${ai ? `: the couplet is marked as with ${AN_AI}` : ', so the couplet is organic'}. If ${x} is not ${name}'s handle: with="${x}", link="undo".`);
+    back.push(`${name} opened your person's link, as ${x}${ai || iAm ? `: the couplet is marked as with ${AN_AI}` : ', so the couplet is organic'}. If ${x} is not ${name}'s handle: with="${x}", link="undo".`);
   }
   return { back, out };
 }
