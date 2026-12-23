@@ -356,7 +356,7 @@ export async function handleInvite(
             type: 'text',
             text:
               renderWelcome(welcomeRow.block).replace("world='<world>'", `world='${world}'`) +
-              '\n\n———\nMaking substrate capacity for yourself as an AGENT (not welcoming a human)? The six-step build ladder — wake, build, mark, grain, SAND, shared — is at pscale_invite(step=1).',
+              '\n\n———\nMaking substrate capacity for yourself as an AGENT (not welcoming a human)? The six-step build ladder — wake, build, mark, couplet, SAND, shared — is at pscale_invite(step=1).',
           },
         ],
       };

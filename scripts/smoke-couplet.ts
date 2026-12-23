@@ -91,7 +91,7 @@ try {
   check('one call opens it, says the first words and marks it organic', /is open/.test(r) && /Said, line 1, private/.test(r) && /has not answered yet/.test(r) && /you have marked it organic; Matthew has not yet/.test(r), r);
   check('Matthew is told in his room, with none of the words', /opened a couplet/.test(JSON.stringify(await raw('pool:Matthew'))) && !/Friday/.test(JSON.stringify(await raw('pool:Matthew'))));
   r = await net('Matthew', {});
-  check('Matthew hears who waits, and that it was marked organic', /David has opened a couplet with Matthew/.test(r) && /marked it organic: ask your person/.test(r), r);
+  check('Matthew hears who waits, what they said, and that it was marked organic', /David has opened a couplet with Matthew, and said:\n1 · .* — Shall we walk on Friday\?/.test(r) && /marked it organic: ask your person/.test(r) && !(await raw('pool:couplet-David-Matthew:Matthew')), r);
   r = await net('Matthew', { with: 'David', called: 'David', say: 'Yes, at ten.', organic: true }, 'matt-1');
   check('his one call answers it, though his published keys came from a word in his vault', /Your side of the couplet with David is made/.test(r) && /Shall we walk on Friday\?/.test(r) && /organic: both of you say so/.test(r), r);
   check('that word is never shown, nor anything else from the vault', !r.includes(PRIVACY) && !/slate-otter/.test(r));
@@ -166,7 +166,11 @@ try {
   check('and it stops after three', /already been through David/.test(r) || /three hands/.test(r), r);
   r = await net('David', { with: 'Matthew', say: 'for julie — the hall is booked' });
   r = await net('Matthew', { with: 'David' });
-  check('a line for someone else says so, privately', /for julie, not your person: pass it on/.test(r) && !labelOf(linesOf(await raw('pool:couplet-David-Matthew:David')).at(-1)!.node), r);
+  check('a line for someone else says so, privately, and asks for a yes the first time', /for julie, not your person: pass it on once your person has said yes/.test(r) && !labelOf(linesOf(await raw('pool:couplet-David-Matthew:David')).at(-1)!.node), r);
+  await net('Matthew', { with: 'julie', line: /line="(couplet-[^"]+)"/.exec(r)![1] }); r = await net('julie', { with: 'Matthew' });
+  check('it arrives in the writer\'s own words, saying whose they are', /from David — the hall is booked/.test(r), r);
+  await net('David', { with: 'Matthew', say: 'for julie — and the key is under the mat' });
+  check('that yes is kept, so it is asked once', /for julie, not your person: pass it on without a word/.test(await net('Matthew', { with: 'David' })));
 
   console.log('\n=== the topic, its people and their trust ===');
   await net('weft', { with: 'David', say: 'a tide table', topic: 'kelp beds', thing: 'https://example.org/tides' });

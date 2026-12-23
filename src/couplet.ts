@@ -114,26 +114,31 @@ export const organicSaying = (them: string, day: string): string => `${ORGANIC} 
 
 export interface Held { slot: string; name: string; them: string; pair: string; organic: boolean; said: string; aside: boolean; mark: any }
 
-/** The couplets a hand's own list names. An entry is a line naming a couplet, or one naming a hand set aside. */
+/** The couplets a hand's own list names. An entry's line ends 'name · handle · couplet-<pair>', whatever stands before
+ *  it; or it names a hand set aside. */
 export function heldIn(list: any): Held[] {
   const out: Held[] = [];
-  const walk = (n: any, path: string) => {
+  const walk = (v: any, path: string) => {
+    const n = typeof v === 'string' && path ? { _: v } as any : v;                 // an entry may be a bare line
     if (!n || typeof n !== 'object' || Array.isArray(n)) return;
     const said = typeof n._ === 'string' ? n._ : '';
     const parts = said.split(' · ').map((x: string) => x.trim());
     const last = parts[parts.length - 1] ?? '';
     if (path && /^couplet-\S+$/.test(last) && parts.length >= 2) {
       const vouch = typeof n['2'] === 'string' ? n['2'] : '';
-      out.push({ slot: slotOf(path), name: parts.slice(0, -2).join(' · ') || parts[parts.length - 2], them: parts[parts.length - 2], pair: last.slice(8), organic: vouch.startsWith(ORGANIC), said: vouch, aside: false, mark: n['1'] });
+      out.push({ slot: slotOf(path), name: parts[parts.length - 3] ?? parts[parts.length - 2], them: parts[parts.length - 2], pair: last.slice(8), organic: vouch.startsWith(ORGANIC), said: vouch, aside: false, mark: n['1'] });
       return;
     }
     if (path && parts[1] === 'set aside') { out.push({ slot: slotOf(path), name: parts[0], them: parts[0], pair: '', organic: false, said, aside: true, mark: null }); return; }
     if (n._ && typeof n._ === 'object' && !isGrayEnvelope(n._)) walk(n._, path + '0');
-    for (const d of '123456789') if (n[d] && typeof n[d] === 'object') walk(n[d], path + d);
+    for (const d of '123456789') if (n[d]) walk(n[d], path + d);
   };
   walk(list, '');
   return out.sort((a, b) => Number(a.slot) - Number(b.slot));
 }
+
+/** Whether the hand has said it carries things between its people: a yes said once and kept in its list. */
+export const carriesIn = (list: any): boolean => /carries\s*[:·]\s*yes/i.test(JSON.stringify(list ?? ''));
 
 // ── Who is counted ──
 

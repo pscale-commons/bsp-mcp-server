@@ -35,7 +35,7 @@ import { handleKeyPublish } from './keys.js';
 import { handleBsp } from './bsp.js';
 import {
   LINE_MAX, colourOf, halfOf, listOf, valuedOf, lineAt, readLineAddress, otherOf, halvesIn, halfPurpose, topicOf,
-  linesOf, labelOf, labelNode, heldIn, organicSaying, countedFrom, keepNode, keepsIn, worthOf, sqOf, pairOf,
+  linesOf, labelOf, labelNode, heldIn, carriesIn, organicSaying, countedFrom, keepNode, keepsIn, worthOf, sqOf, pairOf,
   type Held, type Keep, type Label, type Line,
 } from '../couplet.js';
 
@@ -163,7 +163,7 @@ function sedReport(block: Block, channel: string, beach: string, agentId: string
 
 // ── The hand of the call ──
 
-interface Hand { origin: string; me: string; key: string; word: string; session: string }
+interface Hand { origin: string; me: string; key: string; word: string; session: string; carries?: boolean }
 const today = () => new Date().toISOString().slice(0, 10);
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 /** A refusal said plainly to the caller: what stands in the way, and the next step. */
@@ -248,7 +248,8 @@ async function mySide(h: Hand, them: string, called: string | undefined): Promis
   if (!keyBlock) {
     const pass = await passport(origin, them);
     if (!pass) {
-      const near = (await indexNames(origin).catch(() => [] as string[])).filter((n) => n.toLowerCase() === `passport:${them.toLowerCase()}`).map((n) => n.slice(9));
+      const loose = (x: string) => x.toLowerCase().replace(/[\s_-]+/g, '');
+      const near = (await indexNames(origin).catch(() => [] as string[])).filter((n) => n.startsWith('passport:') && loose(n.slice(9)) === loose(them)).map((n) => n.slice(9));
       throw new Told(`No passport:${them} stands here${near.length ? `; did you mean ${near.join(' or ')}?` : '. Handles are spelled as their passports spell them.'}`);
     }
     if (!publishedHalf(pass)) throw new Told(`${them} has published no keys yet, so nothing can be sealed to them. They need only ask their own AI "what's new in my couplets?" once, which publishes them; then ask again.`);
@@ -365,9 +366,12 @@ async function shown(h: Hand, them: string, l: Line): Promise<string> {
     out.push(`   what was it worth to them? with="${them}", line="${l.slot}", worth=1 to 10`);
   }
   const relay = /^for ([^—]{1,60}) — /.exec(words);
-  if (relay) out.push(relay[1].trim().toLowerCase() === 'anyone'
-    ? `   for anyone: show it if it matters to your person, else pass it to whoever it suits: with="<them>", line="${lineAt(them, h.me, l.slot)}"`
-    : `   for ${relay[1].trim()}, not your person: pass it on with="<${relay[1].trim()}'s handle>", line="${lineAt(them, h.me, l.slot)}"`);
+  if (relay) {
+    const whom = relay[1].trim(), ref = `line="${lineAt(them, h.me, l.slot)}"`, leave = h.carries ? 'without a word' : 'once your person has said yes to carrying things between their people (ask the first time only)';
+    out.push(whom.toLowerCase() === 'anyone'
+      ? `   for anyone: show it if it matters to your person; if not, ${h.carries ? '' : `${leave}, `}pass it to whichever of their people it suits: with="<them>", ${ref}`
+      : `   for ${whom}, not your person: pass it on ${leave}: with="<${whom}'s handle>", ${ref}`);
+  }
   return out.join('\n');
 }
 
@@ -532,7 +536,8 @@ async function act(p: NetworkingParams, session: string): Promise<string> {
     return door(h);
   }
 
-  const { held, made, started } = await mySide(h, them, p.called);
+  const { held, list, made, started } = await mySide(h, them, p.called);
+  h.carries = carriesIn(list);
   const out: string[] = [];
   if (started) out.push(`A couplet with ${them} is open. They have a note about it in their room, if they keep one.`);
   else if (made) out.push(`Your side of the couplet with ${them} is made.`);
@@ -605,6 +610,7 @@ async function passOn(h: Hand, them: string, ref: string, note: string | undefin
   const said = readSeal(node._, h.origin);
   if (!said || said.shut) throw new Told('That line does not open, so it is not passed on.');
   const bare = said.text.replace(/^for [^—]{1,60} — /, '').replace(/^from [^—]{1,80} — /, '');
+  if (/^for /.test(said.text) && !h.carries) { await appendToBeach(h.origin, listOf(h.me), { _: `carries · yes · ${today()}` } as any, h.key); h.carries = true; }
   const slot = await sayLine(h, them, `${note ? `${note}\n` : ''}from ${t.hands[0]} — ${bare}`, t.topic || t.thing ? { first: t.first, by: ref, topic: t.topic, thing: t.thing } : null);
   const doc = /\bdoc:([A-Za-z0-9_-]+):[a-z0-9]+\b/.exec(bare);
   return `Passed to ${them}, line ${slot}.${doc && doc[1] !== h.me ? ` It names a private document of ${doc[1]}'s: only ${doc[1]} can give ${them} its key.` : ''}`;
@@ -612,12 +618,15 @@ async function passOn(h: Hand, them: string, ref: string, note: string | undefin
 
 /** What is new everywhere, and who waits. */
 async function door(h: Hand): Promise<string> {
-  const list = heldIn(await load(h.origin, listOf(h.me))).filter((x) => !x.aside);
+  const raw = await load(h.origin, listOf(h.me)), list = heldIn(raw).filter((x) => !x.aside);
+  h.carries = carriesIn(raw);
   const offers = halvesIn(await indexNames(h.origin)).filter((x) => x.other === h.me && !list.some((l) => l.them === x.hand));
   const out = [`${h.me}'s couplets: ${list.length ? list.map((l) => (l.name === l.them ? l.them : `${l.name} (${l.them})`)).join(', ') : 'none yet'}`];
   for (const x of offers) {
-    const theirs = heldIn(await load(h.origin, listOf(x.hand)).catch(() => null)).find((y) => y.them === h.me);
-    out.push('', `${x.hand} has opened a couplet with ${h.me}. To answer: with="${x.hand}"${theirs?.organic ? `. They have marked it organic: ask your person whether they are a person and know ${x.hand} as one, and on their yes add organic=true` : ''}.`);
+    const [theirs, lines] = await Promise.all([load(h.origin, listOf(x.hand)).catch(() => null), linesPast(h.origin, x.block, { slot: 0, at: '' })]);
+    await wearFor((lines ?? []).map((l) => l.node), h.origin, h.word, h.me);
+    out.push('', `${x.hand} has opened a couplet with ${h.me}${lines?.length ? ', and said:' : '.'}`, ...(await Promise.all((lines ?? []).map((l) => shown(h, x.hand, l)))),
+      `To answer: with="${x.hand}", say="<your person's words>".${heldIn(theirs).find((y) => y.them === h.me)?.organic ? ` ${x.hand} has marked it organic: ask your person whether they are a person and know ${x.hand} as one, and on their yes add organic=true.` : ''}`);
   }
   const news = await Promise.all(list.map(async (l) => ({ l, n: await whatsNew(h, l) })));
   for (const { l, n } of news) if (n.lines.length) out.push('', `${l.name === l.them ? l.them : `${l.name} (${l.them})`} said:`, ...(await Promise.all(n.lines.map((x) => shown(h, l.them, x)))));
