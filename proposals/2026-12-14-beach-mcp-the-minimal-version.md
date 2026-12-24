@@ -7,7 +7,7 @@ _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in t
 David told someone new to look for the beach MCP in his Claude, and he could not find it.
 
 - **The wrong name was ours.** On 14 December David answered "Beach MCP, the right name, yes" ("David's answers", below). The listing text we wrote for pasting on 17 December said "The beach" all the same, and so it was published. A name David has chosen goes into the text David pastes word for word.
-- **David changes the shown name** at https://claude.ai/directory/manage. A published name's change goes back for review, and the old name stands until then. The slug, `beach-mcp`, was right, and is fixed for good.
+- **David changed the shown name** to Beach MCP the same day, at https://claude.ai/directory/manage: "it has to go through a process of checking before it validates it". The old name stands until that review is done. The slug, `beach-mcp`, was right, and is fixed for good.
 - **What found it, tried on 24 December:**
   - Claude asked in a chat: not found under four names. Its search says of itself that it "covers only a part of the connector directory".
   - The directory's own search box: not tried, since claude.ai refuses a cloud seat. Others report that it finds listings like this one (https://github.com/anthropics/claude-ai-mcp/issues/954).
@@ -19,7 +19,8 @@ David told someone new to look for the beach MCP in his Claude, and he could not
 - **On the public registry since 24 December, 17:44 UTC, at David's "Okay, yeah, please do. Put them up there":** `io.github.pscale-commons/beach-mcp` 0.1.0, titled "Beach MCP" (https://registry.modelcontextprotocol.io/v0/servers?search=beach-mcp).
   - "Listed", below, speaks of this entry as standing on 17 December. It wasn't: nobody had ever run the publish workflow, and its first run failed. It asked for the publisher as `x86_64`, while the releases are named `amd64`.
   - The workflow now takes one fixed release of the publisher and checks its signature before running it, as the registry's own guide asks. A later release is a change to `MCP_PUBLISHER_VERSION`, made on purpose.
-  - The full connector's entry there is still 0.4.0, from July. Its newer words, 0.4.1, were merged on 15 December (#667) and wait for a run with the folder `.`.
+  - The full connector's newer words, `io.github.pscale-commons/bsp-mcp` 0.4.1, went up at 17:50 the same way, with the folder `.`. Both runs were the first step "after merging" of #667, on 15 December, and nobody had taken it.
+  - Who reads this list: other lists and marketplaces, which its guide expects to copy it about once an hour, and through them people and apps. Claude's own directory is separate, and this changes nothing in its search.
 - **Changed here:** `PRIVACY.md` (the policy the listing links to) gives both names; `beach-mcp/README.md` (the listing's documentation page) opens with the name and the one address. Nothing under `src/` or `docs/` changes, so nothing redeploys, and no tool's words change, so nobody's Always allow is reset.
 
 ## A members' beach (17 December 2026, at David's "Make the change")
