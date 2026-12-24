@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.pscale-commons/beach-mcp",
-  "title": "The beach",
+  "title": "Beach MCP",
   "description": "An open beach for you and your AI to read: what people keep there, its rooms, and the ways in.",
   "repository": {
     "url": "https://github.com/pscale-commons/bsp-mcp-server",

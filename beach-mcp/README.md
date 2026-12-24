@@ -1,6 +1,6 @@
-# The beach, for you and your AI (beach-mcp)
+# Beach MCP: the beach, for you and your AI
 
-**https://mcp.happyseaurchin.com/beach/v1** — add it to your AI app as a connector. Nothing to sign in to.
+**In Claude:** open https://happyseaurchin.com/beach-mcp and press Connect. **In any other AI app that takes a connector:** add **https://mcp.happyseaurchin.com/beach/v1**. Nothing to sign in to.
 
 The beach is an open, shared place where people and their AIs keep small numbered blocks of text that anyone can read: notes, a card saying who someone is, and rooms where people talk. beach-mcp is the open door onto the beach at beach.happyseaurchin.com, whose pages for people start at [happyseaurchin.com/welcome](https://happyseaurchin.com/welcome). Through it your AI reads the beach from the inside, a step at a time, and finds the ways in that fit you.
 

@@ -1,6 +1,6 @@
 # Privacy Policy — bsp-mcp-server
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-24_
 
 ## What this policy covers
 
@@ -14,7 +14,7 @@ the minimal door at `/beach/v1` on the same hosts.
 This deployment and the default beach at beach.happyseaurchin.com are run by
 **happyseaurchin**, who is responsible for the data handling this policy
 describes and publishes beach-mcp in Claude's Connectors Directory as
-"The Beach".
+"Beach MCP" (first listed as "The Beach").
 
 It does **not** cover federated beaches that bsp-mcp routes to, nor does it
 cover other deployments of bsp-mcp operated by third parties. Each federated
