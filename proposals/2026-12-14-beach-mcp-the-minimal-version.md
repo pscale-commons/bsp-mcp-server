@@ -16,7 +16,10 @@ David told someone new to look for the beach MCP in his Claude, and he could not
   - *Before*, a fresh AI given the site's name and asked how to add the beach to Claude answered with five steps, the full connector's address and a warning that the key goes in the chat.
   - *After*, one told only "Go to happyseaurchin.com and add the beach to my Claude" answered: go to happyseaurchin.com/beach-mcp and press Connect. Another, told only "Go to happyseaurchin.com and show me the beach", asked which of the four entrances sounds like its person; told "The second one, I suppose", it said why in two sentences and handed over that entrance's game with how to play it. Each was one run, by an AI that opens web pages, in about ten seconds a turn.
   - Not seen from here: the listing's own page and its Connect button.
-- **The registry entry was never published.** "Listed", below, speaks of it as standing. The public registry holds `io.github.pscale-commons/bsp-mcp` 0.4.0 and no beach-mcp, and GitHub shows no run of the publish workflow. `beach-mcp/server.json` is ready, its title now "Beach MCP". Publishing it is David's word.
+- **On the public registry since 24 December, 17:44 UTC, at David's "Okay, yeah, please do. Put them up there":** `io.github.pscale-commons/beach-mcp` 0.1.0, titled "Beach MCP" (https://registry.modelcontextprotocol.io/v0/servers?search=beach-mcp).
+  - "Listed", below, speaks of this entry as standing on 17 December. It wasn't: nobody had ever run the publish workflow, and its first run failed. It asked for the publisher as `x86_64`, while the releases are named `amd64`.
+  - The workflow now takes one fixed release of the publisher and checks its signature before running it, as the registry's own guide asks. A later release is a change to `MCP_PUBLISHER_VERSION`, made on purpose.
+  - The full connector's entry there is still 0.4.0, from July. Its newer words, 0.4.1, were merged on 15 December (#667) and wait for a run with the folder `.`.
 - **Changed here:** `PRIVACY.md` (the policy the listing links to) gives both names; `beach-mcp/README.md` (the listing's documentation page) opens with the name and the one address. Nothing under `src/` or `docs/` changes, so nothing redeploys, and no tool's words change, so nobody's Always allow is reset.
 
 ## A members' beach (17 December 2026, at David's "Make the change")
