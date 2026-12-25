@@ -58,7 +58,7 @@ A private talk is four blocks where an open one is three:
 
 ## Checked
 
-`happyseaurchin-home/scripts/smoke-convo-private.mjs`: the real pages in headless Chromium, the real beach handler and the real connector (as deployed today), all on one machine. 80 checks, among them: no request that left a phone carried a word said, a name or the key; a wrong key opens nothing and is never sent; keel, let in by name, reads the talk and its own note is sealed; a stranger's AI reads that the lines are sealed; an AI given the key reads and cannot write; a talk opened on purpose is written as talks were; deleting takes every block. The two doors' checks and the news's pass, and 216 screens were measured at seven sizes. Not yet tried: a real phone, and a real talk.
+`happyseaurchin-home/scripts/smoke-convo-private.mjs`: the real pages in headless Chromium, the real beach handler and the real connector (as deployed today), all on one machine. 87 checks, among them: no request that left a phone carried a word said, a name or the key; a wrong key opens nothing and is never sent; keel, let in by name, reads the talk and its own note is sealed; a stranger's AI reads that the lines are sealed; an AI given the key reads and cannot write; a talk opened on purpose is written as talks were; deleting takes every block. The two doors' checks and the news's pass, and 216 screens were measured at seven sizes. Not yet tried: a real phone, and a real talk.
 
 ## The law, once the page is live
 
@@ -79,6 +79,13 @@ The page and the law change together, so these are written when the change is me
 **9, added at its end:** what was built, as here, with the pull requests' numbers.
 
 **`function:sea` 2.1,** at 'A TALK recorded while the swimmer is in the water': 'An OPEN talk …'; and at that sentence's end, 'A private talk, as every new one is since 25 December 2026, is put nowhere: the line would say in the open who is in it, and where.' **5,** after '&talk=<name>': 'and, for a private talk, its key after a # (function:convo 5.3)'.
+
+**`spine:convo-app`,** which its page, happyseaurchin.com/convo-app, draws live:
+- 1.4, from 'Not private yet': 'Not open, unless its recorder opens it before the first press: each line is sealed on the phone that heard it, and only the people taking part, and an AI one of them let in, can read it (function:convo 5.3). Either way the recorder tells the table before pressing.'
+- 1.58, at its opening: 'one key per talk, made by the recording device as the beach makes a key a person needs (ways:key 6): three digits and three words for a private talk, which it opens, joins and deletes; two words for an open one, which it joins and deletes. It latches the talk …'
+- 1.593, at its opening: 'the switch gives each person control of their own record; whether the words are private is the talk's (function:convo 5.3), and in an open one they stand on the open beach while they stand.'
+- 1.111117: 'sealing a talk that was recorded open; an analysis that tells an app when to speak, …' as it stands from there.
+- a line for 25 December under 1.7, its log.
 
 ## Not built, and why
 
