@@ -2,14 +2,14 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.pscale-commons/beach-mcp",
   "title": "Beach MCP",
-  "description": "An open beach for you and your AI to read: what people keep there, its rooms, and the ways in.",
+  "description": "An open beach for you and your AI: read it freely, and keep notes, a card and words in rooms there.",
   "repository": {
     "url": "https://github.com/pscale-commons/bsp-mcp-server",
     "source": "github",
     "subfolder": "beach-mcp"
   },
   "websiteUrl": "https://github.com/pscale-commons/bsp-mcp-server/tree/main/beach-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "remotes": [
     {
       "type": "streamable-http",

@@ -1,6 +1,6 @@
 # Privacy Policy — bsp-mcp-server
 
-_Last updated: 2026-12-24_
+_Last updated: 2026-12-25_
 
 ## What this policy covers
 
@@ -64,10 +64,19 @@ tool through this connector, one of two things happens:
    name has a passport there, the line ends "Brought to the beach by
    <that name>", in public like the rest of the line, and theirs to change.
 
-5. **beach-mcp.** `/beach/v1` only reads. It asks for no name and no key,
-   writes nothing and stores nothing. It never reads a block that holds keys
-   (`vault:`, `fingerprints:`) and reaches only the default beach and the
-   beaches beneath it.
+5. **beach-mcp.** `/beach/v1` reads for anyone, asking for no name and no key.
+   To write, a person signs in once: they give their name and passphrase, or
+   make a name, on the router's own page, exactly as for the hidden keys
+   above, and their client receives a token bound to this one address. From
+   then on it writes what the person's AI is asked to write, on the default
+   beach and the beaches beneath it: in blocks named for that person, and in
+   open rooms under their name. What it writes can be read by anyone, unless
+   the call says it is for the person alone; such a line is sealed with a key
+   derived from their passphrase before it is sent to the beach, which stores
+   only the sealed text. The router keeps nothing of either. beach-mcp never
+   reads or writes a block that holds keys (`vault:`, `fingerprints:`), and
+   none of its tools takes a passphrase. The person ends the connection at
+   `/fingerprints/<name>`, and changes what they wrote with the same name.
 
 6. **The reflection.** Calls through the full addresses note which block was
    read or written, at which beach, with a handle where one was given, in the
@@ -101,8 +110,9 @@ operated by happyseaurchin; subject to its own retention model).
   arguments are forwarded verbatim to the federated beach. The beach computes
   the lock hash under its salt namespace; bsp-mcp never sees or stores the
   hash, and discards the cleartext immediately after forwarding. A key hidden
-  on the router's page is kept only as the sealed copy described above, on the
-  person's own beach; beach-mcp takes no passphrase, and no key of any kind.
+  on the router's page, at beach-mcp's Connect button among them, is kept only
+  as the sealed copy described above, on the person's own beach. No beach-mcp
+  tool takes a passphrase.
 
 ## What bsp-mcp logs (operationally)
 

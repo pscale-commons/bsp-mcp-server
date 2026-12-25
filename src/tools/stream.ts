@@ -82,7 +82,7 @@ import { nameAtTheDoor, noteLook, reflect } from '../looks.js';
 import { rideOrientation } from '../orientation.js';
 import { followsOf, lensLaw, lensVoice, composeLensMedium } from './lens.js';
 import { raised, nodeAt, linesAt, dotted, type CrossLine } from '../cross.js';
-import { atTheDoor, mintedLine, isDoorRefusal, refusedAtDoor, type Door } from '../pass.js';
+import { atTheDoor, doorHere, mintedLine, isDoorRefusal, refusedAtDoor, type Door } from '../pass.js';
 import { handOf } from '../looks.js';
 import { colourBlockName, isGrayEnvelope, type GrayEnvelope } from '../keys.js';
 import { sealer, colourLine, colourOfLaw, voicedIn, wearFor, readSeal, type Sealed } from '../colour.js';
@@ -1537,7 +1537,8 @@ async function handleStreamEngageInner(params: StreamEngageParams, extra?: { ses
 
 /** The stream engage stands at the door as the hand it names (src/pass.ts). */
 export async function handleStreamEngage(params: StreamEngageParams, extra?: { sessionId?: string }) {
-  const door: Door = { session: extra?.sessionId, handles: [(params as any).handle, handOf(extra?.sessionId)], secret: (params as any).secret };
+  // A caller with no session of its own is answered at the door it stands at already, as handleBsp is (src/beach.ts, apart).
+  const door: Door = { session: extra?.sessionId ?? doorHere()?.session, handles: [(params as any).handle, handOf(extra?.sessionId)], secret: (params as any).secret };
   let res: any;
   try {
     res = await atTheDoor(door, () => handleStreamEngageInner(params, extra));

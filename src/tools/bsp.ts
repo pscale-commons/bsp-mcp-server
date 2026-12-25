@@ -224,7 +224,7 @@ import {
 } from '../keys.js';
 import { colourTurns, keyOfTurn, sealInColour, colourLine, openWorn, wearFor } from '../colour.js';
 import { envelopeOf } from '../bsp-fn.js';
-import { atTheDoor, mintedLine, isDoorRefusal, refusedAtDoor, type Door } from '../pass.js';
+import { atTheDoor, doorHere, mintedLine, isDoorRefusal, refusedAtDoor, type Door } from '../pass.js';
 import { handOf } from '../looks.js';
 import { sealingKey, signedSealNote } from '../signin.js';
 
@@ -1152,7 +1152,14 @@ export async function handleBsp(
   // THE DOOR: this call stands with the hand it acts as and the latch proof it
   // carried, so a members' beach that refuses it is proved once and the pass kept
   // for the session (src/pass.ts; protocol 2.8). Never enc_secret: a seal proves nothing.
-  const door: Door = { session: extra?.sessionId, handles: [handOf(extra?.sessionId), handleOfBlock(params.block ?? '')], secret: params.secret };
+  // A caller that already stands at a door, with no session of its own to give, is answered at that one: what this call
+  // opens or proves is kept there, never where every sessionless caller would find it (src/beach.ts, apart).
+  const outer = extra?.sessionId ? undefined : doorHere();
+  const door: Door = {
+    session: extra?.sessionId ?? outer?.session,
+    handles: [handOf(extra?.sessionId), handleOfBlock(params.block ?? ''), ...(outer?.handles ?? [])],
+    secret: params.secret ?? outer?.secret,
+  };
   let res: { content: { type: 'text'; text: string }[] };
   try {
     res = await atTheDoor(door, () => handleBspInner(params, extra?.sessionId));

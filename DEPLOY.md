@@ -136,16 +136,16 @@ Your router has four addresses:
 | `https://<router>/mcp/v1` | nobody: reads are free, and each write carries its own `secret` | nothing |
 | `https://<router>/mcp/v1/me` | the handle typed on your router's page at first connection | `BSP_SIGNIN_SECRET` |
 | `https://<router>/mcp/v1/as/<handle>` | that handle, fixed in the address | `BSP_SIGNIN_SECRET` |
-| `https://<router>/beach/v1` | beach-mcp, the minimal door: three tools that read, open, asking for no name and no key | nothing |
+| `https://<router>/beach/v1` | beach-mcp, the minimal door: three tools that read, open to anyone, and three that write as the name given on your router's page at the first write | nothing to read; `BSP_SIGNIN_SECRET` to write |
 
-beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host, and writes nothing. Its welcome, opened a step at a time, is the block `welcome:beach-mcp` on `BEACH_MCP_HOME`, in your own words:
+beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host. It writes only in blocks named for the person signed in, and in open rooms; with no `BSP_SIGNIN_SECRET` it reads and does not write, and says so. A name made on its page stands on `BEACH_MCP_HOME`. Its welcome, opened a step at a time, is the block `welcome:beach-mcp` on `BEACH_MCP_HOME`, in your own words:
 - its underscore says what your beach is;
 - 1 to 8 are the ways in, each one line, with what lies beneath each a level down (links, for instance), each opened by its number;
 - 9 is your own note, never shown.
 
 Write one on your beach. Until you do, `beach_welcome` says the beach keeps no welcome open to everyone yet and points at what it does show everyone (`beach_read` with no block).
 
-At a members' beach (pscale-beach's gate, `BEACH_GATE=members`) the door reads only what your keepers' index marks `beyond`, so mark `welcome:beach-mcp` beyond there, as you would the lighthouse. Of every other block and room it says plainly that it is kept for the beach's members, and how a member and a newcomer come in; it never passes on the gate's own answer, which asks for a passphrase. Its words for the step up still name this beach's pages: https://happyseaurchin.com/make-your-shell, and the mirror at mirror.onen.ai for a room's lines.
+At a members' beach (pscale-beach's gate, `BEACH_GATE=members`) the door reads only what your keepers' index marks `beyond`, so mark `welcome:beach-mcp` beyond there, as you would the lighthouse. Of every other block and room it says plainly that it is kept for the beach's members, and how a member and a newcomer come in; it never passes on the gate's own answer, which asks for a passphrase. A member who has signed in through it reads and writes there as they would anywhere else on your beach. Its words for the step up still name this beach's pages: https://happyseaurchin.com/connect-your-ai and https://happyseaurchin.com/make-your-shell, and the mirror at mirror.onen.ai for a room's lines.
 
 A Claude account can add any one address only once. So `/me` is for your own handle, and `/as/<handle>` is for each further identity on the same account. For example, David connects as himself at `/me` and as weft at `/as/weft`.
 

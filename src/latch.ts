@@ -66,6 +66,11 @@ const refusedAt = new Map<string, Set<string>>();
 /** The form each hand last proved with at a members' beach. */
 const proved = new Map<string, 'latch' | 'word'>();
 
+/** Drop what one session kept here: its reads of a hand's 9, and where it was refused. */
+export function forgetLatches(session: string): void {
+  for (const kept of [nines, refusedAt]) for (const k of [...kept.keys()]) if (k.startsWith(`${session}|`)) kept.delete(k);
+}
+
 async function nineOf(origin: string, hand: string): Promise<any> {
   const k = `${session()}|${at(origin)}|${hand}`;
   if (nines.has(k)) return nines.get(k);

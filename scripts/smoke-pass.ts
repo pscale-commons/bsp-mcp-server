@@ -145,7 +145,9 @@ async function main() {
     const visitor = new Client({ name: 'smoke-pass-visitor', version: '0' });
     await visitor.connect(far);
     const door = async (name: string, args: Record<string, unknown> = {}) => (await visitor.callTool({ name, arguments: args })) as any;
-    const asks = (s: string) => /passphrase|secret|prove your passport|bsp\(/i.test(s);
+    // The gate's own line asks for a passphrase through bsp(), a tool this door has not got. (Its own words may name the
+    // passphrase since 25 December 2026: it is typed on the beach's page, and no tool here takes one.)
+    const asks = (s: string) => /<your passphrase>|secret|prove your passport|bsp\(/i.test(s);
     r = await door('beach_welcome');
     ok('a welcome behind the gate is said to be no welcome open yet, and asks for nothing', r.isError !== true && /keeps no welcome open to everyone yet/.test(text(r)) && !asks(text(r)), text(r));
     r = await door('beach_read', { filter: 'light' });
@@ -163,6 +165,27 @@ async function main() {
     ok('…and a room behind the gate', r.isError === true && text(r) === MEMBERS_ONLY, text(r));
     r = await door('beach_welcome', { name: 'ada' });
     ok('a name whose passport stands behind the gate is never called free', /kept for its members, behind its gate/.test(text(r)) && !/the name is free/.test(text(r)) && !asks(text(r)), text(r));
+
+    // A member signed in through the Connect card: the token's own auth says who they are, as index.ts hands it on.
+    const [near2, far2] = InMemoryTransport.createLinkedPair();
+    const signedServer = createBeachServer({ handle: 'ada', key: 'A1', beach: ORIGIN });
+    await signedServer.connect(near2);
+    const send = far2.send.bind(far2);
+    far2.send = ((m: any, o: any) => send(m, { ...o, authInfo: { token: 't', clientId: 'c', scopes: [], extra: { signedIn: { handle: 'ada', key: 'A1', beach: ORIGIN } } } })) as any;
+    const member = new Client({ name: 'smoke-pass-member', version: '0' });
+    await member.connect(far2);
+    const asAda = async (name: string, args: Record<string, unknown> = {}) => (await member.callTool({ name, arguments: args })) as any;
+    r = await asAda('beach_read', { block: 'days:ada' });
+    ok('a member signed in reads what is kept for the members', r.isError !== true && /a sealed day/.test(text(r)) && !/a pass for/.test(text(r)), text(r));
+    r = await door('beach_read', { block: 'days:ada' });
+    ok('…and the next caller, a stranger, still meets the gate', r.isError === true && text(r) === MEMBERS_ONLY, text(r));
+    r = await asAda('beach_add', { block: 'garden', content: 'beans up', who_can_read: 'anyone' });
+    ok('a member signed in writes there, in a list of their own', r.isError !== true && /^Added to garden:ada, at 1, on /.test(text(r)), text(r));
+    r = await door('beach_read', { block: 'garden:ada' });
+    ok('…which the gate keeps from a stranger, as it keeps the rest', r.isError === true && text(r) === MEMBERS_ONLY, text(r));
+    r = await asAda('beach_welcome');
+    ok("signed in, the welcome says what stands under the member's own name", /under the name ada:/.test(text(r)) && /garden:ada/.test(text(r)), text(r));
+    await member.close();
     await visitor.close();
 
     // The doors' battery, router 1: the play door reads the index through the door, so behind

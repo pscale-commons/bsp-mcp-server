@@ -248,22 +248,44 @@ async function router() {
     ok('the fingerprints page says the beach did not answer', (await fetch(`${O}/fingerprints/ada`)).status === 503);
     ok('/mcp/v1 initializes with no token', (await c.mcp(`${O}/mcp/v1`, init(3))).status === 200);
 
-    console.log('\n=== beach-mcp: open at the first rung, three tools that read, and no sessions ===');
+    console.log('\n=== beach-mcp: reading open, a name asked for at the first write, and no sessions ===');
     const BEACH = `${O}/beach/v1`;
     const toolsOf = async (r: Response) => { const t = await r.text(); return ((JSON.parse(t.includes('data:') ? t.split('data:').pop()! : t).result?.tools ?? []) as any[]).map((x) => x); };
+    const READS = 'beach_read,beach_welcome,room_read', ALL = 'beach_add,beach_read,beach_welcome,beach_write,room_read,room_say';
     const bInit = await c.mcp(BEACH, init(4));
     ok('beach-mcp initializes with no token', bInit.status === 200);
     ok('…and opens no session: no session id comes back', !bInit.headers.get('mcp-session-id'), String(bInit.headers.get('mcp-session-id')));
     const bTools = await toolsOf(await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'tools/list' })));
-    ok('a first request that is not the handshake is served, so a reconnecting client is never refused', bTools.length === 3, JSON.stringify(bTools.map((t) => t.name)));
-    ok('three tools, every one only reading', bTools.map((t) => t.name).sort().join() === 'beach_read,beach_welcome,room_read' && bTools.every((t) => t.annotations?.readOnlyHint === true), bTools.map((t) => t.name).join());
-    ok('no key is asked for: no resource document at its address', (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).status === 404);
-    const bAsk = await fetch(`${O}/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: (await c.register()).client_id, redirect_uri: CB, code_challenge: 'c'.repeat(43), code_challenge_method: 'S256', state: 's', resource: BEACH })}`, { redirect: 'manual' });
-    ok('…and the key page will not take its address', bAsk.status === 302 && (bAsk.headers.get('location') ?? '').includes('error=invalid_target'), `${bAsk.status} ${bAsk.headers.get('location')}`);
+    ok('a first request that is not the handshake is served, so a reconnecting client is never refused', bTools.map((t) => t.name).sort().join() === ALL, bTools.map((t) => t.name).join());
+    ok('three only read, and say so', bTools.filter((t) => t.annotations?.readOnlyHint === true).map((t) => t.name).sort().join() === READS);
+    const hint = (n: string) => bTools.find((t) => t.name === n)?.annotations ?? {};
+    ok('three write: one may replace what stands, two only add', hint('beach_write').destructiveHint === true && hint('beach_add').destructiveHint === false && hint('room_say').destructiveHint === false
+      && ['beach_write', 'beach_add', 'room_say'].every((n) => hint(n).readOnlyHint === false));
+    ok('every tool has a title, and a name of 64 characters at most', bTools.every((t) => t.annotations?.title && t.name.length <= 64));
+    ok('no tool takes a passphrase', !/secret|passphrase|password|new_lock/i.test(JSON.stringify(bTools.map((t) => Object.keys(t.inputSchema?.properties ?? {})))));
+    const bCall = (name: string, args: Record<string, unknown> = {}) => JSON.stringify({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name, arguments: args } });
+    ok('a read is served with no token, whatever comes of it', (await c.mcp(BEACH, bCall('beach_read', { block: 'x' }))).status === 200);
+    for (const [name, args] of [['beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' }], ['beach_write', { block: 'notes', content: 'x', address: '1', who_can_read: 'anyone' }], ['room_say', { room: 'hello', line: 'x' }]] as const) {
+      const r = await c.mcp(BEACH, bCall(name, args));
+      const w = r.headers.get('www-authenticate') ?? '';
+      ok(`${name} with no token → 401, naming beach-mcp's own metadata`, r.status === 401 && /^Bearer /.test(w) && w.includes(`resource_metadata="${O}/.well-known/oauth-protected-resource/beach/v1"`), `${r.status} ${w}`);
+    }
+    ok('a forged token is no sign-in: the write is asked again, the read is served', (await c.mcp(BEACH, bCall('beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' }), 'forged-token-'.repeat(5))).status === 401
+      && (await c.mcp(BEACH, bCall('beach_read', { block: 'x' }), 'forged-token-'.repeat(5))).status === 200);
+    const bprm = await (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).json();
+    ok("beach-mcp's resource is its address as entered, its server this router", bprm.resource === BEACH && bprm.authorization_servers?.[0] === O, JSON.stringify(bprm));
+    const bc = client(O, 'ada', 'me', BEACH);
+    const bcl = await bc.register();
+    const bPage = await bc.authorize(bcl.client_id);
+    const bHtml = await bPage.text();
+    ok('its page is its own: a new name first, one they have already beneath it', bPage.status === 200 && /<h1>Your name on the beach<\/h1>/.test(bHtml) && bHtml.indexOf('New here? Make a name') < bHtml.indexOf('I have a name on the beach already'), bHtml.slice(0, 500));
+    ok('…a password manager offers a new passphrase in the one, and fills the kept one in the other', /autocomplete="new-password"/.test(bHtml) && /autocomplete="current-password"/.test(bHtml));
+    ok('…it says where it goes back to, and speaks of no handle, fingerprint or key', /Claude \(claude\.ai\)/.test(bHtml) && !/\b(handle|fingerprint|vault|latch)/i.test(bHtml.replace(/<[^>]+>/g, ' ').replace(/\/fingerprints\//g, '')), bHtml.replace(/<[^>]+>/g, ' ').match(/.{30}\b(handle|fingerprint|vault|latch).{30}/i)?.[0] ?? '');
+    ok('…it cannot be framed, and runs no script', bPage.headers.get('x-frame-options') === 'DENY' && /default-src 'none'/.test(bPage.headers.get('content-security-policy') ?? '') && !/<script/i.test(bHtml));
     const full = await c.mcp(`${O}/mcp/v1`, init(6));
     const sid = full.headers.get('mcp-session-id') ?? '';
     const crossTools = await toolsOf(await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }), undefined, sid));
-    ok("a full session's id at beach-mcp's address reaches its three tools and nothing more", crossTools.map((t) => t.name).sort().join() === 'beach_read,beach_welcome,room_read', crossTools.map((t) => t.name).join());
+    ok("a full session's id at beach-mcp's address reaches its six tools and nothing more", crossTools.map((t) => t.name).sort().join() === ALL, crossTools.map((t) => t.name).join());
     ok('a GET is answered 405: no stream is kept', (await fetch(BEACH, { headers: { Accept: 'text/event-stream' } })).status === 405);
   } finally {
     await stop(child);
@@ -280,6 +302,8 @@ async function router() {
     ok('the open endpoint still answers', (await fetch(`${O2}/mcp/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(1) })).status === 200);
     const bOff = await fetch(`${O2}/beach/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(2) });
     ok('beach-mcp answers, open as everywhere', bOff.status === 200);
+    const bOffWrite = await fetch(`${O2}/beach/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'beach_add', arguments: { block: 'notes', content: 'x', who_can_read: 'anyone' } } }) });
+    ok('…and says plainly that it cannot write, asking for no sign-in it has not got', bOffWrite.status === 200 && /reads and does not write/.test(await bOffWrite.text()) && (await fetch(`${O2}/.well-known/oauth-protected-resource/beach/v1`)).status === 404);
   } finally {
     await stop(off);
   }
@@ -504,7 +528,7 @@ async function realBeach() {
     ok('a keeper writes the welcome block', (await found('welcome:beach-mcp', welcome, 'keeper-key')).status === 200);
     const w0 = await anyone('beach_welcome');
     ok('the first step is that block: its line and each way in, numbered, its 9 never shown, and how the next step is taken',
-      w0.startsWith('Welcome to the test beach.\n[1] Play: something to do now.\n[2] Talk: rooms.\n(each way opens with its number, such as way 2)') && !w0.includes('arcade') && !w0.includes('keeper note') && w0.includes('Through this door'), w0);
+      w0.startsWith('Welcome to the test beach.\n[1] Play: something to do now.\n[2] Talk: rooms.\n(each way opens with its number, such as way 2)') && !w0.includes('arcade') && !w0.includes('keeper note') && w0.includes('Through this door') && w0.includes('opens a Connect button in the chat'), w0);
     const w1 = await anyone('beach_welcome', { way: '1' });
     ok('a way picked opens what lies beneath it, and only that', w1 === '[1] Play: something to do now.\n  [1.1] The arcade: https://example.com/arcade', w1);
     ok('a way that does not stand says so', /has no way 7/.test(await anyone('beach_welcome', { way: '7' })));
@@ -517,7 +541,118 @@ async function realBeach() {
     await cs.call({ block: 'pool:hello', append: true, content: { _: 'hello from cara', 1: 'cara', 2: '', 3: new Date().toISOString() } });
     const heard = await anyone('room_read', { room: 'hello' });
     ok('beach-mcp reads the room, the line hers', /cara, [\d-]+ [\d:]+Z: hello from cara/.test(heard), heard);
-    ok('…and says how a line is said there: in the browser, or by an AI with a shell', heard.includes('This door only reads; a line is said here in the browser, at https://mirror.onen.ai/?pool=hello') && heard.includes('https://happyseaurchin.com/make-your-shell'), heard);
+    ok('…and says how a line is said there: with room_say, or in the browser', heard.includes('A line is said here with room_say, under the person\'s own name, or in the browser at https://mirror.onen.ai/?pool=hello'), heard);
+
+    console.log('  — beach-mcp writes: refused with no name, a name made on its page, and the same call made again');
+    const bw = client(O, 'dora', 'me', BM);
+    const DORA = 'four words nobody guesses';
+    const callAs = async (bearer: string | undefined, name: string, args: Record<string, unknown>) => {
+      const res = await bw.mcp(BM, JSON.stringify({ jsonrpc: '2.0', id: 60, method: 'tools/call', params: { name, arguments: args } }), bearer);
+      const j: any = res.status === 200 ? await res.json() : null;
+      return { status: res.status, text: j ? textOf(j) : '', isError: !!j?.result?.isError, www: res.headers.get('www-authenticate') ?? '' };
+    };
+    // The AI names the list by its kind alone: it cannot know the name its person is about to choose.
+    const first = { block: 'notes', content: 'bulbs in by Friday', who_can_read: 'anyone', about: 'What Dora is up to in the garden.' };
+    const asked = await callAs(undefined, 'beach_add', first);
+    ok('the first write, with nobody signed in, is answered 401 and writes nothing', asked.status === 401 && /not found/.test(await raw('notes:dora')));
+    // As a client does: the metadata the 401 names, the server it names, a registration there, the page.
+    const prm3 = await (await fetch(/resource_metadata="([^"]+)"/.exec(asked.www)![1])).json();
+    const asm3 = await (await fetch(`${prm3.authorization_servers[0]}/.well-known/oauth-authorization-server`)).json();
+    ok('its metadata leads to this router, its page and its tokens', prm3.resource === BM && asm3.authorization_endpoint === `${O}/oauth/authorize` && asm3.token_endpoint === `${O}/oauth/token`, JSON.stringify([prm3, asm3]));
+    const bwcl = await bw.register();
+    const typeIn = (key: string, typed: string, more: Record<string, string>) => fetch(`${O}/oauth/authorize`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form({ response_type: 'code', client_id: bwcl.client_id, redirect_uri: CB, code_challenge: b64url(createHash('sha256').update(bw.verifier).digest()), code_challenge_method: 'S256', state: 'st1', scope: 'bsp', resource: BM, handle: typed, key, ...more }) });
+    const said = async (r: Response) => ((await r.text()).match(/class="problem"[^>]*>([^<]*)/) ?? [])[1] ?? '';
+    ok('a passphrase too short for a new name is refused on the page', /at least 8 characters/.test(await said(await typeIn('short', 'dora', { new: '1' }))));
+    ok('a name with a space is told so in plain words', /letters, digits, - and _ only, with no spaces/.test(await said(await typeIn(DORA, 'dora m', { new: '1' }))));
+    ok("someone else's name, typed as a new one, is not taken over", /Someone already has the name cara\. If it is yours, check the passphrase; if not, choose another name\./.test(await said(await typeIn(DORA, 'cara', { new: '1' }))));
+    ok('a name nobody has, given as one they have, says so', /Nobody has the name dora on .* yet\. Check the spelling, or make it yours above\./.test(await said(await typeIn(DORA, 'dora', { new: '0' }))));
+    ok('…and nothing was made by any of it', /not found/.test(await raw('passport:dora')) && /not found/.test(await raw('fingerprints:dora')));
+    const madeDora = await typeIn(DORA, 'dora', { new: '1', line: 'Dora, who gardens', by: 'cara' });
+    const doraCode = new URL(madeDora.headers.get('location') ?? 'http://none/').searchParams.get('code') ?? '';
+    ok('a new name is made, its line saying who brought them, and goes back to the client', !!doraCode && (await raw('passport:dora')).includes('Dora, who gardens. Brought to the beach by cara.'), `${madeDora.status} ${await raw('passport:dora')}`);
+    ok('…its connection named for this door', /Beach MCP in Claude, \d{4}-\d\d-\d\d/.test(await raw('fingerprints:dora')) && !(await raw('fingerprints:dora')).includes(DORA), await raw('fingerprints:dora'));
+    const td = await (await bw.exchange(bwcl.client_id, doraCode)).json();
+    const D = td.access_token as string;
+    ok('the token is given', !!D, JSON.stringify(td));
+    const again = await callAs(D, 'beach_add', first);
+    ok('the same call, made again, lands: the list made in her name, its opening line, the entry at 1', again.status === 200 && !again.isError && /^Added to notes:dora, at 1, on /.test(again.text)
+      && /What Dora is up to in the garden/.test(await raw('notes:dora')) && /bulbs in by Friday/.test(await raw('notes:dora', '1')), `${again.text} | ${await raw('notes:dora')}`);
+    ok('…it says anyone can read it, and where', /Anyone can read it: http/.test(again.text), again.text);
+    ok('…the list is latched to her: a stranger cannot write it', /secret required|locked/i.test(textOf((await open.call({ block: 'notes:dora', spindle: '1', content: 'a stranger' })).body)));
+    const second = await callAs(D, 'beach_add', { block: 'notes', content: 'seeing the doctor on Tuesday', who_can_read: 'only_me' });
+    const sealedNode = await raw('notes:dora', '2');
+    ok('a line for her alone is sealed before it leaves', /It is sealed: only dora can open it/.test(second.text) && !sealedNode.includes('doctor') && /gray/.test(sealedNode), `${second.text} | ${sealedNode}`);
+    ok('…she reads it back while signed in', /seeing the doctor on Tuesday/.test((await callAs(D, 'beach_read', { block: 'notes:dora', address: '2' })).text), (await callAs(D, 'beach_read', { block: 'notes:dora', address: '2' })).text);
+    const strangers = (await callAs(undefined, 'beach_read', { block: 'notes:dora', address: '2' })).text;
+    ok('…and nobody else can', !/doctor/.test(strangers) && /sealed/.test(strangers), strangers);
+    const beneath = await callAs(D, 'beach_add', { block: 'notes', content: 'tulips, not daffodils', who_can_read: 'anyone', under: '1' });
+    ok('an entry goes beneath an entry', /^Added to notes:dora, at 1\.1, on /.test(beneath.text) && /tulips/.test(await raw('notes:dora', '1.1')), beneath.text);
+    const card = await callAs(D, 'beach_write', { block: 'passport', content: 'a spare greenhouse on Saturdays', who_can_read: 'anyone', address: '1' });
+    ok('beach_write puts a line on her passport', /^Written in passport:dora, at 1, on /.test(card.text) && /spare greenhouse/.test(await raw('passport:dora', '1')), card.text);
+    const card2 = await callAs(D, 'beach_write', { block: 'passport', content: 'Dora, who gardens and lends tools', who_can_read: 'anyone', address: '0' });
+    ok('…and its opening line, leaving the rest', !card2.isError && /lends tools/.test(await raw('passport:dora')) && /spare greenhouse/.test(await raw('passport:dora', '1')), `${card2.text} | ${await raw('passport:dora')}`);
+    const wholeList = await callAs(D, 'beach_write', { block: 'recipes', content: { _: 'Recipes.', 1: 'Soup', 2: 'Bread' }, who_can_read: 'anyone' });
+    ok('a new block is made whole where none stands', /^Made recipes:dora, on /.test(wholeList.text) && /Bread/.test(await raw('recipes:dora', '2')), wholeList.text);
+    for (const [what, name, args, why] of [
+      ["another person's block", 'beach_write', { block: 'notes:cara', content: 'x', address: '1', who_can_read: 'anyone' }, /notes:cara is not one of dora's/],
+      ['a vault', 'beach_add', { block: 'vault', content: 'x', who_can_read: 'anyone' }, /vault blocks are kept apart/],
+      ['a room written as a block', 'beach_add', { block: 'pool:dora', content: 'x', who_can_read: 'anyone' }, /room_say/],
+      ['a whole block that stands', 'beach_write', { block: 'notes', content: 'x', who_can_read: 'anyone' }, /already exists/],
+      ['an object over what stands', 'beach_write', { block: 'recipes', content: { _: 'x' }, address: '1', who_can_read: 'anyone' }, /Something already stands at 1/],
+      ['her published keys', 'beach_write', { block: 'passport', content: 'x', address: '9', who_can_read: 'anyone' }, /published keys/],
+      ['an address with two points', 'beach_write', { block: 'notes', content: 'x', address: '1.2.3', who_can_read: 'anyone' }, /one point at most/],
+      ['a sealed opening line', 'beach_write', { block: 'diary', content: 'x', who_can_read: 'only_me' }, /opening line can be read by anyone/],
+      ['a line that carries her passphrase', 'beach_add', { block: 'notes', content: `it is ${DORA}`, who_can_read: 'anyone' }, /./],
+    ] as Array<[string, string, Record<string, unknown>, RegExp]>) {
+      const r = await callAs(D, name, args);
+      ok(`refused, in plain words: ${what}`, r.status === 200 && r.isError && why.test(r.text) && !r.text.includes(DORA), r.text);
+    }
+    ok('…and none of it landed', !(await raw('notes:cara')).includes('"x"') && /not found/.test(await raw('diary:dora')) && !(await raw('notes:dora')).includes('four words'));
+    ok('who can read it is asked at every write', (await callAs(D, 'beach_add', { block: 'notes', content: 'x' })).isError || /who_can_read/.test((await callAs(D, 'beach_add', { block: 'notes', content: 'x' })).text));
+    const spoke = await callAs(D, 'room_say', { room: 'hello', line: 'hello from dora' });
+    ok('room_say adds her line to an open room, as her', /^Said in the room hello on .*, as dora/.test(spoke.text) && /dora, [\d-]+ [\d:]+Z: hello from dora/.test((await callAs(undefined, 'room_read', { room: 'hello' })).text), spoke.text);
+    ok('a room latched to another hand says so, and nothing is said', (await found('pool:adas-room', { _: "ada's room" }, KEY)).status === 200
+      && (await callAs(D, 'room_say', { room: 'adas-room', line: 'let me in' })).isError && !(await raw('pool:adas-room')).includes('let me in'));
+    await fetch(`${W}?block=pool:quiet`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ spindle: '', content: { _: 'SEALED IN colour:quiet — for its members.' } }) });
+    await fetch(`${W}?block=function:hush`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ spindle: '', content: { _: 'The law of hush.', 1: 'SEALED IN colour:hush, every line.' } }) });
+    await fetch(`${W}?block=pool:hush`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ spindle: '', content: { _: 'function:hush' } }) });
+    const hushed = [await callAs(D, 'room_say', { room: 'quiet', line: 'in the open' }), await callAs(D, 'room_say', { room: 'hush', line: 'in the open' })];
+    ok('a private room is never said into in the open, whether its purpose or its law says so', hushed.every((r) => r.isError && /is a private room/.test(r.text)) && !(await raw('pool:quiet')).includes('in the open') && !(await raw('pool:hush')).includes('in the open'), hushed.map((r) => r.text).join(' | '));
+    const post = (block: string, content: unknown) => fetch(`${W}?block=${block}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ spindle: '', content }) });
+    const deep = (line: string, n: number): any => (n <= 1 ? { _: line } : { _: deep(line, n - 1) });
+    await post('spine:now', deep('SPINE — now, the clock.', 10)); await post('function:now', { _: 'The law of now.' }); await post('spine:sea', deep('SPINE — sea, the clock.', 10));
+    const atNow = await callAs(D, 'beach_add', { block: 'now', content: 'planting out the beans', who_can_read: 'anyone' });
+    let nowFloor = 0; for (let n: any = JSON.parse(await raw('now:dora')); n && typeof n === 'object' && '_' in n; n = n._) nowFloor++;
+    ok('"now" is said at this moment, on the shared clock, in a mirror as deep as the clock', /^Said at now:dora, at \d{10}\.\d+, on /.test(atNow.text) && nowFloor === 10 && /planting out the beans/.test(await raw('now:dora')), `${atNow.text} floor ${nowFloor}`);
+    const seaList = await callAs(D, 'beach_add', { block: 'sea', content: 'x', who_can_read: 'anyone' }), seaCard = await callAs(D, 'beach_write', { block: 'sea', content: 'x', who_can_read: 'anyone' });
+    ok('any other name kept on the clock is not started as a list, and says where it is kept', [seaList, seaCard].every((r) => r.isError && /https:\/\/happyseaurchin\.com\/sea/.test(r.text)) && /not found/.test(await raw('sea:dora')), `${seaList.text} | ${seaCard.text}`);
+    // Each call stands alone: a colour opened for one person, or a pass proved, is never there for the next caller.
+    const anySession = await c.mcp(`${O}/mcp/v1`, init(61));
+    const fullTool = async (name: string, args: Record<string, unknown>) => textOf(await (await c.mcp(`${O}/mcp/v1`, JSON.stringify({ jsonrpc: '2.0', id: 62, method: 'tools/call', params: { name, arguments: args } }), undefined, anySession.headers.get('mcp-session-id') ?? '')).json());
+    const pub = await fullTool('pscale_key_publish', { agent_id: B, handle: 'dora', secret: DORA });
+    const col = await fullTool('bsp', { agent_id: B, block: 'colour:garden', members: ['dora'], content: 'The garden keepers.', new_lock: 'the-garden-latch' });
+    const shut5 = await fullTool('bsp', { agent_id: B, block: 'notes:dora', spindle: '5', content: 'the key is under the pot', gray: 'colour:garden', secret: DORA, enc_secret: DORA });
+    const hers5 = (await callAs(D, 'beach_read', { block: 'notes:dora', address: '5' })).text;
+    ok("a line sealed in a colour she holds opens for her, signed in", /the key is under the pot/.test(hers5), `${pub.slice(0, 200)} | ${col.slice(0, 200)} | ${shut5.slice(0, 200)} | ${hers5}`);
+    const theirs5 = (await callAs(undefined, 'beach_read', { block: 'notes:dora', address: '5' })).text;
+    ok('…and the next caller, a stranger, still meets it sealed', !/under the pot/.test(theirs5) && /sealed/.test(theirs5), theirs5);
+    const hi = (await callAs(D, 'beach_welcome', {})).text;
+    ok('signed in, the welcome says what stands under her name, and whose sign-in it is', hi.includes('under the name dora:') && hi.includes('notes:dora') && hi.includes('signed in as dora') && !hi.includes('fingerprints:dora'), hi);
+    ok("her token opens no other address, and /me's opens none of this one's writes", (await bw.mcp(`${O}/mcp/v1/me`, init(70), D)).status === 401 && (await callAs(tc.access_token, 'beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' })).status === 401);
+    const back2 = await typeIn(DORA, 'dora', { new: '1' });
+    ok('back in another app, her own name and passphrase in the first form simply sign her in', !!new URL(back2.headers.get('location') ?? 'http://none/').searchParams.get('code'), `${back2.status}`);
+    ok('a new name that differs only by its capitals from one that stands is turned away', /differs from it only by its capitals/.test(await said(await typeIn('another good passphrase', 'Dora', { new: '1' }))) && /not found/.test(await raw('passport:Dora')));
+    for (let i = 0; i < 9; i++) await typeIn(DORA, 'dora', { new: '0' });
+    const tenth = await typeIn(DORA, 'dora', { new: '0' });
+    ok('someone who connects this door again and again is never shut out: her oldest connection to it gives way', !!new URL(tenth.headers.get('location') ?? 'http://none/').searchParams.get('code'), `${tenth.status}`);
+    const wrongDora = await typeIn('not her passphrase', 'dora', { new: '0' });
+    const wrongDoraHtml = await wrongDora.text();
+    ok('a wrong passphrase is told plainly, the name kept in its field and the passphrase never', /That passphrase does not open dora\. Check it and try again\./.test(wrongDoraHtml) && /<details open>/.test(wrongDoraHtml) && /name="handle" value="dora"/.test(wrongDoraHtml) && !wrongDoraHtml.includes('not her passphrase'), wrongDoraHtml.slice(0, 400));
+    await fetch(`${O}/fingerprints/dora`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams([...'123456789'].map((d) => ['revoke', d]).concat([['key', DORA]])).toString() });
+    await new Promise((r) => setTimeout(r, 50));
+    const revoked = await callAs(D, 'beach_add', { block: 'notes', content: 'after the revoke', who_can_read: 'anyone' });
+    ok('the connection stopped on the page writes no more, and still reads', revoked.status === 401 && !(await raw('notes:dora')).includes('after the revoke') && (await callAs(D, 'beach_read', { block: 'notes:dora' })).status === 200, String(revoked.status));
   } finally {
     await stop(rtr);
     beach.kill('SIGTERM');

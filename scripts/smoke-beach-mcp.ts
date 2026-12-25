@@ -10,12 +10,15 @@
  *     way, what lies beneath it; its 9 never shown at the top, and each line numbered with the
  *     address that opens it;
  *   - what stands under a name leaves out the blocks that hold keys, and the beach's blocks are
- *     shown by kind.
+ *     shown by kind;
+ *   - a write goes only into a block of the person's own: named by its kind it takes their name, named
+ *     whole it must already be theirs, and keys, rooms and shared blocks are kept apart;
+ *   - only a call to a tool that writes needs the person signed in.
  *
  * Run: npx tsx scripts/smoke-beach-mcp.ts
  */
 
-import { BEACH_CAP, BEACH_HOME, beachOf, kindsOf, namedFor, tidy, waysIn } from '../src/beach.js';
+import { BEACH_CAP, BEACH_HOME, beachOf, callsAWrite, kindsOf, linkTo, namedFor, ownBlock, tidy, waysIn } from '../src/beach.js';
 
 let pass = 0;
 let fail = 0;
@@ -65,6 +68,30 @@ check('a name nothing stands under has none', namedFor('cara', names).length ===
 const kinds = kindsOf(['archive:a:1', 'archive:b:2', 'archive:c:3', 'pool:anna', 'pool:bob', 'passport:anna', 'lighthouse', 'entrance']);
 check('kinds by count, the most first, a tie by name', kinds.map(([k, n]) => `${k} ${n}`).join(' · ') === 'archive 3 · (no colon) 2 · pool 2 · passport 1', kinds.map(([k, n]) => `${k} ${n}`).join(' · '));
 check('a kind is the part before the first colon', kindsOf(['archive:function:meeting:2026']).map(([k]) => k).join() === 'archive');
+
+console.log('\n=== whose block a write goes in ===');
+const own = (n: string, h = 'anna') => { const r = ownBlock(n, h); return 'block' in r ? r.block : `refused: ${r.refused}`; };
+check('a kind takes the name of whoever signed in', own('notes') === 'notes:anna', own('notes'));
+check('…so the same first call serves any name a newcomer chooses', own('notes', 'anna-leeds') === 'notes:anna-leeds');
+check('a kind is one word in small letters, however it was written', own('Notes') === 'notes:anna' && own('Shopping list') === 'shopping-list:anna', own('Shopping list'));
+check('a block named whole is taken when it is theirs', own('passport:anna') === 'passport:anna');
+check("another person's is refused, by name", own('notes:bob').startsWith('refused: notes:bob is not one of anna'), own('notes:bob'));
+check('a name that only ends in the same letters is refused', own('notes:hanna').startsWith('refused'));
+check('a vault and a fingerprint ring are never written', own('vault').startsWith('refused') && own('fingerprints:anna').startsWith('refused'));
+check('rooms, colours, grains and seds are kept apart', ['pool:anna', 'colour:anna', 'grain:anna', 'sed:anna', 'liquid:pool:anna'].every((n) => own(n).startsWith('refused')));
+check('…and a room is pointed at room_say', /room_say/.test(own('pool:anna')));
+check('nonsense is no block', own('../x').startsWith('refused') && own('a b:anna').startsWith('refused') && own('').startsWith('refused'));
+
+console.log('\n=== which calls need the person signed in ===');
+const call = (name: string) => ({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } });
+check('the three that write do', ['beach_write', 'beach_add', 'room_say'].every((n) => callsAWrite(call(n))));
+check('the three that read do not', ['beach_read', 'beach_welcome', 'room_read'].every((n) => !callsAWrite(call(n))));
+check('nor do the handshake and the list of tools', !callsAWrite({ method: 'initialize' }) && !callsAWrite({ method: 'tools/list' }) && !callsAWrite(undefined));
+check('a batch with one write in it does', callsAWrite([call('beach_read'), call('beach_add')]));
+
+console.log('\n=== where a person can see what was written ===');
+check("on the home beach, the site's own reader", linkTo('https://beach.happyseaurchin.com', 'notes:anna', '3') === 'https://happyseaurchin.com/eye/notes:anna/3?axis=eye&size=big', linkTo('https://beach.happyseaurchin.com', 'notes:anna', '3'));
+check("anywhere else, the beach's own answer", linkTo('https://beach.example.org', 'notes:anna', '3') === 'https://beach.example.org/.well-known/pscale-beach?block=notes%3Aanna&spindle=3');
 
 console.log(`\n=== ${pass} passed, ${fail} failed ===\n`);
 process.exit(fail === 0 ? 0 : 1);

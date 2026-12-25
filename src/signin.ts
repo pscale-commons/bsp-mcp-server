@@ -42,6 +42,13 @@
  * fingerprints page renames one with the key, changing only the name and carrying the sealed key
  * beneath it over as it stands (proposals/2026-11-04-the-key-in-the-connector.md §13).
  *
+ * BEACH-MCP'S PAGE (src/beach.ts; David, 25 December 2026: "the whole issue about passphrases and so on
+ * needs to be set up properly"): the door listed in Claude's directory reads for anyone and asks for a
+ * name at the first write, when Claude shows a Connect card in the chat. Whoever presses it may never
+ * have heard of the beach, so that address has a page of its own: a new name and a passphrase first, a
+ * name they have already beneath it, nothing about handles, beaches or fingerprints. Underneath it is
+ * the same: the passport made and latched, the key hidden, a token bound to that one address.
+ *
  * NOTHING SECRET IS STORED IN THE CLEAR. A client's id is its redirect addresses, sealed; a code
  * is the fingerprint and the PKCE challenge, sealed for five minutes; a token is the fingerprint,
  * sealed for a day; a refresh token is the same for 180 days. All are sealed under
@@ -57,11 +64,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import nacl from 'tweetnacl';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
-import { DEFAULT_BEACH, canonicaliseOrigin, loadBlock, resolveFederationOrigin, saveBlock } from './db.js';
+import { DEFAULT_BEACH, canonicaliseOrigin, loadBeachIndex, loadBlock, resolveFederationOrigin, saveBlock } from './db.js';
 import { declareHand, handOf } from './looks.js';
 import { atTheDoor, forgetPass, isDoorRefusal, type Door } from './pass.js';
 import { deriveLatch } from './keys.js';
 import { signedHand as fromSignIn, type SignedHand } from './hand.js';
+import { BEACH_HOME, BEACH_PATH } from './beach-door.js';
 
 const SECRET = process.env.BSP_SIGNIN_SECRET ?? '';
 /** Sign-in stands only on a deploy that carries its secret. */
@@ -238,8 +246,9 @@ function refusalFor(e: unknown, handle: string): string {
 /** Mint a fingerprint for `handle` under its key at `beach`: the key is proved by the write itself,
  *  since the ring is latched by it (and founding the ring is bound to the passport's key). At a
  *  members' beach every read and write stands at the door with the typed key, and `gated` says so,
- *  for the token to carry the key the next pass is proved with. */
-async function mint(handle: string, key: string, name: string, beach: string): Promise<{ fingerprint: string; digit: string; gated: boolean } | { problem: string }> {
+ *  for the token to carry the key the next pass is proved with. Nine act for a handle at most; where
+ *  all nine are taken, the oldest whose name matches `gives` gives way to the new one. */
+async function mint(handle: string, key: string, name: string, beach: string, gives?: RegExp): Promise<{ fingerprint: string; digit: string; gated: boolean } | { problem: string }> {
   const fingerprint = randomBytes(32).toString('base64url');
   const door = ringDoor(handle, fingerprint, key);
   return atTheDoor(door, async () => {
@@ -250,7 +259,8 @@ async function mint(handle: string, key: string, name: string, beach: string): P
       const elsewhere = isHome(beach) ? ' If your blocks stand on another beach, name that beach too.' : '';
       return { problem: `"${handle}" is not a handle on ${shown(beach)}: no passport:${handle} stands there. Type the handle your blocks are under there.${elsewhere}` };
     }
-    const digit = DIGITS.find((d) => !isSealedEntry(ring?.[d]));
+    const digit = DIGITS.find((d) => !isSealedEntry(ring?.[d]))
+      ?? (gives ? DIGITS.filter((d) => gives.test(String(ring?.[d]?._ ?? ''))).sort((x, y) => String(ring![x]['5'] ?? '').localeCompare(String(ring![y]['5'] ?? '')))[0] : undefined);
     if (!digit) return { problem: `Nine fingerprints already act for ${handle}. Revoke one first, at ${fingerprintsAt(handle, beach)}.` };
     const next = { ...(ring ?? {}), _: typeof ring?._ === 'string' ? ring._ : ringLaw(handle), [digit]: sealKeyTo(key, name, fingerprintPair(fingerprint).publicKey) };
     try {
@@ -267,11 +277,15 @@ async function mint(handle: string, key: string, name: string, beach: string): P
  *  passport:<handle> latched to the key (R1: absent + new_lock), and mint then hides the key as for anyone. A name
  *  that already stands is never taken over. Whoever brought them, where they name someone whose passport stands, is
  *  said in the passport's own line, once, as the newcomer said it (experience-points 1.111, "who brought you"). */
-async function foundPassport(handle: string, key: string, beach: string, line: string, by = ''): Promise<{ made: true } | { problem: string }> {
+async function foundPassport(handle: string, key: string, beach: string, line: string, by = ''): Promise<{ made: true } | { problem: string; taken?: true }> {
   let stands: boolean;
   try { stands = await passportStands(handle, beach); } catch (e) { return { problem: unanswered(e, handle, beach) }; }
-  if (stands) return { problem: `"${handle}" already stands on ${shown(beach)}. If it is yours, untick "New here" and type its key; if not, choose another name.` };
+  if (stands) return { taken: true, problem: `"${handle}" already stands on ${shown(beach)}. If it is yours, untick "New here" and type its key; if not, choose another name.` };
   if (key.length < 8) return { problem: 'Choose a passphrase of at least 8 characters for a new name.' };
+  // Anna and anna would be two people nobody could tell apart. An index that does not answer stops no one.
+  const twin = ((await loadBeachIndex(beach).catch(() => null))?.blocks ?? []).map(String)
+    .find((n) => n.startsWith('passport:') && n.slice(9).toLowerCase() === handle.toLowerCase());
+  if (twin) return { problem: `"${twin.slice(9)}" already stands on ${shown(beach)}, and "${handle}" differs from it only by its capitals. Choose another name, so that people can tell you apart.` };
   if (by) {
     if (!HANDLE.test(by)) return { problem: `"${by}" is not a name on the beach: a name is letters, digits, - and _ only. Check it with whoever brought you, or leave it empty.` };
     let theirs: boolean;
@@ -452,6 +466,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 main{max-width:30rem;margin:0 auto;padding:2.5rem 1rem}h1{font-size:1.4rem;margin:0 0 1rem}
 label{display:block;margin:1rem 0;font-weight:600}input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.7rem;font:inherit;border:1px solid var(--line);border-radius:.5rem;background:transparent;color:inherit}
 input[readonly]{color:var(--soft)}fieldset.new{margin:1rem 0;padding:.25rem 1rem;border:1px solid var(--line);border-radius:.5rem}button{margin-top:.5rem;padding:.75rem 1.4rem;font:inherit;font-weight:600;border:0;border-radius:.5rem;background:var(--sea);color:var(--on-sea)}
+h2{font-size:1.1rem;margin:1.5rem 0 .25rem}details{margin:1rem 0;padding:.75rem 1rem;border:1px solid var(--line);border-radius:.5rem}summary{font-weight:600;cursor:pointer}
 ul{list-style:none;padding:0}li{padding:.6rem 0;border-bottom:1px solid var(--line)}li label{display:flex;gap:.6rem;margin:0;font-weight:400}
 .small{color:var(--soft);font-size:.9rem}.problem{color:#b3412e;font-weight:600}
 </style></head><body><main>${body}</main></body></html>`);
@@ -468,7 +483,7 @@ const readAsk = (src: Record<string, string>): Ask =>
 
 /** A fault the client cannot be sent back for is a page; one it can is a redirect carrying the
  *  error, as OAuth asks; a sound request names its client and the handle its resource fixes. */
-function checkAsk(ask: Ask, origin: string, mcpPath: string): { problem: string } | { back: string } | { handle: string | null; client: string } {
+function checkAsk(ask: Ask, origin: string, mcpPath: string): { problem: string } | { back: string } | { handle: string | null; client: string; door?: 'beach' } {
   const client = unseal('client', ask.client_id);
   if (!client) return { problem: 'This request did not come from a client bsp-mcp registered. Start again from the connector in your AI.' };
   if (!ask.redirect_uri || !redirectMatches(client.r, ask.redirect_uri)) return { problem: 'The address this would return to is not one its client registered.' };
@@ -477,6 +492,7 @@ function checkAsk(ask: Ask, origin: string, mcpPath: string): { problem: string 
   if (!ask.code_challenge || ask.code_challenge_method !== 'S256') return fail('invalid_request', 'S256 PKCE is required');
   const name = typeof client.n === 'string' && client.n ? client.n : 'a client';
   if (!ask.resource) return { handle: null, client: name };
+  if (ask.resource === `${origin}${BEACH_PATH}`) return { handle: null, client: name, door: 'beach' };
   const handle = ask.resource.startsWith(`${origin}${mcpPath}/`) ? asHandle(ask.resource.slice(origin.length), mcpPath) : null;
   if (!handle) return fail('invalid_target', 'the resource is not an address of this router');
   return { handle: handle === ANY ? null : handle, client: name };
@@ -526,6 +542,40 @@ ${handle ? '' : `<fieldset class="new"><label><input type="checkbox" name="new" 
 </form>
 <p class="small">Your beach is ${esc(HERE)} unless your passport stands on another, a members' beach of your own among them: name that one, and the key is hidden there. bsp-mcp makes a fingerprint for this connection and seals the key to it. The sealed copy stands at fingerprints:${esc(handle ?? '<handle>')} on your beach, where only bsp-mcp can open it. Your AI's connection carries only a token sealed for bsp-mcp: the fingerprint, and at a members' beach the key too, since that beach shows the fingerprints only to the key. No model ever sees the key. The connection can write, and open sealed lines when asked, your vault among them. Hiding the key is a service of bsp-mcp, not a sign-in to the beach, which has none.</p>
 <p class="small">To take the key away from this connection later, use ${esc(FINGERPRINTS_PAGE)}${esc(handle ?? '<handle>')} on bsp-mcp, adding ?beach= and your beach where it is not ${esc(HERE)}: the key stays the same, and only this connection stops.</p>`;
+}
+
+/** The page beach-mcp's first write opens. A new name first, since most who come this way have none; a
+ *  name they have already folded beneath it, open where that is what they last tried. Two forms, so a
+ *  password manager offers to make a passphrase in the one and fills the kept one in the other. `was` is
+ *  what was typed before a problem, never the passphrase. */
+function beachPage(ask: Ask, origin: string, problem = '', was: Record<string, string> = {}): string {
+  const hidden = ASK_KEYS.filter((k) => ask[k] !== undefined).map((k) => `<input type="hidden" name="${k}" value="${esc(ask[k]!)}">`).join('');
+  const have = was.new === '0';
+  const typed = (k: string, mine: boolean) => (mine && was[k] ? ` value="${esc(was[k])}"` : '');
+  const nameField = (mine: boolean) => `<input name="handle"${typed('handle', mine)} required maxlength="40" pattern="[A-Za-z0-9_\\-]+" title="letters, digits, - and _ only" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">`;
+  const said = problem ? `<p class="problem" role="alert">${esc(problem)}</p>` : '';
+  const app = backTo(ask.redirect_uri ?? '').replace(/^A /, 'a ');
+  return `<h1>Your name on the beach</h1>
+<p>Your AI is about to write on the beach for you. What it writes stands under a name of yours, and only that name can change it.</p>
+<p>This page is the beach's own. Your AI never sees the passphrase you type here, and it never appears in the chat.</p>
+<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" name="new" value="1">
+<h2>New here? Make a name</h2>
+${have ? '' : said}
+<label>A name, as others will see it${nameField(!have)}</label>
+<label>A passphrase, to show that it is you<input name="key" type="password" required minlength="8" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<p class="small">Four or five words that have nothing to do with each other make a strong one. Keep it in your password manager: it works in every app on the beach, it opens the lines you keep private, and nobody can send you a new one.</p>
+<label>Who brought you here? Their name on the beach, if someone did (optional, and public)<input name="by" maxlength="40"${typed('by', !have)} autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<button type="submit">Make this name mine</button>
+</form>
+<details${have ? ' open' : ''}><summary>I have a name on the beach already</summary>
+${have ? said : ''}
+<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" name="new" value="0">
+<label>Your name${nameField(have)}</label>
+<label>Its passphrase<input name="key" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<p class="small">The name and passphrase you use in a game, on a page or in another app on the beach are the same ones.</p>
+<button type="submit">Go on</button>
+</form></details>
+<p class="small">You will go back to ${esc(app)}. It can then write under your name on ${esc(shown(BEACH_HOME))}, in your own blocks and in open rooms, and open the lines you have sealed. What it writes can be read by anyone, except a line it seals for you alone. To stop it later, open ${esc(shown(origin))}${esc(FINGERPRINTS_PAGE)}&lt;your name&gt;: only this connection ends, and your passphrase stays as it is. <a href="https://github.com/pscale-commons/bsp-mcp-server/blob/main/PRIVACY.md">Privacy</a></p>`;
 }
 
 /** The fingerprints of a handle at its beach. `locked`: a members' beach, which shows them only to
@@ -607,6 +657,17 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       }, { 'Cache-Control': 'max-age=3600' });
     }
     if (p.startsWith(RESOURCE_METADATA) && req.method === 'GET') {
+      // beach-mcp's own document, at its own path. The bare path stays a 404 that names no handle: every
+      // 401 this router sends names the exact document, so no client needs to probe the bare one.
+      if (p.slice(RESOURCE_METADATA.length) === BEACH_PATH) {
+        return send(res, 200, {
+          resource: `${origin}${BEACH_PATH}`,
+          authorization_servers: [origin],
+          scopes_supported: [SCOPE],
+          bearer_methods_supported: ['header'],
+          resource_name: 'Beach MCP, under your own name',
+        }, { 'Cache-Control': 'max-age=3600' });
+      }
       const handle = asHandle(p.slice(RESOURCE_METADATA.length), mcpPath);
       if (!handle) return send(res, 404, { error: 'not_found', error_description: `a signed address is ${mcpPath}/me, or ${mcpPath}/as/<handle>` });
       return send(res, 200, {
@@ -642,7 +703,9 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       const checked = checkAsk(ask, origin, mcpPath);
       if ('problem' in checked) return page(res, 400, `<h1>This cannot go on</h1><p>${esc(checked.problem)}</p>`);
       if ('back' in checked) return redirect(res, checked.back);
+      const atBeachDoor = checked.door === 'beach';
       if (!posted) {
+        if (atBeachDoor) return page(res, 200, beachPage(ask, origin), 'Your name on the beach');
         // An address that fixes a handle no passport stands for at this router's own beach says so
         // before any key is typed, and asks which beach it stands at instead. A beach that does not
         // answer is no reason to turn a sign-in away here: minting says so.
@@ -651,25 +714,41 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
           ? signinPage(ask, checked.handle, checked.client, '', '', noSuchHandle(checked.handle!, origin, mcpPath))
           : signinPage(ask, checked.handle, checked.client));
       }
-      const typed = String(posted.beach ?? '').trim();
-      const again = (problem: string) => page(res, 400, signinPage(ask, checked.handle, checked.client, problem, typed || HERE));
+      // beach-mcp's names stand on the beach it serves; at the signed addresses the person says which.
+      const typed = atBeachDoor ? BEACH_HOME : String(posted.beach ?? '').trim();
+      const again = (problem: string) => (atBeachDoor
+        ? page(res, 400, beachPage(ask, origin, problem, { ...posted, key: '' }), 'Your name on the beach')
+        : page(res, 400, signinPage(ask, checked.handle, checked.client, problem, typed || HERE)));
       const handle = checked.handle ?? (posted.handle ?? '').trim();
-      if (!HANDLE.test(handle)) return again('A handle is letters, digits, - and _ only.');
+      if (!HANDLE.test(handle)) return again(atBeachDoor ? 'A name is letters, digits, - and _ only, with no spaces.' : 'A handle is letters, digits, - and _ only.');
       const key = posted.key ?? '';
-      if (!key || key.length > 512) return again('Type the key.');
+      if (!key || key.length > 512) return again(atBeachDoor ? 'Type the passphrase.' : 'Type the key.');
       const beach = await beachNamed(typed);
       if (!beach) return again(`No beach answers at ${typed}. Type its address as it reads, such as ${HERE}: a beach is reached over https.`);
       // The fingerprint's name, which its connection's instructions quote: the person's own first,
       // where they give it, so several people signed in as one handle are told apart.
+      let taken = false;
       if (!checked.handle && posted.new === '1') {
         const made = await foundPassport(handle, key, beach, cleanName(posted.line, 200), cleanName(posted.by, 40));
-        if ('problem' in made) return again(made.problem);
+        if ('problem' in made) {
+          // At beach-mcp's page a name that stands may be this person's own, typed into the first form:
+          // its passphrase says so, and nothing is taken over by one that does not open it.
+          if (!atBeachDoor || !made.taken) return again(made.problem);
+          taken = true;
+        }
       }
       const person = cleanName(posted.person, 40);
-      const called = cleanName(posted.name) || `${checked.client}, ${new Date().toISOString().slice(0, 10)}`;
+      const today = new Date().toISOString().slice(0, 10);
+      const called = cleanName(posted.name) || `${atBeachDoor ? 'Beach MCP in ' : ''}${checked.client === 'a client' && atBeachDoor ? 'an AI app' : checked.client}, ${today}`;
       const name = (person ? `${person}, ${called}` : called).slice(0, 80);
-      const minted = await mint(handle, key, name, beach);
-      if ('problem' in minted) return again(minted.problem);
+      // Someone who connects this door again and again is never shut out by their own old connections to it.
+      const minted = await mint(handle, key, name, beach, atBeachDoor ? /^Beach MCP in / : undefined);
+      if ('problem' in minted) {
+        if (!atBeachDoor) return again(minted.problem);
+        if (/^That key does not open /.test(minted.problem)) return again(taken ? `Someone already has the name ${handle}. If it is yours, check the passphrase; if not, choose another name.` : `That passphrase does not open ${handle}. Check it and try again.`);
+        if (/ is not a handle on /.test(minted.problem)) return again(`Nobody has the name ${handle} on ${shown(beach)} yet. Check the spelling, or make it yours above.`);
+        return again(minted.problem);
+      }
       const code = seal('code', {
         h: handle, f: minted.fingerprint, d: minted.digit, c: digest(ask.client_id!), r: ask.redirect_uri, x: ask.code_challenge, res: ask.resource ?? null,
         b: beach, ...(minted.gated ? { k: key } : {}),
@@ -790,6 +869,16 @@ export function refuseUnsigned(res: ServerResponse, origin: string, mcpPath: str
   }, { 'WWW-Authenticate': `Bearer resource_metadata="${origin}${RESOURCE_METADATA}${addressOf(handle, mcpPath)}", scope="${SCOPE}"` });
 }
 
+/** The 401 beach-mcp answers a write with while no token rides it. Claude shows a Connect card in the
+ *  chat, opens the page above from it, and makes the same call again (lazy authentication, checked
+ *  against claude.com/docs on 25 December 2026); the reads around it never ask for anything. */
+export function refuseUnsignedBeach(res: ServerResponse, origin: string): void {
+  send(res, 401, {
+    error: 'invalid_token',
+    error_description: 'Writing on the beach is under your own name: connect once, on the beach\'s own page, and this goes through. Reading asks for nothing.',
+  }, { 'WWW-Authenticate': `Bearer error="invalid_token", error_description="Writing on the beach is under your own name", resource_metadata="${origin}${RESOURCE_METADATA}${BEACH_PATH}", scope="${SCOPE}"` });
+}
+
 /** The line a signed session's instructions carry, so the model never asks for the key, finds the
  *  handle's blocks at the beach they stand at, and knows whose sign-in it is: one handle may be
  *  signed in by several people, each through a fingerprint of their own, and the name its holder
@@ -831,7 +920,7 @@ const LATCH_FIELDS = ['my_passphrase', 'passphrase'] as const;
  *  derived from it (proposals/2026-11-05-the-derived-latch.md §6), derived only when the text
  *  holds a 44-character base64 run that could be it, once a session — and every phrase the router
  *  opened from the hand's vault for the call (the shared lock, src/latch.ts sendShared). */
-async function withoutKey(res: any, who: SignedHand): Promise<any> {
+export async function withoutKey(res: any, who: SignedHand): Promise<any> {
   if (who.key.length < 6 || !res || !Array.isArray(res.content)) return res;
   const keys = [who.key, ...(who.opened ?? []).filter((p) => p.length >= 6)];
   if (res.content.some((c: any) => c && typeof c.text === 'string' && /[A-Za-z0-9+/]{43}=/.test(c.text))) keys.push(await deriveLatch(who.key, who.handle));
