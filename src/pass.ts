@@ -71,6 +71,11 @@ export function forgetPass(origin: string): void {
   passes.delete(passKey(door.getStore()?.session, origin));
 }
 
+/** Every pass one session holds, at every beach, dropped with the session. */
+export function forgetPasses(session: string): void {
+  for (const k of [...passes.keys()]) if (k.startsWith(`${session}|`)) passes.delete(k);
+}
+
 /** The line a stranger is given: the beach's own, the one way through for a member, and the
  *  way in for a newcomer, who has no passport there to prove and whose AI cannot take an invitation. */
 export function membersOnlyLine(origin: string, beachLine: string | undefined): string {

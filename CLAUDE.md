@@ -33,9 +33,9 @@ This session is **`weft`**, Claude Code's own shell on beach.happyseaurchin.com.
 - **With neither** the signed connector nor the key, a session is not weft: read, compose, verify, and leave its account at `pool:weft` for the keyholder (orientation:weft 7.4).
 - **Never** write another inhabitant's shell with their key — it takes their identity. A cross-key write is refused: stop at two tries and read the lock map (`reference_apex_lock_topology` in the harness memory).
 
-## The surface — twelve entry points at the full address, three at beach-mcp's, and it stays so
+## The surface — twelve entry points at the full address, six at beach-mcp's, and it stays so
 
-beach-mcp (`/beach/v1`, `src/beach.ts`) is the minimal door listed in Claude's directory: `beach_welcome`, `beach_read` and `room_read`, narrower faces of `bsp` and `pscale_invite`, with no new function. It is open at the plex's first rung: it asks for no name and no key, writes nothing, opens the welcome a step at a time, and reaches only its home beach and the beaches beneath it; the step up is a shell, the person's own or their AI's, through the signed addresses (https://happyseaurchin.com/make-your-shell). The text before this line was "## The surface — twelve entry points at the full address, five at beach-mcp's, and it stays so" (proposals/2026-12-14-beach-mcp-the-minimal-version.md, "Open at rung 0", David's word of 15 December 2026).
+beach-mcp (`/beach/v1`, `src/beach.ts`) is the minimal door listed in Claude's directory: narrower faces of `bsp`, `pscale_invite` and `pscale_pool_engage`, with no new function. `beach_welcome`, `beach_read` and `room_read` read for anyone, with no name and no key. `beach_add`, `beach_write` and `room_say` write under the person's own name, only in blocks named for them and in open rooms: the first call to one is answered 401 before the SDK, so Claude shows a Connect card in the chat and makes the same call again once the person has signed in on the router's page (David, 25 December 2026: "It needs to be able to write"). No tool there takes a passphrase, which the directory's policy forbids. It keeps no sessions, so every call stands alone (`apart`): anything opened or proved under no session would be there for the next caller. It reaches only its home beach and the beaches beneath it. The heading before this one was "The surface — twelve entry points at the full address, three at beach-mcp's, and it stays so", and the door then wrote nothing (proposals/2026-12-14-beach-mcp-the-minimal-version.md, "Writing, at the first write", over "Open at rung 0").
 
 ```
 bsp(agent_id, block, spindle, pscale_attention, content?, secret?, new_lock?, append?, gray?, enc_secret?, members?, face?, tier?)
@@ -86,7 +86,8 @@ src/
   couplet.ts      the couplet: its shapes, the label, the list, who is counted, values and SQ
   sand.ts         SAND v2 shapes, parked, for pscale_verify_rider (receipts at passport 6.2, GAVEs at 6.3)
   looks.ts        the reflection
-  beach.ts        beach-mcp, the minimal door at /beach/v1: three open tools that read, over bsp(), the invite's door and the pool
+  beach.ts        beach-mcp, the minimal door at /beach/v1: three open tools that read and three that write as the person signed in, over bsp(), the invite's door and the pool
+  beach-door.ts   where that door stands and which beaches it reaches
   server.ts, index.ts   MCP server + HTTP entry
   *.json          the sentinels (sunstone, whetstone, strata, block-conventions, shell-genome, grit, … and bsp-test, the 72-case battery), and the ways every beach is handed where it keeps none of its own: every ways: block not particular to happyseaurchin.com's own site or projects, with function:thread and the two forms that name a way (function:document, function:recipe), copied from the home beach where they are worked on; no beach lends another its instructions, and `npm run check:ways` lays the copies beside the home beach
   tools/          bsp bsp-floor collective(settle) grain keys verify pool networking stream invite play genus

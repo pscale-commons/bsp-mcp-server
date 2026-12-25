@@ -12,8 +12,8 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { createServer } from './server.js';
 import { looksWindow } from './looks.js';
 import { forgetDerived } from './keys.js';
-import { SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, signinRoute, type SignedIn } from './signin.js';
-import { BEACH_PATH, createBeachServer } from './beach.js';
+import { ANY, SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, refuseUnsignedBeach, signinRoute, type SignedIn } from './signin.js';
+import { BEACH_PATH, callsAWrite, createBeachServer } from './beach.js';
 
 const PORT = parseInt(process.env.PORT || '3001', 10);
 const MCP_PATH = process.env.MCP_PATH || '/mcp/v1';
@@ -148,19 +148,39 @@ const httpServer = createHttpServer(async (req, res) => {
     }
   }
 
-  // BEACH-MCP (src/beach.ts) is open at the plex's first rung: three tools that read, no name, no key,
-  // nothing written (proposals/2026-12-14-beach-mcp-the-minimal-version.md, "Open at rung 0"). It keeps
-  // no sessions ("No sessions", same proposal): its tools hold nothing between calls, so every POST is
-  // served whole by a fresh server, whatever a client sends first and whatever session id it carries.
-  // A reconnecting client is never refused, and nothing here reaches past these three tools.
+  // BEACH-MCP (src/beach.ts): reading asks for nothing, and writing is under the person's own name. A call
+  // to a tool that writes, with no token that holds, is answered 401 here, before the SDK, so that Claude
+  // shows its Connect card in the chat and makes the same call again once the person has signed in; a 401
+  // raised inside the SDK would arrive as a tool's own words and open nothing. Everything else is served
+  // whatever rides it, as Claude's page on lazy authentication has it (proposals/2026-12-14-beach-mcp-the-
+  // minimal-version.md, "Writing, at the first write"). It keeps no sessions ("No sessions", same
+  // proposal): its tools hold nothing between calls, so every POST is served whole by a fresh server,
+  // whatever a client sends first and whatever session id it carries, and nothing here reaches past them.
   if (beachDoor) {
     if (req.method !== 'POST') {
       res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'POST' });
       res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'beach-mcp keeps no sessions: send each request as a POST.' }, id: null }));
       return;
     }
+    const origin = originOf(req);
+    const writes = callsAWrite(body);
+    const id = body && typeof body === 'object' && 'id' in body ? (body as any).id : null;
+    if (writes && !SIGNIN_ON) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'This router has no sign-in (no BSP_SIGNIN_SECRET), so beach-mcp here reads and does not write.' }, id }));
+      return;
+    }
+    const auth = SIGNIN_ON && req.headers.authorization ? await authFor(req, ANY, `${origin}${BEACH_PATH}`) : null;
+    if (writes && auth === 'unreachable') {
+      res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '5' });
+      res.end(JSON.stringify({ error: 'the beach did not answer while opening this sign-in; try again' }));
+      return;
+    }
+    if (writes && !auth) { refuseUnsignedBeach(res, origin); return; }
+    const signed = auth && auth !== 'unreachable' ? auth : null;
+    if (signed) (req as typeof req & { auth?: typeof signed }).auth = signed;
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    const server = createBeachServer();
+    const server = createBeachServer((signed?.extra?.signedIn as SignedIn | undefined) ?? null);
     res.on('close', () => { void transport.close(); void server.close(); });
     await server.connect(transport);
     await transport.handleRequest(req, res, body);

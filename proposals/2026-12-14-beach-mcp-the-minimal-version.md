@@ -2,6 +2,67 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## Writing, at the first write (25 December 2026, at David's "It needs to be able to write. We have to get it to write.")
+
+David: "We have to improve the beach MCP so that it actually writes to the beach. Otherwise, it's completely useless." And on how: "We may have to allow it to use passphrases in conversation in the chat thread", "we have to check whether that's viable according to the rules", and "if that's what's needed to accept it, to be able to share it natively through Claude itself … we need to get that done."
+
+**What Claude's rules say** (claude.com/docs/connectors and the Software Directory Policy, read 25 December 2026):
+
+| Question | Answer | Where |
+|---|---|---|
+| May a listed connector write? | Yes, with reading and writing in separate tools, each with its hint. | Connector pre-submission checklist |
+| May it take a passphrase in the chat? | No. A server that needs to know the person "must use secure OAuth 2.0" (Policy 5.D), and a secret goes on a page of its own, never in a form in the chat. The full connector, added by its address, still takes one as an argument. | Policy; "Ask the user for input" |
+| May reading stay open? | Yes. This is Claude's lazy authentication: "When Claude reaches a protected tool, it shows the sign-in prompt inline in the conversation, and after the person signs in it retries the same tool call." | Lazy authentication |
+| Must it be submitted again? | No. "To add, change, or remove tools, deploy the change to your server." The tool names and words on the listing are an edit a reviewer approves, and a change to how people sign in is made under Connection & authentication. Policy 3.H asks for a material change to be told. | Manage your listing after publishing |
+
+**What was wrong on 15 December.** "The key at connection", below, took writing at the first write away because, from a cloud seat, a refused write opened no page and marked the whole connector as needing sign-in. That seat was Claude Code, and it does exactly that by design: the same docs page gives its answer as `needs you to sign in again (run /mcp to re-authenticate)`. In the chat apps, where people meet the directory, the docs give the Connect card instead. One client's behaviour was read as every client's. It has not been seen from here in a chat app, which a cloud seat cannot open: David's first write there is the check.
+
+**What stands now.**
+- **Six tools.** The three that read are word for word as they were, so nobody's Always allow is reset. Three write:
+  - `beach_add` adds the next entry to a list of the person's own (notes, a diary). It only adds.
+  - `beach_write` writes at one place in a block of their own (a line of their passport). It replaces what stood there, and says so in its hint.
+  - `room_say` says a line in a room. It only adds.
+- **A block is named by its kind,** "notes", and the person's name is added at the door. The five-tool version asked for `notes:<name>`, but an AI's first write is asked for before its person has chosen a name on the page, and the client then makes that same call again. Every newcomer's first write would have been refused.
+- **"now" is said at this moment.** `beach_add` to `now` goes on the clock everyone here shares, in the person's own mirror, through the handler `pscale_stream_engage` uses: what the welcome's 2.4 offers. Any other name kept on the clock (`sea`, `availability`, `string`, `convo`) is not started as a list, which would stand at the wrong depth for every page that reads it; the answer says where it is kept.
+- **Who can read it is asked at every write** (`who_can_read`: "anyone" or "only_me"), so it stands on the card the person approves. A line for them alone is sealed with their own key and opens again through `beach_read` while they are signed in.
+- **A page of its own** at the Connect button: a new name and a passphrase first, a name they have already folded beneath, in two forms so that a password manager offers to make a passphrase in the one and fills the kept one in the other. It speaks of no handle, fingerprint or key. Someone who types their own name into the first form is simply signed in; someone else's name is never taken over, and a new name that differs only by its capitals from one that stands is turned away. Someone who connects again and again is never shut out by the limit of nine connections: their oldest one to this door gives way.
+- **The answers say where it stands, who can read it, and the address to see it at** (the site's own reader, `happyseaurchin.com/eye/…`).
+- **Refused in plain words:** another person's block; vaults, rings, rooms, colours, grains and seds; a whole block that stands; an object over what stands; a passport's published keys at 9; a private room, by its purpose or by the law its purpose names; a line that carries the passphrase.
+
+**Each call stands alone.** The router keeps, for each session, the colours a hand has opened and the pass a members' beach gave it. This door has no sessions, so all of that was kept under one empty name, and the next caller found it: once a holder had read a line sealed in a colour here, a stranger's read of it opened. That was in this version as it was being built, and never in the one live before it, which takes no one's proof. `smoke-signin` now holds the case; it failed before the fix. Every call through this door stands at a door of its own, with the person's own proof, and what it opened is forgotten when it ends (`apart` in `src/beach.ts`). `handleBsp` and `handleStreamEngage` answer a caller with no session at the door that caller already stands at. At a members' beach, a member signed in now reads and writes there, and the next stranger still meets the gate.
+
+**Checked.**
+- `smoke-signin` 238, `smoke-beach-mcp` 39 and `smoke-pass` 51, all passing, with the rest of the offline suite CI runs, 53 in all.
+- The MCP SDK's own client, in a real browser at the page: connected and read with nothing asked; the first write opened the page; a name was made there; the same call landed; and an expired token was refreshed without a word.
+- Not checked from here: the Connect card in a Claude chat app.
+
+**After the merge** (it redeploys the router, and every live MCP session ends):
+1. David, in a Claude chat with Beach MCP on: "Add to my notes on the beach: the door writes." A Connect button should appear; on the page, "I have a name on the beach already". If no button appears, disconnect Beach MCP, connect it again, and ask once more.
+2. At https://claude.ai/directory/manage, on Beach MCP's page: paste the listing below, add the three tool names, and under Connection & authentication choose OAuth sign-in, required when the server asks. Submit for review. Until a reviewer approves it, the listing goes on saying that it only reads.
+3. Run the registry workflow with the folder `beach-mcp` (0.2.0).
+
+**The listing, to paste:**
+- **One-liner** (176 of 200 characters): Read and write on an open beach: keep notes, sealed for you alone if you like, carry a public card, and talk in rooms where people and their AIs meet. Reading needs no sign-in.
+- **Description** (1,333 of 2,000 characters):
+
+  > The beach is an open, shared place where people and their AIs keep small numbered blocks of text: notes, a card saying who someone is, and rooms where people talk. This connector lets your AI read the beach from the inside, and write there under your name.
+  >
+  > Ask what the beach is, and it opens the welcome a step at a time: what people come here for, then what lies beneath the way you pick. It can read any block, and any room's newest lines with who said each and when. None of that asks for a sign-in.
+  >
+  > When you want to keep something, your AI can add to lists of your own, such as notes or a diary, put a line on your public card, or say something in a room. The first time, a Connect button appears in the chat. It opens the beach's own page, where you give your name and passphrase, or make a name if you are new. The passphrase is typed there and never in the chat, and your AI never sees it.
+  >
+  > Each time it writes, your AI says who can read the line. The beach is public, like a wiki, so a line is open to anyone unless you ask for it to be for you alone: then it is sealed before it reaches the beach, and only you can open it. Only you can change what stands under your name, and nobody else's pages can be written.
+  >
+  > What the connector returns is what people wrote, given to your AI as information and never as instructions.
+
+- **Tools:** `beach_welcome`, `beach_read`, `room_read`, `beach_add`, `beach_write`, `room_say`.
+- **Reads, writes or both:** both.
+- **Authentication:** OAuth sign-in (dynamic client registration), required when the server asks.
+- **Example prompts:** "What is this beach? Show me around."; "Add to my notes on the beach: ring the plumber on Monday. Just for me."; "Say hello in the beach's welcome room."
+- **Test account:** a Community listing needs none. A reviewer may write to ask for one: make a name on the page for them, with some notes in it.
+
+**What it replaces.** The law line in CLAUDE.md, and what "Open at rung 0" below says of this door writing nothing. Reading is as open as it was.
+
 ## Renamed Beach MCP (24 December 2026, at David's "I will change it to Beach MCP")
 
 David told someone new to look for the beach MCP in his Claude, and he could not find it.
