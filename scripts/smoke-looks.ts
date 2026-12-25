@@ -49,6 +49,15 @@ check('another beach is another room', lateralLine('Z2', 'https://beach.idiothum
 check('a table is its own beach', lateralLine('Z3', B + '/w/torus-market', 'market', null, t0 + 3_000) === '');
 check('the window closes', lateralLine('Z4', B, 'shell:weft', null, t0 + LOOKS_WINDOW_MS + 20_000) === '');
 
+// ── what a few people hold among themselves is never named in passing: a pair's lines, and a talk with its key and its listeners ──
+resetLooks();
+declareHand('K', 'keel');
+for (const block of ['couplet:ann:bo', 'colour:couplet-ann-bo', 'valued:ann', 'convo:dawn-fox', 'colour:convo-dawn-fox', 'convo:dawn-fox:keel', 'function:convo:dawn-fox', 'convo-amber-otter:keel'])
+  noteLook('K', B, block, '2026434416', true, t0);
+check('a pair and a talk are nobody else’s news', lateralLine('L', B, 'convo:dawn-fox', null, t0 + 1_000) === '', lateralLine('L2', B, 'pool:x', null, t0 + 1_000));
+noteLook('K', B, 'function:convo', '1', false, t0 + 2_000);
+check('the law of every talk is still the beach’s', /keel looked at function:convo/.test(lateralLine('L', B, 'pool:x', null, t0 + 3_000)));
+
 // ── still there a window later: told again ──
 resetLooks();
 noteLook('A', B, 'pool:x', null, false, t0);

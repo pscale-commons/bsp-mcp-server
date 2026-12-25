@@ -81,8 +81,10 @@ export function handOf(session: string | undefined): string | null {
   return session ? hands.get(session) ?? null : null;
 }
 
-/** What two people hold between them is never named to a third in passing: the index lists it, and no footer does. */
-const BETWEEN_TWO = /^(?:colour:|pool:)?(?:couplet|doc)[-:]|^valued:/;
+/** What two people hold between them is never named to a third in passing: the index lists it, and no footer does. Nor is
+ *  a talk's: a convo is private unless it was opened (proposals/2026-12-25-a-talk-is-private.md), and a footer naming who
+ *  is reading one would say who is in it. */
+const BETWEEN_TWO = /^(?:colour:|pool:)?(?:couplet|doc)[-:]|^(?:colour:|spine:|function:|stack:|call:)?convo[-:]|^valued:/;
 
 /** A call served: reflect it. */
 export function noteLook(
