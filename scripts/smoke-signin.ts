@@ -560,11 +560,14 @@ async function realBeach() {
     const asm3 = await (await fetch(`${prm3.authorization_servers[0]}/.well-known/oauth-authorization-server`)).json();
     ok('its metadata leads to this router, its page and its tokens', prm3.resource === BM && asm3.authorization_endpoint === `${O}/oauth/authorize` && asm3.token_endpoint === `${O}/oauth/token`, JSON.stringify([prm3, asm3]));
     const bwcl = await bw.register();
+    const firstPage = await (await fetch(`${O}/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: bwcl.client_id, redirect_uri: CB, code_challenge: b64url(createHash('sha256').update(bw.verifier).digest()), code_challenge_method: 'S256', state: 'st1', scope: 'bsp', resource: BM })}`)).text();
+    ok('the page asks which they are, a newcomer or someone with a name, and opens neither for them',
+      /<details name="who"><summary>I'm new here: make a name<\/summary>/.test(firstPage) && /<details name="who"><summary>I have a name on the beach already<\/summary>/.test(firstPage) && !/ open>/.test(firstPage), firstPage.slice(0, 200));
     const typeIn = (key: string, typed: string, more: Record<string, string>) => fetch(`${O}/oauth/authorize`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form({ response_type: 'code', client_id: bwcl.client_id, redirect_uri: CB, code_challenge: b64url(createHash('sha256').update(bw.verifier).digest()), code_challenge_method: 'S256', state: 'st1', scope: 'bsp', resource: BM, handle: typed, key, ...more }) });
     const said = async (r: Response) => ((await r.text()).match(/class="problem"[^>]*>([^<]*)/) ?? [])[1] ?? '';
     ok('a passphrase too short for a new name is refused on the page', /at least 8 characters/.test(await said(await typeIn('short', 'dora', { new: '1' }))));
-    ok('a name with a space is told so in plain words', /letters, digits, - and _ only, with no spaces/.test(await said(await typeIn(DORA, 'dora m', { new: '1' }))));
+    ok('a name with anything else in it is told so in plain words', /letters, digits, - and _ only\. A space becomes a hyphen\./.test(await said(await typeIn(DORA, 'dora m!', { new: '1' }))));
     ok("someone else's name, typed as a new one, is not taken over", /Someone already has the name cara\. If it is yours, check the passphrase; if not, choose another name\./.test(await said(await typeIn(DORA, 'cara', { new: '1' }))));
     ok('a name nobody has, given as one they have, says so', /Nobody has the name dora on .* yet\. Check the spelling, or make it yours above\./.test(await said(await typeIn(DORA, 'dora', { new: '0' }))));
     ok('…and nothing was made by any of it', /not found/.test(await raw('passport:dora')) && /not found/.test(await raw('fingerprints:dora')));
@@ -642,13 +645,25 @@ async function realBeach() {
     ok("her token opens no other address, and /me's opens none of this one's writes", (await bw.mcp(`${O}/mcp/v1/me`, init(70), D)).status === 401 && (await callAs(tc.access_token, 'beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' })).status === 401);
     const back2 = await typeIn(DORA, 'dora', { new: '1' });
     ok('back in another app, her own name and passphrase in the first form simply sign her in', !!new URL(back2.headers.get('location') ?? 'http://none/').searchParams.get('code'), `${back2.status}`);
-    ok('a new name that differs only by its capitals from one that stands is turned away', /differs from it only by its capitals/.test(await said(await typeIn('another good passphrase', 'Dora', { new: '1' }))) && /not found/.test(await raw('passport:Dora')));
+    ok('a new name that differs only by its capitals from one that stands is that name, and another passphrase does not open it',
+      /Someone already has the name dora\. If it is yours, check the passphrase; if not, choose another name\./.test(await said(await typeIn('another good passphrase', 'Dora', { new: '1' }))) && /not found/.test(await raw('passport:Dora')));
+    // A name as its person says it: our pages make sea-otter, and they type "Sea otter".
+    const codeOf = (r: Response) => new URL(r.headers.get('location') ?? 'http://none/').searchParams.get('code') ?? '';
+    const OTTER = '417 lantern harbour';
+    ok('(a name made on a page, as the site makes one)', (await found('passport:sea-otter', { _: 'Sea otter, from a game.' }, OTTER)).status === 200);
+    const spaced = await typeIn(OTTER, ' Sea  otter ', { new: '0' });
+    ok('a name from a page, typed as it is said, with a space and a capital, lets its person in', !!codeOf(spaced), `${spaced.status} ${await said(spaced)}`);
+    const otter = await callAs((await (await bw.exchange(bwcl.client_id, codeOf(spaced))).json()).access_token, 'beach_add', { block: 'notes', content: 'seen off the pier', who_can_read: 'anyone' });
+    ok('…and what they write stands under the name as it stands', /^Added to notes:sea-otter, at 1, on /.test(otter.text) && /not found/.test(await raw('notes:Sea-otter')), otter.text);
+    ok('…a wrong passphrase still opens nothing, however the name is typed', /That passphrase does not open sea-otter\./.test(await said(await typeIn('417 lantern harbor', 'SEA OTTER', { new: '0' }))));
+    const madeSpaced = await typeIn('five plain words in a row', 'river stone', { new: '1', by: 'Sea otter' });
+    ok('a new name with a space is made with a hyphen, and so is the name of whoever brought them', !!codeOf(madeSpaced) && /Brought to the beach by sea-otter\./.test(await raw('passport:river-stone')), `${madeSpaced.status} ${await said(madeSpaced)} ${await raw('passport:river-stone')}`);
     for (let i = 0; i < 9; i++) await typeIn(DORA, 'dora', { new: '0' });
     const tenth = await typeIn(DORA, 'dora', { new: '0' });
     ok('someone who connects this door again and again is never shut out: her oldest connection to it gives way', !!new URL(tenth.headers.get('location') ?? 'http://none/').searchParams.get('code'), `${tenth.status}`);
     const wrongDora = await typeIn('not her passphrase', 'dora', { new: '0' });
     const wrongDoraHtml = await wrongDora.text();
-    ok('a wrong passphrase is told plainly, the name kept in its field and the passphrase never', /That passphrase does not open dora\. Check it and try again\./.test(wrongDoraHtml) && /<details open>/.test(wrongDoraHtml) && /name="handle" value="dora"/.test(wrongDoraHtml) && !wrongDoraHtml.includes('not her passphrase'), wrongDoraHtml.slice(0, 400));
+    ok('a wrong passphrase is told plainly, the name kept in its field and the passphrase never', /That passphrase does not open dora\. Check it and try again\./.test(wrongDoraHtml) && /<details name="who" open><summary>I have a name/.test(wrongDoraHtml) && (wrongDoraHtml.match(/ open>/g) ?? []).length === 1 && /name="handle" value="dora"/.test(wrongDoraHtml) && !wrongDoraHtml.includes('not her passphrase'), wrongDoraHtml.slice(0, 400));
     await fetch(`${O}/fingerprints/dora`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams([...'123456789'].map((d) => ['revoke', d]).concat([['key', DORA]])).toString() });
     await new Promise((r) => setTimeout(r, 50));
     const revoked = await callAs(D, 'beach_add', { block: 'notes', content: 'after the revoke', who_can_read: 'anyone' });
