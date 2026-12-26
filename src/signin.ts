@@ -272,16 +272,20 @@ async function mint(handle: string, key: string, name: string, beach: string, gi
   });
 }
 
-/** A NAME AS ITS PERSON SAYS IT, typed at beach-mcp's page. Our pages make names with hyphens (relaxed-turtle), and
- *  people say and type them with spaces, or a phone gives them a capital. A space is a hyphen, and a name that stands only
- *  with other capitals is that one, since no two may differ by capitals alone (foundPassport); its passphrase still has to
- *  open it. A beach that does not answer changes nothing here: minting says so. */
-async function nameAsSaid(said: unknown, beach: string): Promise<string> {
-  const name = String(said ?? '').trim().replace(/\s+/g, '-');
-  if (!HANDLE.test(name) || await passportStands(name, beach).catch(() => true)) return name;
-  const same = ((await loadBeachIndex(beach).catch(() => null))?.blocks ?? []).map(String)
-    .filter((n) => n.startsWith('passport:') && n.slice(9).toLowerCase() === name.toLowerCase());
-  return same.length === 1 ? same[0].slice(9) : name;
+/** A name with what people add or leave out when they say or type it taken away: spaces, hyphens, underscores, capitals. */
+const bare = (name: string) => name.toLowerCase().replace(/[\s_-]+/g, '');
+const passportsLike = async (name: string, beach: string): Promise<string[]> =>
+  ((await loadBeachIndex(beach).catch(() => null))?.blocks ?? []).map(String).filter((n) => n.startsWith('passport:') && bare(n.slice(9)) === bare(name)).map((n) => n.slice(9));
+
+/** THE NAME THAT STANDS, however it is typed at beach-mcp's page: relaxedturtle, said aloud, is typed "relaxed turtle" or
+ *  Relaxed-Turtle. The name as typed where it stands; else the one name on the beach that is the same but for spaces,
+ *  hyphens, underscores and capitals; else what was typed. Nobody is let in by it: its passphrase still has to open it.
+ *  A beach that does not answer changes nothing here: minting says so. */
+async function nameThatStands(typed: unknown, beach: string): Promise<string> {
+  const name = String(typed ?? '').trim();
+  if (!bare(name) || (HANDLE.test(name) && await passportStands(name, beach).catch(() => true))) return name;
+  const like = await passportsLike(name, beach);
+  return like.length === 1 ? like[0] : name;
 }
 
 /** A NEW NAME, made on this page (beach-mcp's proposal, question 3, David's GO of 14 December 2026): someone with no
@@ -294,10 +298,10 @@ async function foundPassport(handle: string, key: string, beach: string, line: s
   try { stands = await passportStands(handle, beach); } catch (e) { return { problem: unanswered(e, handle, beach) }; }
   if (stands) return { taken: true, problem: `"${handle}" already stands on ${shown(beach)}. If it is yours, untick "New here" and type its key; if not, choose another name.` };
   if (key.length < 8) return { problem: 'Choose a passphrase of at least 8 characters for a new name.' };
-  // Anna and anna would be two people nobody could tell apart. An index that does not answer stops no one.
-  const twin = ((await loadBeachIndex(beach).catch(() => null))?.blocks ?? []).map(String)
-    .find((n) => n.startsWith('passport:') && n.slice(9).toLowerCase() === handle.toLowerCase());
-  if (twin) return { problem: `"${twin.slice(9)}" already stands on ${shown(beach)}, and "${handle}" differs from it only by its capitals. Choose another name, so that people can tell you apart.` };
+  // Anna and anna, or relaxedturtle and relaxed-turtle, would be two people nobody could tell apart, their AIs least of
+  // all (David, 26 December 2026: "that would confuse things"). An index that does not answer stops no one.
+  const [twin] = await passportsLike(handle, beach);
+  if (twin) return { problem: `"${twin}" already stands on ${shown(beach)}, and "${handle}" differs from it only by ${twin.toLowerCase() === handle.toLowerCase() ? 'its capitals' : 'a hyphen, an underscore or a capital'}. Choose another name, so that people can tell you apart.` };
   if (by) {
     if (!HANDLE.test(by)) return { problem: `"${by}" is not a name on the beach: a name is letters, digits, - and _ only. Check it with whoever brought you, or leave it empty.` };
     let theirs: boolean;
@@ -476,9 +480,11 @@ function page(res: ServerResponse, status: number, body: string, title = 'Hide y
 @media (prefers-color-scheme:dark){:root{--ink:#e3eef2;--soft:#9fb2bb;--line:#33454e;--sea:#6fb3c9;--on-sea:#10181c;--bg:#10181c}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
 main{max-width:30rem;margin:0 auto;padding:2.5rem 1rem}h1{font-size:1.4rem;margin:0 0 1rem}
-label{display:block;margin:1rem 0;font-weight:600}input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.7rem;font:inherit;border:1px solid var(--line);border-radius:.5rem;background:transparent;color:inherit}
+label{display:block;margin:1rem 0;font-weight:600}input:not([type=checkbox],[type=radio]){display:block;box-sizing:border-box;width:100%;margin-top:.35rem;padding:.7rem;font:inherit;border:1px solid var(--line);border-radius:.5rem;background:transparent;color:inherit}
 input[readonly]{color:var(--soft)}fieldset.new{margin:1rem 0;padding:.25rem 1rem;border:1px solid var(--line);border-radius:.5rem}button{margin-top:.5rem;padding:.75rem 1.4rem;font:inherit;font-weight:600;border:0;border-radius:.5rem;background:var(--sea);color:var(--on-sea)}
-h2{font-size:1.1rem;margin:1.5rem 0 .25rem}details{margin:1rem 0;padding:.75rem 1rem;border:1px solid var(--line);border-radius:.5rem}summary{font-weight:600;cursor:pointer;margin:-.75rem -1rem;padding:.9rem 1rem}details[open] summary{margin-bottom:0}
+h2{font-size:1.1rem;margin:1.5rem 0 .25rem}.who{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:1.25rem 0}.who>input{position:absolute;opacity:0;width:1px;height:1px}
+.who>label{margin:0;padding:.85rem .6rem;border:1px solid var(--sea);border-radius:.5rem;color:var(--sea);text-align:center;cursor:pointer;display:grid;place-items:center}.who>input:checked+label{background:var(--sea);color:var(--on-sea)}.who>input:focus-visible+label{outline:3px solid var(--sea);outline-offset:3px}
+.who>form{grid-column:1/-1;display:none}#fresh:checked~.fresh,#have:checked~.have{display:block}
 ul{list-style:none;padding:0}li{padding:.6rem 0;border-bottom:1px solid var(--line)}li label{display:flex;gap:.6rem;margin:0;font-weight:400}
 .small{color:var(--soft);font-size:.9rem}.problem{color:#b3412e;font-weight:600}
 </style></head><body><main>${body}</main></body></html>`);
@@ -556,41 +562,42 @@ ${handle ? '' : `<fieldset class="new"><label><input type="checkbox" name="new" 
 <p class="small">To take the key away from this connection later, use ${esc(FINGERPRINTS_PAGE)}${esc(handle ?? '<handle>')} on bsp-mcp, adding ?beach= and your beach where it is not ${esc(HERE)}: the key stays the same, and only this connection stops.</p>`;
 }
 
-/** The page beach-mcp's first write opens: two choices alike, a new name or one they have, each opening its own form,
- *  so that a password manager offers to make a passphrase in the one and fills the kept one in the other. Neither
- *  stands open until it is chosen, or is what they last tried: with the new name's open and the other folded beneath
- *  it, David began to type his own passphrase into the wrong one (26 December 2026). `was` is what was typed before a
- *  problem, never the passphrase. */
+/** The page beach-mcp's first write opens: two choices side by side at its top, "I'm new here" and "I have a name
+ *  already", each showing its own form, so that a password manager offers to make a passphrase in the one and fills the
+ *  kept one in the other. Neither is chosen for them, but the one they last tried is: with the new name's form open and
+ *  the other folded beneath it, David began to type his own passphrase into the wrong one (26 December 2026). They are
+ *  radio buttons, so the page needs no script. `was` is what was typed before a problem, never the passphrase. */
 function beachPage(ask: Ask, origin: string, problem = '', was: Record<string, string> = {}): string {
   const hidden = ASK_KEYS.filter((k) => ask[k] !== undefined).map((k) => `<input type="hidden" name="${k}" value="${esc(ask[k]!)}">`).join('');
   const have = was.new === '0', fresh = was.new === '1';
   const typed = (k: string, mine: boolean) => (mine && was[k] ? ` value="${esc(was[k])}"` : '');
-  const nameField = (mine: boolean) => `<input name="handle"${typed('handle', mine)} required maxlength="40" pattern="[A-Za-z0-9_\\- ]+" title="letters, digits, spaces, - and _ only" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">`;
+  const nameField = (mine: boolean) => `<input name="handle"${typed('handle', mine)} required maxlength="40" pattern="[A-Za-z0-9_\\- ]+" title="letters, digits, - and _" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">`;
   const said = problem ? `<p class="problem" role="alert">${esc(problem)}</p>` : '';
   const app = backTo(ask.redirect_uri ?? '').replace(/^A /, 'a ');
+  const secret = (kind: string, more = '') => `<label>${kind}<input name="key" type="password" required${more} autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<p class="small">Your AI never sees it, and it never appears in the chat.`;
   return `<h1>Your name on the beach</h1>
 <p>Your AI is about to write on the beach for you. What it writes stands under a name of yours, and only that name can change it.</p>
-<p>This page is the beach's own. Your AI never sees the passphrase you type here, and it never appears in the chat.</p>
 ${have || fresh ? '' : said}
-<details name="who"${fresh ? ' open' : ''}><summary>I'm new here: make a name</summary>
+<div class="who" role="group" aria-label="Which are you?">
+<input type="radio" name="who" id="fresh"${fresh ? ' checked' : ''}><label for="fresh">I'm new here</label>
+<input type="radio" name="who" id="have"${have ? ' checked' : ''}><label for="have">I have a name already</label>
+<form class="fresh" method="post" action="/oauth/authorize">${hidden}<input type="hidden" name="new" value="1">
 ${fresh ? said : ''}
-<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" name="new" value="1">
 <label>A name, as others will see it${nameField(!have)}</label>
-<p class="small">A space becomes a hyphen: sea otter is sea-otter.</p>
-<label>A passphrase, to show that it is you<input name="key" type="password" required minlength="8" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-<p class="small">Four or five words that have nothing to do with each other make a strong one. Keep it in your password manager: it works in every app on the beach, it opens the lines you keep private, and nobody can send you a new one.</p>
+<p class="small">One word, or words joined with a hyphen, such as sea-otter.</p>
+${secret('A passphrase, to show that it is you', ' minlength="8" autocomplete="new-password"')} Four or five words that have nothing to do with each other make a strong one. Keep it in your password manager: it works in every app on the beach, it opens the lines you keep private, and nobody can send you a new one.</p>
 <label>Who brought you here? Their name on the beach, if someone did (optional, and public)<input name="by" maxlength="40"${typed('by', !have)} autocapitalize="none" autocorrect="off" spellcheck="false"></label>
 <button type="submit">Make this name mine</button>
-</form></details>
-<details name="who"${have ? ' open' : ''}><summary>I have a name on the beach already</summary>
+</form>
+<form class="have" method="post" action="/oauth/authorize">${hidden}<input type="hidden" name="new" value="0">
 ${have ? said : ''}
-<form method="post" action="/oauth/authorize">${hidden}<input type="hidden" name="new" value="0">
-<label>Your name${nameField(have)}</label>
-<label>Its passphrase<input name="key" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
-<p class="small">The name and passphrase you use in a game, on a page or in another app on the beach are the same ones.</p>
+<label>Your name on the beach${nameField(have)}</label>
+${secret('Its passphrase', ' autocomplete="current-password"')} The name and passphrase you use in a game, on a page or in another app on the beach are the same ones.</p>
 <button type="submit">Go on</button>
-</form></details>
-<p class="small">You will go back to ${esc(app)}. It can then write under your name on ${esc(shown(BEACH_HOME))}, in your own blocks and in open rooms, and open the lines you have sealed. What it writes can be read by anyone, except a line it seals for you alone. To stop it later, open ${esc(shown(origin))}${esc(FINGERPRINTS_PAGE)}&lt;your name&gt;: only this connection ends, and your passphrase stays as it is. <a href="https://github.com/pscale-commons/bsp-mcp-server/blob/main/PRIVACY.md">Privacy</a></p>`;
+</form>
+</div>
+<p class="small">This page is the beach's own. You will go back to ${esc(app)}. It can then write under your name on ${esc(shown(BEACH_HOME))}, in your own blocks and in open rooms, and open the lines you have sealed. What it writes can be read by anyone, except a line it seals for you alone. To stop it later, open ${esc(shown(origin))}${esc(FINGERPRINTS_PAGE)}&lt;your name&gt;: only this connection ends, and your passphrase stays as it is. <a href="https://github.com/pscale-commons/bsp-mcp-server/blob/main/PRIVACY.md">Privacy</a></p>`;
 }
 
 /** The fingerprints of a handle at its beach. `locked`: a members' beach, which shows them only to
@@ -734,8 +741,13 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       const again = (problem: string) => (atBeachDoor
         ? page(res, 400, beachPage(ask, origin, problem, { ...posted, key: '' }), 'Your name on the beach')
         : page(res, 400, signinPage(ask, checked.handle, checked.client, problem, typed || HERE)));
-      const handle = checked.handle ?? (atBeachDoor ? await nameAsSaid(posted.handle, BEACH_HOME) : (posted.handle ?? '').trim());
-      if (!HANDLE.test(handle)) return again(atBeachDoor ? 'A name is letters, digits, - and _ only. A space becomes a hyphen.' : 'A handle is letters, digits, - and _ only.');
+      const handle = checked.handle ?? (atBeachDoor ? await nameThatStands(posted.handle, BEACH_HOME) : (posted.handle ?? '').trim());
+      if (!HANDLE.test(handle)) {
+        if (!atBeachDoor) return again('A handle is letters, digits, - and _ only.');
+        const words = handle.split(/\s+/), joined = words.join('-');
+        if (words.length < 2 || !HANDLE.test(joined)) return again('A name is letters, digits, - and _ only.');
+        return again(posted.new === '1' ? `A name has no spaces. Choose ${joined} or ${words.join('')}.` : `Nobody has the name ${handle} on ${shown(BEACH_HOME)} yet. Check the spelling, or choose "I'm new here".`);
+      }
       const key = posted.key ?? '';
       if (!key || key.length > 512) return again(atBeachDoor ? 'Type the passphrase.' : 'Type the key.');
       const beach = await beachNamed(typed);
@@ -745,7 +757,7 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       let taken = false;
       if (!checked.handle && posted.new === '1') {
         const by = cleanName(posted.by, 40);
-        const made = await foundPassport(handle, key, beach, cleanName(posted.line, 200), atBeachDoor && by ? await nameAsSaid(by, BEACH_HOME) : by);
+        const made = await foundPassport(handle, key, beach, cleanName(posted.line, 200), atBeachDoor && by ? await nameThatStands(by, BEACH_HOME) : by);
         if ('problem' in made) {
           // At beach-mcp's page a name that stands may be this person's own, typed into the first form:
           // its passphrase says so, and nothing is taken over by one that does not open it.
@@ -762,7 +774,7 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       if ('problem' in minted) {
         if (!atBeachDoor) return again(minted.problem);
         if (/^That key does not open /.test(minted.problem)) return again(taken ? `Someone already has the name ${handle}. If it is yours, check the passphrase; if not, choose another name.` : `That passphrase does not open ${handle}. Check it and try again.`);
-        if (/ is not a handle on /.test(minted.problem)) return again(`Nobody has the name ${handle} on ${shown(beach)} yet. Check the spelling, or make it yours above.`);
+        if (/ is not a handle on /.test(minted.problem)) return again(`Nobody has the name ${handle} on ${shown(beach)} yet. Check the spelling, or choose "I'm new here".`);
         return again(minted.problem);
       }
       const code = seal('code', {
