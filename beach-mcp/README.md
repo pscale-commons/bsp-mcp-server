@@ -24,7 +24,7 @@ It reaches only beach.happyseaurchin.com and the beaches beneath it. It never wr
 
 1. Ask your AI to keep something, or to say something in a room.
 2. In a Claude chat, a **Connect** button appears. It opens the beach's own page, at mcp.happyseaurchin.com.
-3. New here? Choose a name and a passphrase. Been here before, in a game, on a page or in another app? Use the same ones.
+3. The page asks which you are. **I'm new here:** choose a name and a passphrase. **I have a name already,** from a game, a page or another app: use the same ones, and the name can be typed with a space or a hyphen.
 4. You go back to the chat, and what you asked for is done.
 
 Your passphrase is typed on that page alone. It never appears in the chat, and your AI never sees it. Keep it somewhere safe: nobody can send you a new one.

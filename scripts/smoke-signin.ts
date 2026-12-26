@@ -278,7 +278,8 @@ async function router() {
     const bcl = await bc.register();
     const bPage = await bc.authorize(bcl.client_id);
     const bHtml = await bPage.text();
-    ok('its page is its own: a new name first, one they have already beneath it', bPage.status === 200 && /<h1>Your name on the beach<\/h1>/.test(bHtml) && bHtml.indexOf('New here? Make a name') < bHtml.indexOf('I have a name on the beach already'), bHtml.slice(0, 500));
+    ok('its page is its own: it asks which they are, side by side at its top, and chooses neither for them', bPage.status === 200 && /<h1>Your name on the beach<\/h1>/.test(bHtml)
+      && /<input type="radio" name="who" id="fresh"><label for="fresh">I'm new here<\/label>\s*<input type="radio" name="who" id="have"><label for="have">I have a name already<\/label>/.test(bHtml) && bHtml.indexOf('id="have"') < bHtml.indexOf('<form'), bHtml.slice(0, 500));
     ok('…a password manager offers a new passphrase in the one, and fills the kept one in the other', /autocomplete="new-password"/.test(bHtml) && /autocomplete="current-password"/.test(bHtml));
     ok('…it says where it goes back to, and speaks of no handle, fingerprint or key', /Claude \(claude\.ai\)/.test(bHtml) && !/\b(handle|fingerprint|vault|latch)/i.test(bHtml.replace(/<[^>]+>/g, ' ').replace(/\/fingerprints\//g, '')), bHtml.replace(/<[^>]+>/g, ' ').match(/.{30}\b(handle|fingerprint|vault|latch).{30}/i)?.[0] ?? '');
     ok('…it cannot be framed, and runs no script', bPage.headers.get('x-frame-options') === 'DENY' && /default-src 'none'/.test(bPage.headers.get('content-security-policy') ?? '') && !/<script/i.test(bHtml));
@@ -501,6 +502,8 @@ async function realBeach() {
       && (await unknownFriend.text()).includes(`No one called nobody has a passport on ${HERE}`) && /not found/.test(await raw('passport:cara')) && /not found/.test(await raw('fingerprints:cara')));
     const taken = await newcomer('ada', { line: 'not ada' });
     ok('a name that already stands is never taken over', taken.status === 400 && (await taken.text()).includes('&quot;ada&quot; already stands') && /ADA/.test(await raw('passport:ada')));
+    const near = await newcomer('A-da', { line: 'not ada either' });
+    ok('nor is one made that differs from it only by a hyphen or a capital', near.status === 400 && (await near.text()).includes('differs from it only by a hyphen, an underscore or a capital') && /not found/.test(await raw('passport:A-da')));
     const made = await newcomer('cara', { line: 'Cara, a gardener in Leeds', by: 'ada' });
     const madeCode = new URL(made.headers.get('location') ?? 'http://none/').searchParams.get('code') ?? '';
     ok('a new name is made, its line saying who brought them', !!madeCode && (await raw('passport:cara')).includes('Cara, a gardener in Leeds. Brought to the beach by ada.'), `${made.status} ${await raw('passport:cara')}`);
@@ -564,9 +567,11 @@ async function realBeach() {
       body: form({ response_type: 'code', client_id: bwcl.client_id, redirect_uri: CB, code_challenge: b64url(createHash('sha256').update(bw.verifier).digest()), code_challenge_method: 'S256', state: 'st1', scope: 'bsp', resource: BM, handle: typed, key, ...more }) });
     const said = async (r: Response) => ((await r.text()).match(/class="problem"[^>]*>([^<]*)/) ?? [])[1] ?? '';
     ok('a passphrase too short for a new name is refused on the page', /at least 8 characters/.test(await said(await typeIn('short', 'dora', { new: '1' }))));
-    ok('a name with a space is told so in plain words', /letters, digits, - and _ only, with no spaces/.test(await said(await typeIn(DORA, 'dora m', { new: '1' }))));
+    ok('a name with anything else in it is told so in plain words', /^A name is letters, digits, - and _ only\.$/.test(await said(await typeIn(DORA, 'dora m!', { new: '1' }))));
+    ok('a new name with a space is not made up for them: it says what they might choose', /^A name has no spaces\. Choose dora-m or doram\.$/.test(await said(await typeIn(DORA, 'dora m', { new: '1' }))));
     ok("someone else's name, typed as a new one, is not taken over", /Someone already has the name cara\. If it is yours, check the passphrase; if not, choose another name\./.test(await said(await typeIn(DORA, 'cara', { new: '1' }))));
-    ok('a name nobody has, given as one they have, says so', /Nobody has the name dora on .* yet\. Check the spelling, or make it yours above\./.test(await said(await typeIn(DORA, 'dora', { new: '0' }))));
+    ok('a name nobody has, given as one they have, says so', /Nobody has the name dora on .* yet\. Check the spelling, or choose /.test(await said(await typeIn(DORA, 'dora', { new: '0' }))));
+    ok('…with a space in it too', /Nobody has the name dora m on .* yet\./.test(await said(await typeIn(DORA, 'dora m', { new: '0' }))));
     ok('…and nothing was made by any of it', /not found/.test(await raw('passport:dora')) && /not found/.test(await raw('fingerprints:dora')));
     const madeDora = await typeIn(DORA, 'dora', { new: '1', line: 'Dora, who gardens', by: 'cara' });
     const doraCode = new URL(madeDora.headers.get('location') ?? 'http://none/').searchParams.get('code') ?? '';
@@ -642,13 +647,30 @@ async function realBeach() {
     ok("her token opens no other address, and /me's opens none of this one's writes", (await bw.mcp(`${O}/mcp/v1/me`, init(70), D)).status === 401 && (await callAs(tc.access_token, 'beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' })).status === 401);
     const back2 = await typeIn(DORA, 'dora', { new: '1' });
     ok('back in another app, her own name and passphrase in the first form simply sign her in', !!new URL(back2.headers.get('location') ?? 'http://none/').searchParams.get('code'), `${back2.status}`);
-    ok('a new name that differs only by its capitals from one that stands is turned away', /differs from it only by its capitals/.test(await said(await typeIn('another good passphrase', 'Dora', { new: '1' }))) && /not found/.test(await raw('passport:Dora')));
+    ok('a new name that differs only by its capitals from one that stands is that name, and another passphrase does not open it',
+      /Someone already has the name dora\. If it is yours, check the passphrase; if not, choose another name\./.test(await said(await typeIn('another good passphrase', 'Dora', { new: '1' }))) && /not found/.test(await raw('passport:Dora')));
+    // One name, however it is typed: calmotter, said aloud, is "calm otter" (David, 26 December 2026, of relaxedturtle).
+    const codeOf = (r: Response) => new URL(r.headers.get('location') ?? 'http://none/').searchParams.get('code') ?? '';
+    const OTTER = '417 lantern harbour';
+    ok('(a name of one word, made on a page as the site makes one)', (await found('passport:calmotter', { _: 'Calm otter, from the sea.' }, OTTER)).status === 200);
+    const ways: Array<[string, string]> = [['calmotter', '0'], [' Calm  otter ', '0'], ['calm-otter', '0'], ['Calm_Otter', '0'], ['calm otter', '1']];
+    const ins: Response[] = [];
+    for (const [typed, isNew] of ways) ins.push(await typeIn(OTTER, typed, { new: isNew }));
+    ok('its person is let in by it as one word, with a space, a hyphen, an underscore or capitals, in either form', ins.every((r) => !!codeOf(r)), ins.map((r) => r.status).join());
+    const otter = await callAs((await (await bw.exchange(bwcl.client_id, codeOf(ins[1]))).json()).access_token, 'beach_add', { block: 'notes', content: 'seen off the pier', who_can_read: 'anyone' });
+    ok('…and what they write stands under that one name', /^Added to notes:calmotter, at 1, on /.test(otter.text), otter.text);
+    ok('…a wrong passphrase still opens nothing, however the name is typed', /That passphrase does not open calmotter\./.test(await said(await typeIn('417 lantern harbor', 'CALM OTTER', { new: '0' }))));
+    ok('…and nobody new can have a name like it', /Someone already has the name calmotter\./.test(await said(await typeIn('five plain words in a row', 'calm-otter', { new: '1' }))));
+    const brought = await typeIn('five plain words in a row', 'river-stone', { new: '1', by: 'Calm otter' });
+    ok('the name of whoever brought someone is found the same way', !!codeOf(brought) && /Brought to the beach by calmotter\./.test(await raw('passport:river-stone')), `${brought.status} ${await raw('passport:river-stone')}`);
+    const others = await Promise.all(['calm-otter', 'Calm_Otter', 'Calm-otter'].map((n) => raw(`passport:${n}`)));
+    ok('…and through all of it no second one was made', others.every((x) => /not found/.test(x)), others.join(' | '));
     for (let i = 0; i < 9; i++) await typeIn(DORA, 'dora', { new: '0' });
     const tenth = await typeIn(DORA, 'dora', { new: '0' });
     ok('someone who connects this door again and again is never shut out: her oldest connection to it gives way', !!new URL(tenth.headers.get('location') ?? 'http://none/').searchParams.get('code'), `${tenth.status}`);
     const wrongDora = await typeIn('not her passphrase', 'dora', { new: '0' });
     const wrongDoraHtml = await wrongDora.text();
-    ok('a wrong passphrase is told plainly, the name kept in its field and the passphrase never', /That passphrase does not open dora\. Check it and try again\./.test(wrongDoraHtml) && /<details open>/.test(wrongDoraHtml) && /name="handle" value="dora"/.test(wrongDoraHtml) && !wrongDoraHtml.includes('not her passphrase'), wrongDoraHtml.slice(0, 400));
+    ok('a wrong passphrase is told plainly, the name kept in its field and the passphrase never', /That passphrase does not open dora\. Check it and try again\./.test(wrongDoraHtml) && /id="have" checked>/.test(wrongDoraHtml) && !/id="fresh" checked>/.test(wrongDoraHtml) && /name="handle" value="dora"/.test(wrongDoraHtml) && !wrongDoraHtml.includes('not her passphrase'), wrongDoraHtml.slice(0, 400));
     await fetch(`${O}/fingerprints/dora`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams([...'123456789'].map((d) => ['revoke', d]).concat([['key', DORA]])).toString() });
     await new Promise((r) => setTimeout(r, 50));
     const revoked = await callAs(D, 'beach_add', { block: 'notes', content: 'after the revoke', who_can_read: 'anyone' });
