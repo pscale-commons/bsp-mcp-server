@@ -24,6 +24,7 @@
     "smoke:near": "tsx scripts/smoke-near.ts",
     "smoke:stream-born-locked": "tsx scripts/smoke-stream-born-locked.ts",
     "smoke:stream-map": "tsx scripts/smoke-stream-map.ts",
+    "smoke:say-ring": "tsx scripts/smoke-say-ring.ts",
     "smoke:thread": "tsx scripts/smoke-thread.ts",
     "smoke:way-by-kind": "tsx scripts/smoke-way-by-kind.ts",
     "smoke:law-at-home": "tsx scripts/smoke-law-at-home.ts",
