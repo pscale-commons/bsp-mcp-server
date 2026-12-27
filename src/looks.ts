@@ -43,6 +43,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { pairId } from './locks.js';
 import { insideTheWall } from './pass.js';
+import { knownOrigin } from './db.js';
 
 export const LOOKS_WINDOW_MS = Number(process.env.LOOKS_WINDOW_MS ?? 120_000);
 /** One beat of the clock: how long a line stands after its session was last seen. */
@@ -90,13 +91,13 @@ const hands = new Map<string, string>();
  *  so a line says only what has changed. Forgotten with the window. */
 const told = new Map<string, Map<string, { said: string; at: number }>>();
 
-/** One key for a beach however a door spells it. */
+/** One key for a beach however a door spells it, its bare host among them (src/db.ts). */
 export function beachKey(url: string | null | undefined): string {
-  return String(url ?? '')
+  return knownOrigin(String(url ?? '')
     .trim()
     .replace(/\/\.well-known\/pscale-beach.*$/i, '')
     .replace(/\/+$/, '')
-    .toLowerCase();
+    .toLowerCase());
 }
 
 /** A call of any kind is a sign of life, whatever it asked for (src/server.ts). */
@@ -139,7 +140,7 @@ export function handOf(session: string | undefined): string | null {
 /** What two people hold between them is never named to a third in passing: the index lists it, and no footer does. Nor is
  *  a talk's: a convo is private unless it was opened (proposals/2026-12-25-a-talk-is-private.md), and a footer naming who
  *  is reading one would say who is in it. */
-const BETWEEN_TWO = /^(?:colour:|pool:)?(?:couplet|doc)[-:]|^(?:colour:|spine:|function:|stack:|call:)?convo[-:]|^valued:/;
+const BETWEEN_TWO = /^(?:colour:|pool:|tree:)?(?:couplet|doc)[-:]|^(?:colour:|spine:|function:|stack:|call:|tree:|pool:)?convo[-:]|^valued:/;
 
 /** A call served: reflect it. */
 export function noteLook(
@@ -172,31 +173,36 @@ export function noteSay(session: string | undefined, beach: string, mirror: stri
     ...mind.lanes.filter((l) => now - l.at < LINE_MAX_MS && !(l.name === name && l.mirror === mirror && l.beach === key))];
 }
 
-/** The lanes standing at a beach by the mirror each stands in, with when its session was
- *  last seen: one pass over everybody, whatever a read goes on to ask of it. A lane said
- *  again on a new connection is one lane: its line on the old one, once that is quiet,
- *  gives way to the newer, and is back as soon as that one calls. */
-export type Up = Map<string, { session: string; lane: Lane; seen: number }[]>;
+/** A lane as it stands: its session, when that was last seen, and whether the session
+ *  holds other lanes too, since then its calls say that the chat is at work and never
+ *  that this lane is: a subsession may have finished long ago. */
+export interface Standing { session: string; lane: Lane; seen: number; shared: boolean }
+/** The lanes standing at a beach by the mirror each stands in: one pass over everybody,
+ *  whatever a read goes on to ask of it. A lane said again on a new connection is one
+ *  lane: its line on the old one, once that is quiet, gives way to the newer, and is
+ *  back as soon as that one calls. */
+export type Up = Map<string, Standing[]>;
 export function lanesUp(beach: string, now: number = Date.now()): Up {
   const key = beachKey(beach), up: Up = new Map(), last = new Map<string, number>();
   const id = (l: Lane) => `${l.mirror} ${l.name}`;
-  for (const [session, { lanes, seen }] of minds) for (const lane of lanes) {
-    if (lane.beach !== key || now - lane.at >= LINE_MAX_MS) continue;
-    if (lane.name) last.set(id(lane), Math.max(lane.at, last.get(id(lane)) ?? 0));
-    if (!up.has(lane.mirror)) up.set(lane.mirror, []);
-    up.get(lane.mirror)!.push({ session, lane, seen });
+  for (const [session, mind] of minds) {
+    const lanes = mind.lanes.filter((l) => l.beach === key && now - l.at < LINE_MAX_MS);
+    for (const lane of lanes) {
+      if (lane.name) last.set(id(lane), Math.max(lane.at, last.get(id(lane)) ?? 0));
+      if (!up.has(lane.mirror)) up.set(lane.mirror, []);
+      up.get(lane.mirror)!.push({ session, lane, seen: mind.seen, shared: lanes.length > 1 });
+    }
   }
   for (const [mirror, all] of up) up.set(mirror, all.filter(({ lane, seen }) => !lane.name || now - seen <= LOOKS_WINDOW_MS || lane.at === last.get(id(lane))));
   return up;
 }
-/** When the mind behind a line was last seen here; null where this router has not seen
- *  it, as with a line said through another door. A line is known by the instant it was
- *  said, else by the name it opens with, since a lane's earlier lines are its own too. */
-export function seenBehind(up: Up, mirror: string, at: number, line: string): number | null {
+/** The lane behind a line; null where this router has not seen it, as with a line said
+ *  through another door. A line is known by the instant it was said, else by the name it
+ *  opens with, since a lane's earlier lines are its own too. */
+export function behind(up: Up, mirror: string, at: number, line: string): Standing | null {
   const here = up.get(mirror) ?? [], name = laneNamed(line);
   const its = here.filter((x) => x.lane.at === at);
-  const seen = (its.length ? its : here.filter((x) => name !== null && x.lane.name === name)).map((x) => x.seen);
-  return seen.length ? Math.max(...seen) : null;
+  return (its.length ? its : here.filter((x) => name !== null && x.lane.name === name)).sort((a, b) => b.seen - a.seen)[0] ?? null;
 }
 
 // ── who holds a bond with whom ──
@@ -267,7 +273,7 @@ export function near(a: string, b: string): boolean {
  *  (keel, 2026-10-06: it saw weft only on a second read, 74 seconds on, while
  *  weft had seen keel in the door's closing line). A look that WROTE at a
  *  torus-mirror at 'now' within the window is another mind's line at this
- *  beat; it outranks every other look and is named as what it is. */
+ *  beat; it outranks every other look as near, and is named as what it is. */
 export function saidAtBeat(l: Look): boolean {
   return l.wrote && /^torus-mirror:/i.test(l.block) && /^now(\.[1-9])?$/i.test(l.spindle.trim());
 }
@@ -283,8 +289,9 @@ function nearness(l: Look, block: string, mine: string): number {
  *  — nearest first: this hand's own sessions, then the hands it holds a bond with,
  *  then anyone, and within each this block by address, then a near block, then
  *  elsewhere, each by recency — and only those whose place or act has changed since
- *  this session was last told. Five are said; the rest are counted and said on the
- *  next call, and a crowd past five is counted by how near it stands. A session that
+ *  this session was last told. Five are said, two of them kept for other hands while
+ *  another hand has anything to be told; the rest are counted and said on the next
+ *  call, and a crowd past five is counted by how near it stands. A session that
  *  has said no lane is told once when another of its own hand has. '' when nobody is
  *  here, or nothing is new. */
 export function lateralLine(
@@ -311,12 +318,13 @@ export function lateralLine(
   const others = ranked.map((r) => r.l);
   const heard = (session ? told.get(session) : undefined) ?? new Map<string, { said: string; at: number }>();
   const saying = (l: Look) => `${l.block}|${l.spindle}|${l.wrote ? 'w' : 'r'}`;
-  const fresh = others.filter(l => {
+  const fresh = ranked.filter(({ l }) => {
     const h = heard.get(l.session);
     return !h || now - h.at > LOOKS_WINDOW_MS || h.said !== saying(l);
   });
   if (fresh.length === 0) return '';
-  const shown = fresh.slice(0, SHOW);
+  const own = fresh.filter((r) => r.circle === 2), rest = fresh.filter((r) => r.circle !== 2);
+  const shown = [...own.slice(0, SHOW - Math.min(rest.length, 2)), ...rest].slice(0, SHOW).map((r) => r.l);
   for (const l of shown) heard.set(l.session, { said: saying(l), at: now });
   if (session) told.set(session, heard);
   const where = (l: Look) => (l.block === block ? (l.spindle || 'the root') : (l.spindle ? `${l.block} ${l.spindle}` : l.block));
@@ -357,12 +365,12 @@ export function company(session: string | undefined, beach: string, hand: string
     && [m.door, m.look?.beach, ...m.lanes.map((l) => l.beach)].includes(key);
   const lanes = (lanesUp(key, now).get(LANES + hand) ?? []).filter((x) => x.lane.line && theirs(x.session));
   const silent = [...minds].filter(([s, m]) => theirs(s) && !lanesAs(m, key, hand, now).some((l) => l.line));
-  const others: { seen: number; lane?: Lane }[] = [...lanes, ...silent.map(([, m]) => ({ seen: m.seen }))];
+  const others: { seen: number; lane?: Lane; shared?: boolean }[] = [...lanes, ...silent.map(([, m]) => ({ seen: m.seen }))];
   others.sort((a, b) => b.seen - a.seen || (b.lane?.at ?? 0) - (a.lane?.at ?? 0));
   if (!others.length) return [];
-  const at = (m: { seen: number }) => `${now - m.seen <= LOOKS_WINDOW_MS ? 'at work' : 'last seen'} ${ago(now - m.seen)}`;
+  const at = (m: { seen: number; shared?: boolean }) => `${m.shared ? 'its chat ' : ''}${now - m.seen <= LOOKS_WINDOW_MS ? 'at work' : 'last seen'} ${ago(now - m.seen)}`;
   return [
-    `═══════════ YOUR OTHER SESSIONS — ${others.length} more of ${hand}’s, seen here within the last eighteen minutes ═══════════`,
+    `═══════════ YOUR OTHER SESSIONS — ${hand}’s, seen here within the last eighteen minutes ═══════════`,
     ...others.slice(0, 2 * SHOW).map((m) => (m.lane?.line
       ? `- ${m.lane.line} (said ${ago(now - m.lane.at)}; ${at(m)})`
       : `- one that has said no lane this hour (${at(m)})`)),

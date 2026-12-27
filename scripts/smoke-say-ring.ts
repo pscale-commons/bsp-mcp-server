@@ -212,8 +212,11 @@ await engage('f1', 'keel', { say: 'fish.1: a game of swings' });
 later(5);
 await engage('f1', 'keel', { say: 'boards.1 (a subsession of fish.1): the hills' });
 for (let i = 0; i < 3; i++) { later(10 * 60); await works('f1'); }
+opened.length = 0;
 const sub = await engage('a2', 'ana', {});
-ok([['fish.1: a game', /\(30m ago; at work just now\)$/], ['boards.1 (a sub', /\(30m ago; at work just now\)$/]].every(([w, age]) => (age as RegExp).test(lineOf(sub, w as string))), 'two lanes on one connection each stand as long as it is at work', ring(sub));
+const parts = opened.filter((n) => n.startsWith('torus-mirror:keel'));
+ok(['fish.1: a game', 'boards.1 (a sub'].every((w) => lineOf(sub, w).endsWith('(30m ago; its chat at work just now)')), 'two lanes on one connection each stand while it is at work, and it is the chat that is said to be, since either may have finished', ring(sub));
+ok(parts.length <= 2, 'and their mirror is asked for in one part or two, since the beach takes it whole from its store for every part', parts);
 for (let i = 0; i < 4; i++) { later(10 * 60); await works('f1'); }
 ok(!holds(await engage('a2', 'ana', {}), 'fish.1'), 'and for an hour at the longest: by then a lane has said again, or its subsession is done');
 
@@ -236,6 +239,14 @@ later(14 * 60);
 await works('a1');
 const once = ring(await engage('b1', 'ben', {}));
 ok(once.filter((l) => l.includes('one line and no more')).length === 1, "a line that stands past its beat is laid out once, though its beat's own voicing says it too", once);
+land('torus-mirror:ana', beatOf(), 'letters.1: one line and no more');   // the same words said plainly, through a page
+later(30);
+ok(lineOf(await engage('b1', 'ben', {}), 'one line and no more').endsWith('(30s ago)'), 'the same words said again are shown at their newer age');
+const edgeOf = addressToSpan(`${momentToAddress(new RealDate('2026-12-28T13:30:00Z')).slice(0, 9)}0`).start.getTime();
+clock = edgeOf - 30_000;                                     // the last beat of one gathering, then the first of the next
+land('torus-mirror:cat', momentToAddress(new Date(), 3), { _: 'nets.2: just before a gathering ends', 3: new Date().toISOString() });
+later(60);
+ok(holds(await engage('b1', 'ben', {}), 'just before a gathering ends'), "a line is met across a gathering's edge as across a beat's");
 later(5);
 await engage('m1', 'ben', { say: 'garden.9: a stranger in an unlocked mirror' });
 ok(company('b9', ORIGIN, 'ben').length === 0, "a line in somebody's mirror, whatever key it came with, makes nobody their session");
@@ -250,7 +261,7 @@ opened.length = 0;
 const crowd = await engage('a1', 'ana', { say: 'letters.1: in a crowd' });
 const mirrors = [...new Set(opened.filter((n) => n.startsWith('torus-mirror:')).map((n) => n.split(' ')[0]))];
 ok(mirrors.length <= 40 && !mirrors.some((n) => n.includes('gone')), `a say opens ${mirrors.length} mirrors of 1,304, and none that nobody has written in for a beat`, mirrors.length);
-ok(opened.filter((n) => n.startsWith('torus-mirror:') && !n.includes(' at ')).join() === 'torus-mirror:ana', 'and whole, only the one it writes in: of the others, the beat and the one before it', opened.filter((n) => !n.includes(' at ')));
+ok(opened.filter((n) => n.startsWith('torus-mirror:') && !n.includes(' at ')).join() === 'torus-mirror:ana', 'and whole, only the one it writes in: of the others, the gathering the beat stands in', opened.filter((n) => !n.includes(' at ')));
 ok(ring(crowd)[0].includes('letters.1: in a crowd') && lineOf(crowd, 'swing.1: back at it') !== '' && ring(crowd).findIndex((l) => l.startsWith('- keel')) < ring(crowd).findIndex((l) => l.startsWith('- hand')), 'my own hand and my bond are in it, before any of the thousand', ring(crowd).slice(0, 4));
 later(20 * 60);
 await works('k1');

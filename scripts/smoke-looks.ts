@@ -4,8 +4,9 @@
  *  last told. Another beach, a table, or the window's end shows nothing. A door
  *  that is given a name keeps it. Sentinels are the caller's business (bsp.ts
  *  skips them). */
-import { BEAT_MS, company, declareHand, laneNamed, lateralLine, looksWindow, nameAtTheDoor, near, noteCall, noteLook, noteNames, noteSay, noteSigned, resetLooks, sharedPrefix, reflect, LOOKS_WINDOW_MS } from '../src/looks.js';
+import { BEAT_MS, beachKey, company, declareHand, laneNamed, lateralLine, looksWindow, nameAtTheDoor, near, noteCall, noteLook, noteNames, noteSay, noteSigned, resetLooks, sharedPrefix, reflect, LOOKS_WINDOW_MS } from '../src/looks.js';
 import { pairId } from '../src/locks.js';
+import { resolveFederationOrigin } from '../src/db.js';
 
 let fails = 0;
 function check(name: string, ok: boolean, got?: string): void {
@@ -50,10 +51,20 @@ check('another beach is another room', lateralLine('Z2', 'https://beach.idiothum
 check('a table is its own beach', lateralLine('Z3', B + '/w/torus-market', 'market', null, t0 + 3_000) === '');
 check('the window closes', lateralLine('Z4', B, 'shell:weft', null, t0 + LOOKS_WINDOW_MS + 20_000) === '');
 
+// ── and one beach is one room, however its address is typed: a bare host that stands for beach.<host> among them ──
+resetLooks();
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async (u: any) => new Response('{}', { status: String(u).startsWith('https://beach.tidepool.test/') ? 200 : 404 })) as any;
+await resolveFederationOrigin('https://tidepool.test');
+globalThis.fetch = realFetch;
+noteLook('A', 'https://tidepool.test', 'marks', null, false, t0);
+const typedWays = ['https://beach.tidepool.test', 'https://Tidepool.test:443/', 'https://tidepool.test/.well-known/pscale-beach?block=marks'];
+check('one beach is one room, however its address is typed', typedWays.every((u, i) => /1 other on this beach/.test(lateralLine(`Z${i}`, u, 'marks', null, t0 + 1_000))), typedWays.map(beachKey).join(' '));
+
 // ── what a few people hold among themselves is never named in passing: a pair's lines, and a talk with its key and its listeners ──
 resetLooks();
 declareHand('K', 'keel');
-for (const block of ['couplet:ann:bo', 'colour:couplet-ann-bo', 'valued:ann', 'convo:dawn-fox', 'colour:convo-dawn-fox', 'convo:dawn-fox:keel', 'function:convo:dawn-fox', 'convo-amber-otter:keel'])
+for (const block of ['couplet:ann:bo', 'colour:couplet-ann-bo', 'valued:ann', 'convo:dawn-fox', 'colour:convo-dawn-fox', 'convo:dawn-fox:keel', 'function:convo:dawn-fox', 'convo-amber-otter:keel', 'tree:convo:dawn-fox:keel', 'pool:convo-dawn-fox'])
   noteLook('K', B, block, '2026434416', true, t0);
 check('a pair and a talk are nobody else’s news', lateralLine('L', B, 'convo:dawn-fox', null, t0 + 1_000) === '', lateralLine('L2', B, 'pool:x', null, t0 + 1_000));
 noteLook('K', B, 'function:convo', '1', false, t0 + 2_000);
@@ -150,6 +161,18 @@ check('a couplet only one of them has spoken in is not a bond', kinLine.indexOf(
 check('another session of mine has said its lane and I have not: I am told once', /another session of yours has said its lane: say yours too/.test(kinLine) && !/say yours too/.test(lateralLine('me', B, 'pool:x', null, t0 + LOOKS_WINDOW_MS + 500)), kinLine);
 check('a stranger is offered nothing', !/say yours too/.test(lateralLine('x1', B, 'pool:x', null, t0 + 10_000)));
 
+// my own sessions, however many and however busy, never take every place (the third review of #692)
+resetLooks();
+noteNames(B, [`grain:${pairId('ana', 'matthew')}`]);
+declareHand('me', 'ana'); noteSigned('me', B, 'ana', t0);
+const mineAtWork = (at: number, turn: number) => { for (let i = 0; i < 8; i++) sits(`own${i}`, 'ana', `notes:${turn}-${i}`, at + i); };
+mineAtWork(t0, 0); lateralLine('me', B, 'pool:x', null, t0 + 1_000);
+sits('m1', 'matthew', T + 'matthew', t0 + 2_000);
+mineAtWork(t0 + 3_000, 1);
+const busy = lateralLine('me', B, 'pool:x', null, t0 + 4_000);
+check('with eight sessions of my own at work, somebody I hold a bond with is still told on the next call', /matthew looked at/.test(busy) && (busy.match(/ana looked at/g) || []).length === 4, busy);
+check('and where nobody else has anything to be told, my own have all five places', (mineAtWork(t0 + 5_000, 2), lateralLine('me', B, 'pool:x', null, t0 + 6_000).match(/ana looked at/g) || []).length === 5);
+
 // ── a name given at a door proves nothing (the review of #692) ──
 resetLooks();
 const M = 'https://members.example';
@@ -205,7 +228,7 @@ noteCall('a2', t0 + 9 * 60_000);
 sits('a3', 'ana', 'days:ana', t0 + 60_000);
 sits('b1', 'ben', 'history:ben', t0 + 60_000);
 const door = company('me', B, 'ana', t0 + 9 * 60_000 + 30_000).join('\n');
-check('each other session of the hand: what it is on, and whether its mind is at work', /2 more of ana’s/.test(door) && /- letters\.1: writing to the council \(said 10m ago; at work 30s ago\)/.test(door) && /- one that has said no lane this hour \(last seen 9m ago\)/.test(door) && !/ben/.test(door), door);
+check('each other session of the hand: what it is on, and whether its mind is at work', (door.match(/^- /gm) || []).length === 2 && /- letters\.1: writing to the council \(said 10m ago; at work 30s ago\)/.test(door) && /- one that has said no lane this hour \(last seen 9m ago\)/.test(door) && !/ben/.test(door), door);
 check('and the one call by which to join them', /pscale_stream_engage\(field='torus-mirror', handle='ana', at='now', say='<lane>/.test(door) && /ways:lanes/.test(door), door);
 check('a beat after its mind was last seen, a session is gone from the door', !/letters\.1/.test(company('me', B, 'ana', t0 + 9 * 60_000 + BEAT_MS + 1_000).join('\n')));
 noteSigned('a4', B, 'ana', t0 + 12 * 60_000);
@@ -222,10 +245,10 @@ noteSay('f1', B, T + 'keel', '2026434657.2', 'boards.1 (a subsession of fish.1, 
 noteLook('f1', B, 'stash:keel', null, false, t0 + 2_000);
 const shared = lateralLine('z', B, 'marks', null, t0 + 3_000), lanesOf = company('k2', B, 'keel', t0 + 3_000).join('\n');
 check('a chat and its subsession call through one connection: a call is told as one or the other, never as the wrong one', /keel, boards\.1 or fish\.1, looked at stash:keel/.test(shared), shared);
-check('and at the door each is a lane of its own', /2 more of keel’s/.test(lanesOf) && /- fish\.1 [^\n]*a game of swings/.test(lanesOf) && /- boards\.1 [^\n]*the hills/.test(lanesOf), lanesOf);
+check('and at the door each is a lane of its own, told by its chat, since either may have finished', /- fish\.1 [^\n]*a game of swings \(said 3s ago; its chat at work 1s ago\)/.test(lanesOf) && /- boards\.1 [^\n]*the hills \(said 2s ago; its chat at work 1s ago\)/.test(lanesOf), lanesOf);
 noteSay('f1', B, T + 'keel', '2026434657.3', 'fish.1 (the Claude app): the game is up', t0 + 50 * 60_000);
 const hourOn = company('k2', B, 'keel', t0 + 61 * 60_000).join('\n');
-check('a lane has one line, its last; and one that has not said for an hour is told of no longer', /1 more of keel’s/.test(hourOn) && /the game is up/.test(hourOn), hourOn);
+check('a lane has one line, its last; and one that has not said for an hour is told of no longer', (hourOn.match(/^- /gm) || []).length === 1 && /the game is up \(said 11m ago; at work|the game is up \(said 11m ago; last seen/.test(hourOn), hourOn);
 resetLooks();
 noteSigned('d1', B, 'david', t0); noteLook('d1', B, 'convo:dawn-fox', null, false, t0);
 noteSigned('d2', B, 'david', t0); noteLook('d2', M, 'council-minutes', '4', false, t0);
@@ -233,7 +256,8 @@ const elsewhere = company('me', B, 'david', t0 + 3_000).join('\n');
 check('a session at work only in a private talk, or at another beach, is not told of at this one', elsewhere === '', elsewhere);
 noteLook('d2', B, 'marks', null, false, t0 + 4_000);
 company('d3', B, 'david', t0 + 4_000); noteSigned('d3', B, 'david', t0 + 4_000);
-check('it is once it has done something here, as is one that has only come in by the door', /2 more of david’s/.test(company('me', B, 'david', t0 + 5_000).join('\n')));
+const nowHere = company('me', B, 'david', t0 + 5_000).join('\n');
+check('it is once it has done something here, as is one that has only come in by the door', (nowHere.match(/^- /gm) || []).length === 2, nowHere);
 
 console.log(fails === 0 ? '\nsmoke:looks — all pass' : `\nsmoke:looks — ${fails} FAILED`);
 process.exit(fails === 0 ? 0 : 1);

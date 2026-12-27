@@ -78,7 +78,7 @@ import { momentToAddress, voiceAddress, addressToSpan, TEMPORAL_FLOOR, readHuman
 import { clockTable, composeClockMedium, composeClockHard, composeClockSoft, CLOCK_FIELD } from './clock.js';
 import { publishPlay } from '../flow-play.js';
 import { wireStore } from '../genus.js';
-import { nameAtTheDoor, noteLook, reflect, noteSay, noteNames, laneNamed, seenBehind, lanesUp, kin, BEAT_MS, LOOKS_WINDOW_MS } from '../looks.js';
+import { nameAtTheDoor, noteLook, reflect, noteSay, noteNames, laneNamed, behind, lanesUp, kin, BEAT_MS, LOOKS_WINDOW_MS, type Standing } from '../looks.js';
 import { rideOrientation } from '../orientation.js';
 import { followsOf, lensLaw, lensVoice, composeLensMedium } from './lens.js';
 import { raised, nodeAt, linesAt, dotted, type CrossLine } from '../cross.js';
@@ -322,12 +322,14 @@ export function agoWords(ms: number): string {
 /** THE TWO AGES OF A LINE on the moving now: how long ago it was said, and whether its
  *  mind is still at work, which the line cannot tell (David, 2026-12-27: a session that
  *  is open is not a mind that is thinking). At work is a call here within the
- *  reflection's own window; `seen` is null where this router has not seen the mind. */
-export function agesOf(saidMs: number, seenMs: number | null, nowMs: number): string {
-  const said = nowMs - saidMs, seen = seenMs === null ? null : nowMs - seenMs;
-  if (seen === null || said <= LOOKS_WINDOW_MS) return agoWords(said);
-  if (seen <= LOOKS_WINDOW_MS) return `${agoWords(said)}; at work ${agoWords(seen)}`;
-  return `${agoWords(said)}; ${said - seen < 20_000 ? 'quiet since' : `last seen ${agoWords(seen)}`}`;
+ *  reflection's own window, and is said of the chat where its connection holds several
+ *  lanes; null where this router has not seen the lane. */
+export function agesOf(saidMs: number, lane: Pick<Standing, 'seen' | 'shared'> | null, nowMs: number): string {
+  const said = nowMs - saidMs;
+  if (!lane || said <= LOOKS_WINDOW_MS) return agoWords(said);
+  const seen = nowMs - lane.seen, its = lane.shared ? 'its chat ' : '';
+  if (seen <= LOOKS_WINDOW_MS) return `${agoWords(said)}; ${its}at work ${agoWords(seen)}`;
+  return `${agoWords(said)}; ${said - seen < 20_000 ? 'quiet since' : `${its}last seen ${agoWords(seen)}`}`;
 }
 
 /** Does this family's law find who is live by the clock? Its 2 then opens THE READ — who
@@ -341,13 +343,16 @@ export function liveLaw(op: Block | null): boolean {
  *  with, then whoever spoke last, and the rest are a number. */
 const LIVE_READ = 40;
 const LIVE_SHOWN = 50;
-/** Another hand's mirror as far as a read at now goes: the nodes at these addresses, laid
- *  on the clock. A mirror is never emptied, so whole it is every line its hand ever said
- *  (1.1 MB for weft's after a hundred days, against 5 KB for a beat of it). */
-async function mirrorAt(origin: string, name: string, addrs: string[]): Promise<Block | null> {
+/** Another hand's mirror as far as a read at now goes: the gatherings these beats stand in,
+ *  laid on the clock. A mirror is never emptied, so whole it is every line its hand ever
+ *  said (1.1 MB for weft's after a hundred days). But the beach takes it whole from its
+ *  store for each part it is asked for, so it is asked for a gathering's nine beats at
+ *  once, which is one part or two, and never for a beat at a time. */
+async function mirrorAt(origin: string, name: string, beats: string[]): Promise<Block | null> {
   const mb = bornAt('', TEMPORAL_FLOOR);
-  const nodes = await Promise.all(addrs.map((a) => loadBspShape(origin, name, a, null).catch(() => null)));
-  nodes.forEach((n, i) => { if (n !== null && n !== undefined) writeAt(mb, addrs[i], n); });
+  const parts = [...new Set(beats.map((b) => b.slice(0, TEMPORAL_FLOOR - 1).padEnd(TEMPORAL_FLOOR, '0')))];
+  const nodes = await Promise.all(parts.map((p) => loadBspShape(origin, name, p, null).catch(() => null)));
+  nodes.forEach((n, i) => { if (n !== null && n !== undefined) writeAt(mb, parts[i], n); });
   return mb;
 }
 
@@ -373,12 +378,12 @@ export function mirrorAtBeat(
   let voicingShut = readSeal(node, origin)?.shut === true;
   let voicingMs: number | null = voicing && fresh ? touchedMs : null;
   if (prevNode !== undefined && prevNode !== null && cellMs > 0) {
-    for (const t of turnsOf(prevNode, '', origin)) {
-      if (nowMs - t.ms < cellMs) lanes.push(t);
-    }
+    const turns = turnsOf(prevNode, '', origin);
+    lanes.push(...turns.filter((t) => nowMs - t.ms < cellMs));
     if (!voicing && lanes.length === 0 && fresh) {
+      // The words of a turn stand and go with it, whatever else its hand has written since.
       const pv = voiceOf(prevNode, origin);
-      if (pv) { voicing = pv; voicingMs = touchedMs; voicingShut = readSeal(prevNode, origin)?.shut === true; }
+      if (pv && !turns.some((t) => t.text === pv)) { voicing = pv; voicingMs = touchedMs; voicingShut = readSeal(prevNode, origin)?.shut === true; }
     }
   }
   lanes.sort((a, b) => b.ms - a.ms);
@@ -996,7 +1001,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
     lastWritten = [...known].sort((a, b) => wrote(b) - wrote(a)).slice(0, 3);
     liveUnread = live.length - shownNames.length;
     const beats = [rawAt, momentToAddress(new Date(addressToSpan(rawAt).start.getTime() - 1))];
-    mirrorOf = (name) => mirrorAt(origin, name, [...new Set([...beats, ...stand(name)])]);
+    mirrorOf = (name) => mirrorAt(origin, name, [...beats, ...stand(name)]);
   }
   const othersP = new Map<string, Promise<Block | null>>();
   for (const name of shownNames.filter((n) => !(saying && n === mirrorName))) othersP.set(name, mirrorOf(name));
@@ -1369,8 +1374,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
       return text && Number.isFinite(ms) && !here.lanes.some((l) => l.ms === ms && l.text === text)
         ? [{ text, lane: cell.slice(TEMPORAL_FLOOR + 1), ms, shut: readSeal(turn, origin)?.shut }] : [];
     });
-    // A voicing carried over the beat's edge may be the very line that still stands: it is laid out once.
-    if (here.voicing && !here.lanes.length && !older.some((l) => l.text === here.voicing)) { readings.push({ who, text: here.voicing, ms: here.voicingMs }); if (here.voicingShut) shut++; }
+    if (here.voicing && !here.lanes.length) { readings.push({ who, text: here.voicing, ms: here.voicingMs }); if (here.voicingShut) shut++; }
     for (const l of [...here.lanes, ...older]) { readings.push({ who, text: l.text, lane: l.lane, ms: l.ms }); if (l.shut) shut++; }
     if (readings.length === before) silent.push(who);
   }
@@ -1532,7 +1536,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
         // (you) marks the caller's own line: its lane if it named one, else its voicing.
         const mine = r.who === handle && (saidCell ? r.lane === saidCell : lane ? r.lane === lane : r.lane === undefined);
         const age = typeof r.ms === 'number' && Number.isFinite(r.ms)
-          ? ` (${agesOf(r.ms, moving && r.lane ? seenBehind(up, `${field}:${r.who}`, r.ms, r.text) : null, nowMs)})` : '';
+          ? ` (${agesOf(r.ms, moving && r.lane ? behind(up, `${field}:${r.who}`, r.ms, r.text) : null, nowMs)})` : '';
         lines.push(`- ${r.who}${r.lane ? ` [${r.lane}]` : ''}${mine ? ' (you)' : ''}: ${r.text}${age}`);
       }
     }

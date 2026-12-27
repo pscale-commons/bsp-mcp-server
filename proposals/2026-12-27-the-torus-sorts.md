@@ -38,9 +38,9 @@ And two things already standing were closing. A say opened every mirror anyone h
 
 One small memory in the router (`src/looks.ts`): for each session, when it last called and the last line of each lane said in it. Nothing is stored, and no mind is asked for anything new.
 
-- **The closing line of every answer sorts.** The hand's own sessions come first, then the hands it holds a bond with (a grain, or a couplet both have spoken in), then anyone. Within each, whoever stands at this same block comes first, as before. Each session is named with its lane. Five are told, and a larger crowd is numbered by how near it stands: `1002 others … (1 your own hand's, 1 you hold a bond with, 7 at this block)`. Bonds are read from the beach's own list of names, which every say already fetches.
+- **The closing line of every answer sorts.** The hand's own sessions come first, then the hands it holds a bond with (a grain, or a couplet both have spoken in), then anyone. Within each, whoever stands at this same block comes first, as before. Each session is named with its lane. Five are told, two of the places kept for other hands while another hand has anything to be told, so a person with many sessions still hears of the people they work with. A larger crowd is numbered by how near it stands: `1002 others … (1 your own hand's, 1 you hold a bond with, 7 at this block)`. Bonds are read from the beach's own list of names, which every say already fetches.
 - **A line in the say's answer follows its mind.** It gives both ages (`31m ago; at work 40s ago`, `10m ago; quiet since`). It stands past its beat while its session is seen, goes a beat after that was last seen, and stands for an hour at most.
-- **A say costs the same among a thousand.** It opens only the mirrors a live line can stand in, as `function:torus-mirror` 2 has always said, forty at most, nearest first; and of each, only the beats it can show.
+- **A say costs the same among a thousand.** It opens only the mirrors a live line can stand in, as `function:torus-mirror` 2 has always said, forty at most, nearest first; and of each, only the gathering (nine beats) the beat stands in.
 - **Past fifty lines, nobody near is lost.** Each lane of the reader's own keeps its newest line, in up to half the room, then each hand its newest, and the rest are a number.
 - **The moves are offered when there is company.** A session coming in by its own door is shown the hand's other sessions and the one call by which to join them. One that has said no lane is told once, when another of its hand has. A session that is alone is told nothing.
 
@@ -48,11 +48,11 @@ No tool's words or parameters change.
 
 **Whose session it is.** A name given at a door is only a name, and anybody can type one. So a session counts as a hand's only where its connection is signed as that hand (weft's, keel's, Matthew's and David's all are). Only then is it sorted, counted, named with its lane or listed at the door as theirs. Its line is told only at the beach it was said on. No line from any other family is a lane: not a person's day, and not a listener's reading of a private talk.
 
-**One connection can hold several minds.** A chat and the subsessions it sends out call through one connection. That afternoon `fish.1` and its subsession `longboard.1` spoke on the same one, by the router's own log. Which of them made a call cannot be told, so a call names each lane it could be (`keel, longboard.1 or fish.1, looked at …`), and each of their lines stands while the connection works. Otherwise a chat keeps one connection from answer to answer (`corner.1` kept one for 37 minutes), and a lane that comes back on a new one is told once.
+**One connection can hold several minds.** A chat and the subsessions it sends out call through one connection. That afternoon `fish.1` and its subsession `longboard.1` spoke on the same one, by the router's own log. Which of them made a call cannot be told, so a call names each lane it could be (`keel, longboard.1 or fish.1, looked at …`). Each of their lines stands while the connection works, and says that the chat is at work, never that the lane is (`40m ago; its chat at work 10s ago`), since a helper may have finished long ago. Otherwise a chat keeps one connection from answer to answer (`corner.1` kept one for 37 minutes), and a lane that comes back on a new one is told once.
 
-**What is done at a members' beach is told only inside it.** Until now the router's closing line told anybody who read a page the keepers mark open which blocks the members were at, and its public page of the last two minutes (`/reflection`) listed them. Both now leave a members' beach out, except to a session holding a pass there.
+**What is done at a members' beach is told only inside it.** Until now the router's closing line told anybody who read a page the keepers mark open which blocks the members were at, and its public page of the last two minutes (`/reflection`) listed them. Both now leave a members' beach out, except to a session holding a pass there. This was decided on 4 November and owed since (`2026-11-03-shell-indexes-one-index-per-holder.md`, §7 step 7). The router knows a wall from the first time its gate refuses anybody, and by whichever address the beach is called. In the same way, a fold somebody keeps of a private talk is no longer named to others in passing.
 
-**What two reviews found.** The first build trusted the name. A reviewer showed it telling a stranger what had been said at a members' beach, and telling weft a stranger's words as its own session's. Sent back with the mend, the same reviewer found the second half of it still open through an unlocked mirror, and six smaller faults, one of them the closing line above. The shared connection was found last, by matching the live lanes with the router's log. All were mended before anything was merged.
+**What three reviews found.** The first build trusted the name. A reviewer showed it telling a stranger what had been said at a members' beach, and telling weft a stranger's words as its own session's. Sent back with the mend, the same reviewer found the second half of it still open through an unlocked mirror, and six smaller faults, one of them the closing line above. The shared connection came to light by matching the live lanes with the router's log. The third look found that the wall could be walked round by a beach's bare address, that five busy sessions of one's own crowded out everybody else's, and that a finished helper was said to be at work. All were mended before anything was merged.
 
 ## 5. What it costs, measured
 
@@ -62,7 +62,7 @@ No tool's words or parameters change.
 | 1,000 | 1 to 3 ms | 282 characters |
 | 10,000 | 8 to 15 ms | 294 characters |
 
-On the live beach, the same read before and after: 1.9 MB and 1.1 s, then 0.55 MB and 0.8 s, laying out the same nine lines. Choosing whom to read takes under 10 ms among five thousand sessions and ten thousand idle mirrors.
+On the live beach, the same read before and after: 16 requests, 1.9 MB and 1.0 s, then 6 requests, 0.6 MB and 0.8 s, laying out the same lines. The beach takes a mirror whole from its own store for each part it is asked for, so each live mirror is asked for in one part or two, and the ten that are quiet not at all. Choosing whom to read takes under 10 ms among five thousand sessions and ten thousand idle mirrors.
 
 **What a million would still need.** None of it changes what a mind is told, only how the few are found:
 
@@ -84,18 +84,18 @@ It has a place to go: one more circle in the same sort, between the bonds and ev
 - A line said through another door, a page or another router, shows only when it was said.
 - A session that passes its key in each call, over a connection that is not signed, is told by the name it gave and no more. It is not sorted as anybody's, nor listed at their door.
 - A line said ahead of its time in `torus-mirror`, or across a span there, is not opened when its beat comes, unless its hand wrote there or had a session at work within the last beat. That family finds who is live by who wrote lately, and the answer counts such a hand among the silent. The `now` family, where things are booked ahead, still opens every mirror.
-- For twelve hours after its last pass, a members' beach that takes its wall down is still told as one: a newcomer there hears of nobody.
+- For up to a day after a members' beach takes its wall down, a newcomer there hears of nobody.
 
 ## 8. Proof
 
 All in CI:
 
-- `smoke:looks` (56 checks): who is near, a thousand minds, the door, a stranger who types a name, a chat and its subsession on one connection.
-- `smoke:say-ring` (42): a line's two ages, a thousand live hands, the cut past fifty, and the 18 of #691, now called through the router's own door.
-- `smoke:pass` (56): what a stranger and a member are each told at a members' beach, on pscale-beach's own handler.
+- `smoke:looks` (59 checks): who is near, a thousand minds, the door, a stranger who types a name, a chat and its subsession on one connection.
+- `smoke:say-ring` (45): a line's two ages, a thousand live hands, the cut past fifty, and the 18 of #691, now called through the router's own door.
+- `smoke:pass` (58): what a stranger and a member are each told at a members' beach, on pscale-beach's own handler.
 - `smoke:signin`, sixth part: two signed sessions of one hand and a stranger typing its name, through the router over HTTP.
 
-The code was then broken 31 ways, one for each thing a reviewer or this lane found, and a smoke caught every one.
+The code was then broken 39 ways, one for each thing a reviewer or this lane found, and a smoke caught every one.
 
 ## 9. After the merge, on the beach
 

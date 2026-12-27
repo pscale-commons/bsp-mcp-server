@@ -325,6 +325,12 @@ export async function resolveFederationOrigin(ownerId: string): Promise<string |
   return null;
 }
 
+/** The origin an address has resolved to here, with no request made: what it was found to be, else as written. */
+export function knownOrigin(address: string): string {
+  if (!isFederatedOwner(address)) return address;
+  try { const canonical = canonicaliseOrigin(address); return FEDERATION_RESOLUTION_CACHE.get(canonical) ?? canonical; } catch { return address; }
+}
+
 /**
  * Wire-level canonical read. Sends (spindle, pscale) to the federated beach
  * and returns whatever the beach returns (canonical-shape JSON when the
