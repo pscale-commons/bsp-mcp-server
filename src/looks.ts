@@ -26,12 +26,25 @@
  *  default (LOOKS_WINDOW_MS), the span in which two minds mid-response overlap.
  *  One process is one pane; a second replica would be a second pane.
  *
+ *  THE TORUS AND THE LANES ARE TWO THINGS (David, 2026-12-27). The torus is a mind
+ *  thinking this minute, and only its calls show that: what this file has always
+ *  kept. A lane is a session somebody has open, and the line it said at now
+ *  (torus-mirror) stands whether its mind still works or not. They meet at one
+ *  point: beside each session's last call stands the last line it said, so a look
+ *  can say which lane it is and a line can say whether its mind is at work. And
+ *  however many are thinking, each is told of the few nearest it, its own hand's
+ *  sessions first, then the hands it holds a bond with, and the rest as numbers.
+ *
  *  proposals/2026-09-28-the-torus-is-a-reflection.md
+ *  proposals/2026-12-27-the-torus-sorts.md
  */
 
 import { createHash, randomBytes } from 'node:crypto';
+import { pairId } from './locks.js';
 
 export const LOOKS_WINDOW_MS = Number(process.env.LOOKS_WINDOW_MS ?? 120_000);
+/** One beat of the clock: how long a line stands after its mind was last seen. */
+export const BEAT_MS = 86_400_000 / 81;
 const CAP = 2000;
 const SHOW = 5;
 
@@ -44,7 +57,15 @@ export interface Look {
   ts: number;
 }
 
+/** The last line a session said at the moving now: where it stands, when, the name
+ *  it opens with and its opening words. A sealed line keeps neither name nor words. */
+export interface Lane { beach: string; mirror: string; cell: string; at: number; name: string | null; line: string | null }
+/** A session, as this router knows it: its last call of any kind, its last look and
+ *  its lane. One entry each, so a crowd's calls never push a quieter mind out. */
+interface Mind { seen: number; look?: Look; lane?: Lane; asked?: boolean }
+
 const ring: Look[] = [];
+const minds = new Map<string, Mind>();
 const hands = new Map<string, string>();
 /** What each listening session was last told of each other session, and when —
  *  so a line says only what has changed. Forgotten with the window. */
@@ -57,6 +78,15 @@ export function beachKey(url: string | null | undefined): string {
     .replace(/\/\.well-known\/pscale-beach.*$/i, '')
     .replace(/\/+$/, '')
     .toLowerCase();
+}
+
+/** A call of any kind is a sign of life, whatever it asked for (src/server.ts). */
+export function noteCall(session: string | undefined, now: number = Date.now()): Mind | null {
+  if (!session) return null;
+  const mind = minds.get(session) ?? { seen: now };
+  mind.seen = Math.max(mind.seen, now);
+  minds.set(session, mind);
+  return mind;
 }
 
 /** The play door: this session now walks as a hand. */
@@ -95,21 +125,82 @@ export function noteLook(
   wrote: boolean,
   now: number = Date.now(),
 ): void {
-  if (!session || !block || BETWEEN_TWO.test(block)) return;
-  ring.push({ session, beach: beachKey(beach), block, spindle: spindle ?? '', wrote, ts: now });
+  const mind = noteCall(session, now);
+  if (!mind || !session || !block || BETWEEN_TWO.test(block)) return;
+  mind.look = { session, beach: beachKey(beach), block, spindle: spindle ?? '', wrote, ts: now };
+  ring.push(mind.look);
   prune(now);
 }
 
+/** The name a line opens with (ways:lanes 1): 'letters.1 …', or 'letters (the Claude app): …'. */
+export function laneNamed(line: string): string | null {
+  return /^\s*(?:\S+, lane )?([A-Za-z][\w-]*(?:\.\d+|(?=\s*\([^)]*\)\s*:)))/.exec(line)?.[1] ?? null;
+}
+
+/** A line said at the moving now (src/tools/stream.ts), `null` where it was sealed. A
+ *  lane said again from a new connection is the same lane carried on, so the
+ *  connection it had before gives it up. */
+export function noteSay(session: string | undefined, beach: string, mirror: string, cell: string, line: string | null, now: number = Date.now()): void {
+  const mind = noteCall(session, now);
+  if (!mind) return;
+  const key = beachKey(beach), name = line ? laneNamed(line) : null;
+  if (name) for (const m of minds.values()) if (m.lane?.name === name && m.lane.mirror === mirror && m.lane.beach === key) delete m.lane;
+  mind.lane = { beach: key, mirror, cell, at: now, name, line: line && (line.length > 300 ? `${line.slice(0, 299).trimEnd()}…` : line) };
+}
+
+/** When the mind behind a line was last seen here; null where this router has not seen
+ *  it, as with a line said through another door. A lane's earlier lines are its own too,
+ *  so a line is known by the name it opens with, else by the instant it was said. */
+export function seenBehind(beach: string, mirror: string, at: number, line: string): number | null {
+  const key = beachKey(beach), name = laneNamed(line);
+  for (const m of minds.values()) {
+    if (m.lane?.mirror === mirror && m.lane.beach === key && (m.lane.at === at || (name !== null && m.lane.name === name))) return m.seen;
+  }
+  return null;
+}
+
+/** The lanes in one mirror whose minds were seen since an instant: the lines that still stand. */
+export function lanesUp(beach: string, mirror: string, since: number): Lane[] {
+  const key = beachKey(beach);
+  return [...minds.values()].filter((m) => m.seen >= since && m.lane?.mirror === mirror && m.lane.beach === key).map((m) => m.lane!);
+}
+
+// ── who holds a bond with whom ──
+/** From the beach's own list of names, which every say reads anyway, so this costs no
+ *  read: a grain two hands accepted, or a couplet both have spoken in. Each pair is
+ *  worked out once, and again when the list changes. */
+const bonds = new Map<string, { list: string; names: Set<string>; pairs: Map<string, boolean> }>();
+export function noteNames(beach: string, names: string[]): void {
+  const held = names.filter((n) => n.startsWith('grain:') || n.startsWith('pool:couplet-')), list = held.join(' ');
+  if (bonds.get(beachKey(beach))?.list !== list) bonds.set(beachKey(beach), { list, names: new Set(held), pairs: new Map() });
+}
+export function bonded(beach: string, a: string | null, b: string | null): boolean {
+  const known = bonds.get(beachKey(beach));
+  if (!known || !a || !b || a === b) return false;
+  const pair = [a, b].sort().join('|');
+  let is = known.pairs.get(pair);
+  if (is === undefined) {
+    const halves = `pool:couplet-${pair.replace('|', '-')}`;
+    is = known.names.has(`grain:${pairId(a, b)}`) || (known.names.has(`${halves}:${a}`) && known.names.has(`${halves}:${b}`));
+    known.pairs.set(pair, is);
+  }
+  return is;
+}
+/** How near a hand stands to another: itself, one it holds a bond with, anyone. */
+export const kin = (beach: string, me: string | null, hand: string | null): 0 | 1 | 2 =>
+  me && hand === me ? 2 : bonded(beach, me, hand) ? 1 : 0;
+
+let swept = 0;
 function prune(now: number): void {
   const cutoff = now - LOOKS_WINDOW_MS;
   let i = 0;
   while (i < ring.length && ring[i].ts < cutoff) i++;
   if (i > 0) ring.splice(0, i);
   if (ring.length > CAP) ring.splice(0, ring.length - CAP);
-  if (told.size > 500) {
-    const live = new Set(ring.map(l => l.session));
-    for (const listener of told.keys()) if (!live.has(listener)) told.delete(listener);
-  }
+  if (Math.abs(now - swept) < 60_000) return;   // who has gone is swept once a minute, however many are calling
+  swept = now;
+  for (const s of told.keys()) if ((minds.get(s)?.seen ?? 0) < cutoff) told.delete(s);
+  for (const [s, m] of minds) if (m.seen < now - 2 * BEAT_MS) minds.delete(s);
 }
 
 /** Digits shared from the left, the decimal ignored: 4.26 and 4.2 share two. */
@@ -154,10 +245,13 @@ function nearness(l: Look, block: string, mine: string): number {
 
 /** The lateral line for a call at (beach, block, spindle) by this session: the
  *  latest look of every OTHER session anywhere on this beach within the window
- *  — nearest first: this block by address, then a near block, then elsewhere,
- *  each by recency — and only those whose place or act has changed since this
- *  session was last told. Five are said; the rest are counted and said on the
- *  next call. '' when nobody is here, or nothing is new. */
+ *  — nearest first: this hand's own sessions, then the hands it holds a bond with,
+ *  then anyone, and within each this block by address, then a near block, then
+ *  elsewhere, each by recency — and only those whose place or act has changed since
+ *  this session was last told. Five are said; the rest are counted and said on the
+ *  next call, and a crowd past five is counted by how near it stands. A session that
+ *  has said no lane is told once when another of its own hand has. '' when nobody is
+ *  here, or nothing is new. */
 export function lateralLine(
   session: string | undefined,
   beach: string,
@@ -168,18 +262,16 @@ export function lateralLine(
   prune(now);
   const key = beachKey(beach);
   const mine = spindle ?? '';
-  const latest = new Map<string, Look>();
-  for (const l of ring) {
-    if (l.session === session || l.beach !== key) continue;
-    const prev = latest.get(l.session);
-    // The ring is in the order calls were served, so of two looks in one
-    // millisecond the later is the latest.
-    if (!prev || l.ts >= prev.ts) latest.set(l.session, l);
+  const me = handOf(session);
+  const ranked: { l: Look; circle: 0 | 1 | 2; rank: number }[] = [];
+  for (const [s, { look: l }] of minds) {
+    if (!l || s === session || l.beach !== key || l.ts < now - LOOKS_WINDOW_MS) continue;
+    const circle = kin(key, me, handOf(s));
+    ranked.push({ l, circle, rank: circle * 10_000 + nearness(l, block, mine) });
   }
-  if (latest.size === 0) return '';
-  const others = [...latest.values()].sort(
-    (a, b) => nearness(b, block, mine) - nearness(a, block, mine) || b.ts - a.ts,
-  );
+  if (ranked.length === 0) return '';
+  ranked.sort((a, b) => b.rank - a.rank || b.l.ts - a.l.ts);
+  const others = ranked.map((r) => r.l);
   const heard = (session ? told.get(session) : undefined) ?? new Map<string, { said: string; at: number }>();
   const saying = (l: Look) => `${l.block}|${l.spindle}|${l.wrote ? 'w' : 'r'}`;
   const fresh = others.filter(l => {
@@ -191,13 +283,47 @@ export function lateralLine(
   for (const l of shown) heard.set(l.session, { said: saying(l), at: now });
   if (session) told.set(session, heard);
   const where = (l: Look) => (l.block === block ? (l.spindle || 'the root') : (l.spindle ? `${l.block} ${l.spindle}` : l.block));
+  const who = (l: Look) => {
+    const lane = minds.get(l.session)?.lane?.name;
+    return `${handOf(l.session) ?? 'someone'}${lane ? `, ${lane},` : ''}`;
+  };
   const lines = shown.map(l => saidAtBeat(l)
-    ? `${handOf(l.session) ?? 'someone'} said at your beat (${ago(now - l.ts)}) — read the beat before you say`
-    : `${handOf(l.session) ?? 'someone'} ${l.wrote ? 'wrote' : 'looked'} at ${where(l)} (${ago(now - l.ts)})`);
+    ? `${who(l)} said at your beat (${ago(now - l.ts)}) — read the beat before you say`
+    : `${who(l)} ${l.wrote ? 'wrote' : 'looked'} at ${where(l)} (${ago(now - l.ts)})`);
   const more = fresh.length > shown.length ? ` · +${fresh.length - shown.length} more` : '';
   const w = Math.round(LOOKS_WINDOW_MS / 1000);
   const partial = fresh.length < others.length ? '; new since you last looked' : '';
-  return `\n[here now — ${others.length} other${others.length === 1 ? '' : 's'} on this beach in the last ${w}s${partial}: ${lines.join(' · ')}${more}]`;
+  const circles = [
+    [ranked.filter((r) => r.circle === 2).length, 'your own hand’s'],
+    [ranked.filter((r) => r.circle === 1).length, 'you hold a bond with'],
+    [others.filter((l) => l.block === block).length, 'at this block'],
+  ].filter(([n]) => n).map(([n, what]) => `${n} ${what}`).join(', ');
+  const crowd = others.length > SHOW && circles ? ` (${circles})` : '';
+  const mind = session ? minds.get(session) : undefined;
+  const ask = !!mind && !mind.lane && !mind.asked && ranked.some((r) => r.circle === 2 && minds.get(r.l.session)?.lane);
+  if (ask) mind!.asked = true;
+  const offer = ask ? ' — another session of yours has said its lane: say yours too, and each sees what the other is on (ways:lanes 1)' : '';
+  return `\n[here now — ${others.length} other${others.length === 1 ? '' : 's'} on this beach in the last ${w}s${crowd}${partial}: ${lines.join(' · ')}${more}${offer}]`;
+}
+
+/** A HAND'S OTHER SESSIONS, for the door one more of them comes in by: each seen here
+ *  within a beat, the latest first, with its lane and whether its mind is at work; and
+ *  the one call by which this session joins them. Nothing where it is alone, so a person
+ *  with one session is never handed a duty (David, 2026-09-28: no attention tax). */
+export function company(session: string | undefined, beach: string, hand: string, now: number = Date.now()): string[] {
+  const key = beachKey(beach);
+  const others = [...minds].filter(([s, m]) => s !== session && handOf(s) === hand && m.seen >= now - BEAT_MS && (m.lane?.beach === key || m.look?.beach === key))
+    .map(([, m]) => m).sort((a, b) => b.seen - a.seen);
+  if (!others.length) return [];
+  const at = (m: Mind) => `${now - m.seen <= LOOKS_WINDOW_MS ? 'at work' : 'last seen'} ${ago(now - m.seen)}`;
+  return [
+    `═══════════ YOUR OTHER SESSIONS — ${others.length} more of ${hand}’s, seen here within the last eighteen minutes ═══════════`,
+    ...others.slice(0, 2 * SHOW).map((m) => (m.lane?.line
+      ? `- ${m.lane.line} (said ${ago(now - m.lane.at)}; ${at(m)})`
+      : `- one that has said no lane (${at(m)})`)),
+    ...(others.length > 2 * SHOW ? [`  (+${others.length - 2 * SHOW} more)`] : []),
+    `Each session is a lane. Say yours before the work, in one call: pscale_stream_engage(field='torus-mirror', handle='${hand}', at='now', say='<lane> (<the app>): <what you are doing>. Turning over: <the question you are on>'), the lane named after its work with a number. The answer lays out what the others are on: a lane already on the work keeps it. The whole way is ways:lanes.`,
+  ];
 }
 
 /** Ride the reflection onto an ack: note the call, then append the line. */
@@ -279,7 +405,10 @@ export function looksWindow(
 
 /** For tests: forget everything. */
 export function resetLooks(): void {
+  swept = 0;
   ring.length = 0;
+  minds.clear();
   hands.clear();
   told.clear();
+  bonds.clear();
 }

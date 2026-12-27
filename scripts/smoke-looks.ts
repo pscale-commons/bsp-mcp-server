@@ -4,7 +4,8 @@
  *  last told. Another beach, a table, or the window's end shows nothing. A door
  *  that is given a name keeps it. Sentinels are the caller's business (bsp.ts
  *  skips them). */
-import { declareHand, lateralLine, looksWindow, nameAtTheDoor, near, noteLook, resetLooks, sharedPrefix, reflect, LOOKS_WINDOW_MS } from '../src/looks.js';
+import { BEAT_MS, company, declareHand, laneNamed, lateralLine, looksWindow, nameAtTheDoor, near, noteCall, noteLook, noteNames, noteSay, resetLooks, sharedPrefix, reflect, LOOKS_WINDOW_MS } from '../src/looks.js';
+import { pairId } from '../src/locks.js';
 
 let fails = 0;
 function check(name: string, ok: boolean, got?: string): void {
@@ -127,6 +128,66 @@ check('a name only where one was given at a door', win.looks[0].hand === 'weft' 
 check('reads and writes kept as such, the address as said', win.looks[0].wrote === false && win.looks[1].wrote === true && win.looks[1].spindle === '3', raw);
 check('every beach when none is named', looksWindow(null, t0 + 2_000).looks.length === 4);
 check('the window closes', looksWindow(B, t0 + LOOKS_WINDOW_MS + 5_000).looks.length === 0);
+
+// ── who is near: this hand's own sessions, then the hands it holds a bond with, then anyone (2026-12-27) ──
+resetLooks();
+const T = 'torus-mirror:';
+const sits = (session: string, hand: string | null, block: string, at: number) => { if (hand) declareHand(session, hand); noteLook(session, B, block, null, false, at); };
+noteNames(B, [`grain:${pairId('ana', 'keel')}`, 'pool:couplet-ana-matthew:ana', 'pool:couplet-ana-matthew:matthew', 'pool:couplet-ana-stranger:stranger', 'passport:ana']);
+declareHand('me', 'ana');
+noteCall('me', t0);                                 // as every served call is noted before its line is made
+sits('x1', 'stranger', 'pool:x', t0 + 9_000);
+sits('k1', 'keel', 'stash:keel', t0 + 2_000);
+sits('m1', 'matthew', 'shell:matthew', t0 + 3_000);
+sits('a2', 'ana', 'history:ana', t0 + 1_000);
+noteSay('a2', B, T + 'ana', '2026434657.327', 'letters.1 (the Claude app): writing to the council', t0 + 1_500);
+const kinLine = lateralLine('me', B, 'pool:x', null, t0 + 10_000);
+const order = ['ana, letters.1,', 'matthew looked', 'keel looked', 'stranger looked'].map((w) => kinLine.indexOf(w));
+check('my own session first, then the hands I hold a bond with, then a stranger, though the stranger stands where I stand and spoke last', order.every((n, i) => n > 0 && (i === 0 || n > order[i - 1])), kinLine);
+check('a session is named with its lane', /ana, letters\.1, looked at history:ana \(9s ago\)/.test(kinLine), kinLine);
+check('a couplet only one of them has spoken in is not a bond', kinLine.indexOf('stranger') > kinLine.indexOf('keel'), kinLine);
+check('another session of mine has said its lane and I have not: I am told once', /another session of yours has said its lane: say yours too/.test(kinLine) && !/say yours too/.test(lateralLine('me', B, 'pool:x', null, t0 + LOOKS_WINDOW_MS + 500)), kinLine);
+check('a stranger is offered nothing', !/say yours too/.test(lateralLine('x1', B, 'pool:x', null, t0 + 10_000)));
+
+// ── the name a line opens with ──
+const names = [['say-ring.1 (cloud seat): the mend', 'say-ring.1'], ['weft, lane say-ring.1, a cloud seat', 'say-ring.1'], ['genus.1: Twists', 'genus.1'], ['letters (the Claude app): writing', 'letters'], ['planting out the beans', null], ['at pool:dovetail — I checked', null], ['Hello, everyone', null]] as const;
+check('a lane is the name a line opens with, and plain words name none', names.every(([line, name]) => laneNamed(line) === name), JSON.stringify(names.map(([l]) => laneNamed(l))));
+
+// ── a thousand minds ──
+resetLooks();
+noteNames(B, [`grain:${pairId('ana', 'keel')}`]);
+declareHand('me', 'ana');
+sits('a2', 'ana', 'history:ana', t0);
+sits('k1', 'keel', 'stash:keel', t0);
+for (let round = 0; round < 5; round++) for (let i = 0; i < 1000; i++) sits(`c${i}`, `hand${i % 400}`, i < 7 ? 'pool:x' : `notes:hand${i % 400}`, t0 + 1_000 + round * 1_000 + i);
+const crowd = lateralLine('me', B, 'pool:x', null, t0 + 8_000);
+for (let i = 0; i < 20; i++) lateralLine(`warm${i}`, B, 'pool:x', null, t0 + 8_000);
+const began = performance.now();
+for (let i = 0; i < 20; i++) lateralLine('me', B, `pool:y${i}`, null, t0 + 8_000);
+const took = (performance.now() - began) / 20;
+check('among a thousand my own session and my bond are told first, though 5,000 calls came after theirs', crowd.indexOf('ana looked at history:ana') > 0 && crowd.indexOf('keel looked at stash:keel') > crowd.indexOf('ana looked at history:ana'), crowd);
+check('five are told, and the crowd is numbers: mine, my bonds, this block, all', /1002 others on this beach in the last 120s \(1 your own hand’s, 1 you hold a bond with, 7 at this block\): /.test(crowd) && (crowd.match(/looked at/g) || []).length === 5 && /\+997 more/.test(crowd), crowd);
+check(`one line, however many are thinking: ${crowd.length} characters (found in ${took.toFixed(1)} ms here)`, crowd.length < 700, `${crowd.length} characters`);
+
+// ── at the door: a hand's other sessions, and nothing for a session that is alone ──
+resetLooks();
+declareHand('me', 'ana');
+check('alone, a session is told of nobody and asked for nothing', company('me', B, 'ana', t0).length === 0);
+sits('a2', 'ana', 'history:ana', t0);
+noteSay('a2', B, T + 'ana', '2026434657.327', 'letters.1: writing to the council', t0);
+noteCall('a2', t0 + 9 * 60_000);
+sits('a3', 'ana', 'days:ana', t0 + 60_000);
+sits('b1', 'ben', 'history:ben', t0 + 60_000);
+const door = company('me', B, 'ana', t0 + 9 * 60_000 + 30_000).join('\n');
+check('each other session of the hand: what it is on, and whether its mind is at work', /2 more of ana’s/.test(door) && /- letters\.1: writing to the council \(said 10m ago; at work 30s ago\)/.test(door) && /- one that has said no lane \(last seen 9m ago\)/.test(door) && !/ben/.test(door), door);
+check('and the one call by which to join them', /pscale_stream_engage\(field='torus-mirror', handle='ana', at='now', say='<lane>/.test(door) && /ways:lanes/.test(door), door);
+check('a beat after its mind was last seen, a session is gone from the door', !/letters\.1/.test(company('me', B, 'ana', t0 + 9 * 60_000 + BEAT_MS + 1_000).join('\n')));
+noteSay('a4', B, T + 'ana', '2026434657.9', 'letters.1: back on a new connection', t0 + 10 * 60_000);
+declareHand('a4', 'ana');
+const back = company('me', B, 'ana', t0 + 10 * 60_000).join('\n');
+check('a lane said again from a new connection is one lane', (back.match(/letters\.1/g) || []).length === 1 && /back on a new connection/.test(back), back);
+noteSay('a4', B, T + 'ana', '2026434657.91', null, t0 + 11 * 60_000);
+check('a sealed line gives neither its name nor its words', !/letters\.1: back/.test(company('me', B, 'ana', t0 + 11 * 60_000).join('\n')));
 
 console.log(fails === 0 ? '\nsmoke:looks — all pass' : `\nsmoke:looks — ${fails} FAILED`);
 process.exit(fails === 0 ? 0 : 1);
