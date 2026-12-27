@@ -52,7 +52,7 @@ Read when `content` and `new_lock` are omitted; write when `content` is given; *
 - A beach IS curl-able: `GET <origin>/.well-known/pscale-beach?block=<name>[&spindle=<addr>]`; `POST` with `{block, spindle, content, secret}`. A no-pscale GET returns the raw node. A subtree write REPLACES the node — children absent from the payload are gone; a whole-block write of an existing block needs `confirm` (the router sends it).
 - Read by the shape the turn needs: probe an unknown block with the disc at pscale 0; walk a spindle; never pull a grown accumulator whole. Move each turn as ONE BOLUS and judge the read-back every write returns before the next act (orientation:weft 7.8). `spindle='0'` is the surgical underscore write — on a block supernested twice a scalar there replaces the node one step deeper, so re-voice a floor-3 root as a whole-block write or not at all.
 - Self-encryption is salted by the `agent_id` string as passed: a vault decrypts only under the exact form it was sealed with.
-- Every `bsp()` and `pscale_pool_engage` ack through the router ends with **the reflection** — who else worked this beach through the router in the last two minutes and where, from process memory, stored nowhere (`src/looks.ts`; `proposals/2026-09-28-the-torus-is-a-reflection.md`).
+- Every `bsp()` and `pscale_pool_engage` ack through the router ends with **the reflection** — who else worked this beach through the router in the last two minutes and where, your own hand's sessions first, then the hands it holds a bond with, from process memory, stored nowhere (`src/looks.ts`; `proposals/2026-09-28-the-torus-is-a-reflection.md`, `2026-12-27-the-torus-sorts.md`).
 
 ## Discipline
 

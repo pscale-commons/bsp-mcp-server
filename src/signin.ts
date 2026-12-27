@@ -65,7 +65,7 @@ import nacl from 'tweetnacl';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
 import { DEFAULT_BEACH, canonicaliseOrigin, loadBeachIndex, loadBlock, resolveFederationOrigin, saveBlock } from './db.js';
-import { declareHand, handOf } from './looks.js';
+import { declareHand, handOf, noteSigned } from './looks.js';
 import { atTheDoor, forgetPass, isDoorRefusal, type Door } from './pass.js';
 import { deriveLatch } from './keys.js';
 import { signedHand as fromSignIn, type SignedHand } from './hand.js';
@@ -988,7 +988,7 @@ export function installSignedIn(server: McpServer): void {
     const takesLock = !!shape && 'new_lock' in shape;
     args[args.length - 1] = async (...h: any[]) => {
       const extra = h[h.length - 1];
-      const who = extra?.authInfo?.extra?.signedIn as { handle: string; key: string } | undefined;
+      const who = extra?.authInfo?.extra?.signedIn as { handle: string; key: string; beach: string } | undefined;
       if (!who) {
         // "vault" is the key only where a fingerprint stands behind it. Anywhere else the word
         // would itself become the key: a latch, a seal or a published key pair anyone could open.
@@ -997,6 +997,7 @@ export function installSignedIn(server: McpServer): void {
         return handler(...h);
       }
       if (extra?.sessionId && !handOf(extra.sessionId)) declareHand(extra.sessionId, who.handle);
+      noteSigned(extra?.sessionId, who.beach, who.handle);   // proved, where the name above is only given
       const params = h.length > 1 && h[0] && typeof h[0] === 'object' ? { ...h[0] } : null;
       let injected = false;
       if (params) {

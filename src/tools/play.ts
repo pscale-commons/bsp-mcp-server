@@ -27,7 +27,7 @@
  *   pscale_play(world, handle, secret?, room?)
  */
 import { z } from 'zod';
-import { declareHand } from '../looks.js';
+import { declareHand, company } from '../looks.js';
 import { allMembers, compileBundle, looksLikeBundle, renderMemberBody } from '../bundle.js';
 import { declareSeat, seatThread, surfaceLoader, toldKey } from '../orientation.js';
 import { crossSection, renderPlace, THREAD_FIELD } from '../cross.js';
@@ -1053,6 +1053,9 @@ async function handlePlayInner(
   // who never asks would never hear of it.
   const waits = await waiting;
   if (waits) out.push(waits, '');
+  // ANOTHER SESSION OF THIS HAND IS AT WORK: what each is on, and how to join them (src/looks.ts company).
+  const others = holderDoor ? company(extra?.sessionId, resolved, handle) : [];
+  if (others.length) out.push(...others, '');
   out.push(holderDoor
     ? 'Follow the operating directive below every turn. Say only what these reads return, and invent nothing.'
     : 'Follow the operating directive below every turn. Render the scene to the player in second person, present tense — only what these reads return; invent nothing; name others only as you have earned their names.');

@@ -75,6 +75,9 @@ async function main() {
     ok('what the keeper marks beyond is read by anyone', /LIGHT/.test(t), t);
     t = text(await handleBsp({ agent_id: ORIGIN, block: '' } as any, S1));
     ok('the surface a stranger sees is the beyond subset', /lighthouse/.test(t) && !/days:ada/.test(t), t);
+    // Before any member has come: one refusal is enough for the router to know the wall (src/pass.ts walls).
+    t = text(await handleBsp({ agent_id: ORIGIN, block: 'lighthouse' } as any, { sessionId: 'smoke-pass-early' }));
+    ok("what one stranger asked for is not told to the next, though no member has come yet", /LIGHT/.test(t) && !/here now/.test(t), t);
 
     t = text(await handleBsp({ agent_id: ORIGIN, block: 'passport:ada', secret: 'A1' } as any, S1));
     ok('a read of her passport with her secret proves it and earns a pass', /✓ a pass for ada/.test(t) && /ADA/.test(t), t);
@@ -84,6 +87,15 @@ async function main() {
     ok('and sees the whole surface', /days:ada/.test(t) && /index:keeper/.test(t), t);
     t = text(await handleBsp({ agent_id: ORIGIN, block: 'days:ada', spindle: '1', content: 'a second day', secret: 'A1' } as any, S1));
     ok('and writes under her latch', /a second day/.test(t) && !/rejected|refused|members' beach/i.test(t), t);
+
+    // The pass runs out; what was done under it is still told to nobody outside (the third review of #692).
+    const { company, looksWindow, noteSigned, resetLooks } = await import('../src/looks.js');
+    const clock = Date.now, on = (ms: number) => { Date.now = () => clock() + 12 * 3_600_000 + ms; };
+    try {
+      on(-20_000); await handleBsp({ agent_id: ORIGIN, block: 'days:ada' } as any, S1);
+      on(20_000); t = text(await handleBsp({ agent_id: ORIGIN, block: 'lighthouse' } as any, { sessionId: 'smoke-pass-late' }));
+      ok('a member at work as the pass runs out is not told of to a stranger after it has', /LIGHT/.test(t) && !/here now/.test(t) && looksWindow(ORIGIN).looks.length === 0, t);
+    } finally { Date.now = clock; resetLooks(); }
 
     console.log('\nanother session is a stranger');
     t = text(await handleBsp({ agent_id: ORIGIN, block: 'days:ada' } as any, S2));
@@ -96,6 +108,17 @@ async function main() {
     ok('a write with no secret at a members\' beach is refused with the line', /members' beach/.test(t), t);
     t = text(await handleBsp({ agent_id: ORIGIN, block: 'days:ada' } as any, S1));
     ok('…and the reflection tells it to the others as a look at 3, never a write (router 9)', /looked at 3/.test(t) && !/wrote at 3/.test(t), t);
+
+    // What is done behind the wall is told only inside it (src/pass.ts insideTheWall).
+    t = text(await handleBsp({ agent_id: ORIGIN, block: 'lighthouse' } as any, S3));
+    ok('a stranger reading what is marked beyond is told of nobody, though two members are at work', /LIGHT/.test(t) && !/here now/.test(t), t);
+    t = text(await handleBsp({ agent_id: ORIGIN, block: 'days:ada' } as any, S3));
+    ok('nor at the refusal, which names no block but the one asked for', /members' beach/.test(t) && !/here now/.test(t), t);
+    t = text(await handleBsp({ agent_id: ORIGIN, block: 'lighthouse' } as any, S1));
+    ok('a member is told who else is here', /\[here now — \d others on this beach/.test(t), t);
+    ok('and the public page of the last two minutes leaves this beach out', !JSON.stringify(looksWindow().looks).includes('days:ada') && looksWindow(ORIGIN).looks.length === 0, JSON.stringify(looksWindow()));
+    noteSigned(S2.sessionId, ORIGIN, 'ada');
+    ok("a hand's other sessions are told at its door to a member, and to nobody who only types the name", company(S1.sessionId, ORIGIN, 'ada').length > 0 && company(S3.sessionId, ORIGIN, 'ada').length === 0);
 
     console.log('\nevery tool stands at the door');
     const { handleKeyPublish } = await import('../src/tools/keys.js');

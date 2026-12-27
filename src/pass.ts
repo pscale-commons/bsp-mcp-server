@@ -45,6 +45,10 @@ interface Pass { token: string; exp: number; handle: string; expires: string }
 
 const door = new AsyncLocalStorage<Door>();
 const passes = new Map<string, Pass>();
+/** THE WALLS KNOWN HERE (proposals/2026-11-03-shell-indexes-one-index-per-holder.md, §7 step 7): a beach
+ *  whose gate has refused anybody through this router has one, for a day after it last did, which is
+ *  twice the life of a pass. */
+const walls = new Map<string, number>();
 
 /** Run a tool call at the door: its hand and secret are at hand for every wire call beneath. */
 export function atTheDoor<T>(d: Door, fn: () => Promise<T>): Promise<T> {
@@ -74,6 +78,13 @@ export function forgetPass(origin: string): void {
 /** Every pass one session holds, at every beach, dropped with the session. */
 export function forgetPasses(session: string): void {
   for (const k of [...passes.keys()]) if (k.startsWith(`${session}|`)) passes.delete(k);
+}
+
+/** WHAT IS DONE BEHIND A WALL IS TOLD ONLY INSIDE IT (src/looks.ts): at a members' beach, to a session
+ *  holding a pass there, and never to a page, which holds none. Anywhere else, to anybody. */
+export function insideTheWall(session: string | null | undefined, origin: string): boolean {
+  if ((walls.get(originKey(origin)) ?? 0) <= Date.now()) return true;
+  return !!session && (passes.get(passKey(session, origin))?.exp ?? 0) > Date.now();
 }
 
 /** The line a stranger is given: the beach's own, the one way through for a member, and the
@@ -135,4 +146,7 @@ export function mintedLine(d: Door | undefined): string {
   return d?.minted ? `\n✓ a pass for ${d.minted.handle} at ${d.minted.origin} until ${d.minted.expires}: this session reads and writes there as ${d.minted.handle}.` : '';
 }
 
-setDoorHooks({ pass: passFor, prove: proveAtDoor, forget: forgetPass, refusal: membersOnlyLine });
+/** The wire forgets a pass exactly where the gate has just shown itself, so that is where a wall is learnt. */
+function meetTheGate(origin: string): void { walls.set(originKey(origin), Date.now() + 86_400_000); forgetPass(origin); }
+
+setDoorHooks({ pass: passFor, prove: proveAtDoor, forget: meetTheGate, refusal: membersOnlyLine });
