@@ -985,17 +985,18 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   const near = (who: string) => kin(origin, handle, who);
   let shownNames = known;
   let liveUnread = 0;
-  let lastWritten: string | null = null;   // where only the live mirrors are opened, the one written last of all
+  let lastWritten: string[] = [];   // where only the live mirrors are opened, the three written last of all
   let mirrorOf = (name: string) => blockOf(loadBlock(origin, name).catch(() => null));
   if (atNow && index?.touched && liveLaw(opBlock)) {
     const since = Date.now() - BEAT_MS, wrote = (n: string) => Date.parse(index.touched![n] ?? '') || 0;
-    const live = known.filter((n) => n === mirrorName || wrote(n) >= since || lanesUp(origin, n, since).length > 0)
+    const up = lanesUp(origin), stand = (n: string) => (up.get(n) ?? []).filter((x) => x.seen >= since).map((x) => x.lane.cell);
+    const live = known.filter((n) => n === mirrorName || wrote(n) >= since || stand(n).length > 0)
       .sort((a, b) => near(b.slice(field.length + 1)) - near(a.slice(field.length + 1)) || wrote(b) - wrote(a));
     shownNames = live.slice(0, LIVE_READ);
-    lastWritten = known.reduce<string | null>((a, n) => (a === null || wrote(n) > wrote(a) ? n : a), null);
+    lastWritten = [...known].sort((a, b) => wrote(b) - wrote(a)).slice(0, 3);
     liveUnread = live.length - shownNames.length;
     const beats = [rawAt, momentToAddress(new Date(addressToSpan(rawAt).start.getTime() - 1))];
-    mirrorOf = (name) => mirrorAt(origin, name, [...beats, ...lanesUp(origin, name, since).map((l) => l.cell).filter((c) => !beats.some((b) => c.startsWith(b)))]);
+    mirrorOf = (name) => mirrorAt(origin, name, [...beats, ...stand(name).filter((c) => !beats.some((b) => c.startsWith(b)))]);
   }
   const othersP = new Map<string, Promise<Block | null>>();
   for (const name of shownNames.filter((n) => !(saying && n === mirrorName))) othersP.set(name, mirrorOf(name));
@@ -1167,7 +1168,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
           saidAt = `${mirrorName}:${cell}`;
           saidCell = cell.slice(TEMPORAL_FLOOR + 1);
           saidBlock = mblock;
-          noteSay(session, origin, mirrorName, cell, env ? null : params.say, instant.getTime());
+          if (params.secret) noteSay(session, origin, mirrorName, cell, env ? null : params.say, instant.getTime());
         } else {
           const standing = readAt(mblock, mAddr);
           const before = voiceOf(standing, origin);
@@ -1326,8 +1327,9 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
   }));
   // A LINE STANDS AS LONG AS ITS MIND IS AT WORK: one said beats ago whose session has
   // called here within a beat is read at the place it was said (thread:237).
-  const stood = (name: string, mb: Block): { cell: string; node: unknown }[] => moving
-    ? lanesUp(origin, name, nowMs - cellMs).map((l) => ({ cell: l.cell, node: readAt(mb, l.cell) })) : [];
+  const up = moving ? lanesUp(origin) : new Map();
+  const stood = (name: string, mb: Block): { cell: string; node: unknown }[] =>
+    (up.get(name) ?? []).filter((x: { seen: number }) => x.seen >= nowMs - cellMs).map((x: { lane: { cell: string } }) => ({ cell: x.lane.cell, node: readAt(mb, x.lane.cell) }));
   const attended = (name: string, mb: Block): unknown[] => span ? [mb]
     : spineFloor !== TEMPORAL_FLOOR ? [nodeAt(mb, digits, spineFloor)]
     : [readAt(mb, emitFor(digits, mb)), prevDigits ? readAt(mb, emitFor(prevDigits, mb)) : undefined, ...stood(name, mb).map((s) => s.node)];
@@ -1361,21 +1363,31 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
     }
     const prevNode = prevDigits ? readAt(mb, emitFor(prevDigits, mb)) : undefined;
     const here = mirrorAtBeat(node, prevNode, nowMs, cellMs, Date.parse(touched[name] ?? ''), origin);
-    for (const { cell, node: turn } of stood(name, mb)) {
-      const text = voiceOf(turn, origin), ms = Date.parse(String((turn as Record<string, unknown> | undefined)?.['3'] ?? ''));
-      if (text && Number.isFinite(ms) && !here.lanes.some((l) => l.ms === ms)) here.lanes.push({ lane: cell.slice(TEMPORAL_FLOOR + 1), text, ms, ...(readSeal(turn, origin)?.shut ? { shut: true } : {}) });
-    }
+    const before = readings.length;
     if (here.lanes.length) for (const l of here.lanes) { readings.push({ who, text: l.text, lane: l.lane, ms: l.ms }); if (l.shut) shut++; }
     else if (here.voicing) { readings.push({ who, text: here.voicing, ms: here.voicingMs }); if (here.voicingShut) shut++; }
-    else silent.push(who);
+    for (const { cell, node: turn } of stood(name, mb)) {
+      const text = voiceOf(turn, origin), ms = Date.parse(String((turn as Record<string, unknown> | undefined)?.['3'] ?? ''));
+      if (!text || !Number.isFinite(ms) || here.lanes.some((l) => l.ms === ms && l.text === text)) continue;
+      readings.push({ who, text, lane: cell.slice(TEMPORAL_FLOOR + 1), ms });
+      if (readSeal(turn, origin)?.shut) shut++;
+    }
+    if (readings.length === before) silent.push(who);
   }
-  readings.sort((a, b) => (moving ? near(b.who) - near(a.who) : 0) || a.who.localeCompare(b.who) || (b.ms ?? 0) - (a.ms ?? 0));
+  // On the moving now the nearest hands come first, then whoever spoke last, each hand's lines together.
+  const spoke = new Map<string, number>();
+  for (const r of readings) spoke.set(r.who, Math.max(spoke.get(r.who) ?? 0, r.ms ?? 0));
+  readings.sort((a, b) => (moving ? near(b.who) - near(a.who) || spoke.get(b.who)! - spoke.get(a.who)! : 0) || a.who.localeCompare(b.who) || (b.ms ?? 0) - (a.ms ?? 0));
+  // Past LIVE_SHOWN every hand keeps its newest line before any hand has a second.
+  const newest = readings.filter((r, i) => i === 0 || readings[i - 1].who !== r.who);
+  const laid = moving ? new Set([...new Set([...newest, ...readings])].slice(0, LIVE_SHOWN)) : new Set(readings);
   silent.sort();
   // AN EMPTY ADDRESS IN A FAMILY THAT HAS SPOKEN: where nothing stands here but the family's
   // lines stand earlier, the read names where its newest one stands (newestBefore).
   let earlier: { who: string; addr: string; text: string } | null = null;
   if (!span && !readings.length && !crossed.length && spineFloor === TEMPORAL_FLOOR) {
-    for (const [name, mb] of lastWritten ? [[lastWritten, await blockOf(loadBlock(origin, lastWritten).catch(() => null))] as const] : mirrors) {
+    const last = await Promise.all(lastWritten.map(async (n) => [n, await blockOf(loadBlock(origin, n).catch(() => null))] as const));
+    for (const [name, mb] of last.length ? last : mirrors) {
       const got = mb ? newestBefore(mb, digits, origin) : null;
       if (got && (!earlier || got.addr > earlier.addr)) earlier = { who: name.slice(field.length + 1), ...got };
     }
@@ -1513,11 +1525,11 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
         lines.push('  (nobody has read this address yet — say yours and it becomes the first)');
       }
     } else {
-      for (const r of moving ? readings.slice(0, LIVE_SHOWN) : readings) {
+      for (const r of readings.filter((x) => laid.has(x))) {
         // (you) marks the caller's own line: its lane if it named one, else its voicing.
         const mine = r.who === handle && (saidCell ? r.lane === saidCell : lane ? r.lane === lane : r.lane === undefined);
         const age = typeof r.ms === 'number' && Number.isFinite(r.ms)
-          ? ` (${agesOf(r.ms, moving && r.lane ? seenBehind(origin, `${field}:${r.who}`, r.ms, r.text) : null, nowMs)})` : '';
+          ? ` (${agesOf(r.ms, moving && r.lane ? seenBehind(up, `${field}:${r.who}`, r.ms, r.text) : null, nowMs)})` : '';
         lines.push(`- ${r.who}${r.lane ? ` [${r.lane}]` : ''}${mine ? ' (you)' : ''}: ${r.text}${age}`);
       }
     }
@@ -1529,7 +1541,7 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
     lines.push('');
     lines.push(`  ${unfollowed} other ${unfollowed === 1 ? 'lens stands' : 'lenses stand'} here that you do not follow — a follow is a line at lists:${handle} 4, rank as depth`);
   }
-  const unshown = moving ? Math.max(0, readings.length - LIVE_SHOWN) : 0;
+  const unshown = readings.length - laid.size;
   if (unshown || liveUnread) {
     lines.push(`  (${[unshown && `${unshown} more ${unshown === 1 ? 'line' : 'lines'}`, liveUnread && `${liveUnread} more ${liveUnread === 1 ? 'hand' : 'hands'}`].filter(Boolean).join(' and ')} live at this beat: the nearest to you are laid out, your own hand's and those you hold a bond with before any other)`);
   }

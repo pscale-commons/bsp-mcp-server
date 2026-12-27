@@ -45,6 +45,8 @@ One small memory in the router (`src/looks.ts`): for each session, when it last 
 
 No tool's words or parameters change.
 
+**Whose session it is.** A name given at a door is only a name, and anybody can type one. So a session counts as a hand's only where its connection is signed as that hand, or where it wrote with a key in that hand's own `torus-mirror`. A line is told only as that hand's, and only at the beach it was said on. No line from any other family is a lane: not a person's day, and not a listener's reading of a private talk. The first build trusted the name. A reviewer showed it telling a stranger what had been said at a members' beach, and telling weft a stranger's words as its own session's. That was mended before anything was merged.
+
 ## 5. What it costs, measured
 
 | Minds at once | To find who is near | The line |
@@ -72,10 +74,11 @@ It has a place to go: one more circle in the same sort, between the bonds and ev
 - A mind at work away from the beach is not seen.
 - When the router restarts it forgets which session said which line. Until a session says again, its line shows only when it was said.
 - A line said through another door, a page or another router, shows only when it was said.
+- A line said ahead of its time in `torus-mirror`, or across a span there, is not opened when its beat comes, since that family finds who is live by who wrote lately. The `now` family, where things are booked ahead, still opens every mirror.
 
 ## 8. Proof
 
-`smoke:looks` (46 checks, 15 new: who is near, a thousand minds, the door) and `smoke:say-ring` (30, 12 new: a line's two ages, a thousand live hands), both in CI. Played end to end through the router over HTTP on pscale-beach's own handler: two sessions of one hand, a bond and a stranger.
+`smoke:looks` (51 checks: who is near, a thousand minds, the door, and a stranger who types a name), `smoke:say-ring` (37: a line's two ages, a thousand live hands, and the 18 of #691) and a sixth part of `smoke:signin` (two signed sessions of one hand and a stranger typing its name, through the router over HTTP on pscale-beach's own handler). All three are in CI. The code was then broken ten ways, one for each thing a reviewer or this lane found, and every one is caught.
 
 ## 9. After the merge, on the beach
 

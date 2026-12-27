@@ -27,7 +27,6 @@ import { handleVerifyRider, verifyRiderParamsSchema } from './tools/verify.js';
 import { handleNetworking, networkingParamsSchema } from './tools/networking.js';
 import { handleInvite, inviteParamsSchema } from './tools/invite.js';
 import { handlePoolEngage, poolEngageParamsSchema } from './tools/pool.js';
-import { noteCall } from './looks.js';
 import { handleStreamEngage, streamEngageParamsSchema } from './tools/stream.js';
 import { handlePlay, playParamsSchema } from './tools/play.js';
 import { handleGenus, genusParamsSchema } from './tools/genus.js';
@@ -88,7 +87,6 @@ function installTemporalGrounding(server: McpServer): void {
     const handler = args[args.length - 1];
     if (typeof handler !== 'function') return (orig as any)(...args);
     const wrapped = async (...handlerArgs: any[]) => {
-      noteCall(handlerArgs[handlerArgs.length - 1]?.sessionId);   // any tool called is a mind at work (src/looks.ts)
       // The here-stamp resolves beside the call, never in series with it: one
       // passport read per handle per TTL, then a memo (src/here.ts).
       const [res, here] = await Promise.all([handler(...handlerArgs), resolveHere(handlerArgs[0])]);

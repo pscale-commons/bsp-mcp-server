@@ -52,6 +52,8 @@ clock = BEAT.start.getTime() + 60_000;                       // a minute into a 
 const wrap = (text: string, floor: number): any => { let n: any = text; for (let i = 0; i < floor; i++) n = { _: n }; return n; };
 const store: Record<string, any> = {
   'spine:torus-mirror': wrap('the clock', 10),
+  'function:torus-mirror': { _: 'the loop law', 2: 'THE READ — who is live, found by the clock and never by scanning content.' },
+  'spine:now': wrap('the clock', 10),
   'spine:venture': { _: 'a tree of parts', 1: 'the first part' },
   'colour:probe': { _: 'a colour ana holds no copy of', 1: { _: 'its first turn', 1: { _: 'its ring' }, 2: turnPublicHalf(new Uint8Array(32).fill(7)) } },
 };
@@ -96,7 +98,7 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
 }) as any;
 
 const { handleStreamEngage, turnsOf } = await import('../src/tools/stream.js');
-const { noteCall, resetLooks } = await import('../src/looks.js');
+const { company, lateralLine, noteCall, resetLooks } = await import('../src/looks.js');
 const { pairId } = await import('../src/locks.js');
 /** One session's engage: a hand, and the session it is one of. */
 const engage = async (session: string, handle: string, p: Record<string, unknown>) =>
@@ -130,6 +132,9 @@ await engage('a2', 'ana', { say: 'diary.1: said after the edge' });
 later(5);
 const over = await engage('a1', 'ana', { say: 'letters.1: reading the reply' });
 ok(holds(over, 'said before the edge', 'said after the edge', 'reading the reply'), "a line from the beat before and one from this beat are both in the answer", ring(over));
+const edge = new Date(BEAT.end.getTime() - 20_000);
+land('torus-mirror:cat', momentToAddress(edge, 3), { _: 'nets.1: another hand, before the edge', 3: edge.toISOString() });
+ok(holds(await engage('a1', 'ana', {}), 'nets.1: another hand, before the edge'), "and so is another hand's, said through another door just before it");
 
 console.log('\nTHE WIRE: what a say sends, and what another door wrote meanwhile');
 later(60);
@@ -148,6 +153,8 @@ console.log('\nEVERY OTHER PLACE A POSITION IS VOICED ON A COPY');
 later(5);
 const sealed = await engage('a2', 'ana', { say: 'diary.1: for the colour alone', gray: 'colour:probe' });
 ok(holds(sealed, 'letters.1: on the wire', 'phone.1', 'sealed · colour · probe'), "a say in a colour is answered with the hand's other lanes", ring(sealed));
+const seenAtDoor = company('a9', ORIGIN, 'ana').join('\n') + lateralLine('a9', ORIGIN, 'marks', null);
+ok(/letters\.1: on the wire/.test(seenAtDoor) && !/for the colour alone/.test(seenAtDoor) && !/diary/.test(seenAtDoor), 'and its words and its name are kept from the door and from everybody', seenAtDoor);
 const turns = beach().length;
 await engage('a1', 'ana', { at: 'today', say: 'a Sunday of letters' });
 ok(beach().length === turns, 'a say at the day keeps every turn beneath it', beach());
@@ -171,9 +178,10 @@ for (const k of Object.keys(store)) if (k.startsWith('torus-mirror')) { delete s
 store[`grain:${pairId('ana', 'keel')}`] = { _: 'a grain' };
 clock = BEAT.start.getTime() + 60_000;
 const lineOf = (answer: string, word: string) => ring(answer).find((l) => l.includes(word)) ?? '';
-await engage('z1', 'zed', { say: 'weeds.1: a stranger, saying' });
-await engage('k1', 'keel', { say: 'swing.1: a game that pumps' });
 await engage('b1', 'ben', { say: 'garden.1: digging' });
+later(3);
+await engage('k1', 'keel', { say: 'swing.1: a game that pumps' });
+await engage('z1', 'zed', { say: 'weeds.1: a stranger, saying' });
 await engage('a1', 'ana', { say: 'letters.1: a long one' });
 later(9 * 60);
 noteCall('a1');                                              // its mind called here for something else, and says nothing new
@@ -181,7 +189,7 @@ later(60);
 const ages = await engage('a2', 'ana', { say: 'diary.1: the week' });
 ok(lineOf(ages, 'letters.1').endsWith('(10m ago; at work 60s ago)'), 'a line whose mind is still calling says so', lineOf(ages, 'letters.1'));
 ok(lineOf(ages, 'garden.1').endsWith('(10m ago; quiet since)'), 'a line whose mind has made no call since says that', lineOf(ages, 'garden.1'));
-ok(ring(ages).map((l) => l.split(' ')[1]).join(' ') === 'ana ana keel ben zed', "my own hand's lines come first, then the hand I hold a bond with, then anyone", ring(ages).map((l) => l.slice(0, 30)));
+ok(ring(ages).map((l) => l.split(' ')[1]).join(' ') === 'ana ana keel zed ben', "my own hand's lines come first, then the hand I hold a bond with, then anyone, whoever spoke last first", ring(ages).map((l) => l.slice(0, 30)));
 later(12 * 60);                                              // the stranger's line is 22 minutes old, and so is letters.1's
 noteCall('a1');
 later(9 * 60);
@@ -191,8 +199,22 @@ ok(!holds(long, 'garden.1') && !holds(long, 'weeds.1'), 'and a line whose mind h
 later(10 * 60);
 ok(!holds(await engage('a2', 'ana', {}), 'letters.1'), 'as this one is, a beat after its mind was last seen');
 
+later(5);
+await engage('a1', 'ana', { say: 'letters.1: up for a while' });
+for (let i = 0; i < 4; i++) { later(10 * 60); noteCall('a1'); }
+land('torus-mirror:ana', beatOf(), 'out walking the dog');   // said plainly at this beat through a page
+later(5);
+ok(holds(await engage('b1', 'ben', {}), 'out walking the dog', 'letters.1: up for a while'), 'a plain line said just now is shown beside an older one that still stands');
+await engage('a1', 'ana', { field: 'now', say: 'on the train to Leeds' });
+later(5);
+ok(holds(await engage('b1', 'ben', {}), 'letters.1: up for a while'), "what a session says of its person's day leaves its lane up");
+for (let i = 0; i < 4; i++) { later(10 * 60); noteCall('a1'); }
+ok(!/on the train to Leeds/.test(ring(await engage('b1', 'ben', { field: 'now' })).join()), 'and is gone after a beat, however long its session works on: only a lane follows its mind');
+later(5);
+await engage('b1', 'ben', { say: 'no key, no lane', secret: undefined });
+ok(company('b9', ORIGIN, 'ben').length === 0, 'a line said with no key makes nobody a session of that hand');
+
 console.log('\nTHE CROWD: a thousand hands, every one of them live');
-store['function:torus-mirror'] = { _: 'the loop law', 2: 'THE READ — who is live, found by the clock and never by scanning content.' };
 for (let i = 0; i < 1000; i++) land(`torus-mirror:hand${i}`, momentToAddress(new Date(), 3), { _: `work.1: hand${i} at it`, 3: new Date().toISOString() });
 for (let i = 0; i < 300; i++) { store[`torus-mirror:gone${i}`] = wrap('long gone', 10); touched[`torus-mirror:gone${i}`] = new RealDate(clock - 86_400_000).toISOString(); }
 later(5);
@@ -210,10 +232,14 @@ later(60);
 noteCall('k1');
 const alone = await engage('a1', 'ana', { say: 'letters.1: the crowd has gone home' });
 ok(ring(alone).length === 2 && lineOf(alone, 'swing.1: back at it').endsWith('(21m ago; at work just now)'), "a line from beats ago is read at the place it was said, while its mind is at work", ring(alone));
+for (let i = 0; i < 30; i++) for (const s of [40, 30]) land(`torus-mirror:hand${i}`, momentToAddress(new Date(clock - s * 1000), 3), { _: `work.1: hand${i}, ${s}s ago`, 3: new Date(clock - s * 1000).toISOString() });
+land('torus-mirror:zed', momentToAddress(new Date(clock - 2000), 3), { _: 'weeds.2: zed, two seconds ago', 3: new Date(clock - 2000).toISOString() });
+const cut = await engage('b1', 'ben', {});
+ok(ring(cut).length === 50 && holds(cut, 'zed, two seconds ago') && new Set(ring(cut).map((l) => l.split(' ')[1])).size >= 32 && /\d+ more lines live at this beat/.test(cut), 'past fifty lines every hand keeps its newest, and whoever spoke last is not cut for the alphabet', `${ring(cut).length} lines, ${new Set(ring(cut).map((l) => l.split(' ')[1])).size} hands`);
 later(60 * 60);
 const quiet = await engage('z9', 'zed', {});
-ok(/nothing stands at this address yet — the family's newest line stands earlier, ana's at \d{10}/.test(quiet) && /letters\.1: the crowd has gone home/.test(quiet), 'when nobody is live, it still says where the family last spoke', quiet.split('\n').filter((l) => /address yet/.test(l)));
-ok(/962 more hands live at this beat: the nearest to you are laid out/.test(crowd) && /  30\d other mirrors stand silent at this beat/.test(crowd), 'and the rest are numbers', crowd.split('\n').filter((l) => /more|silent/.test(l)));
+ok(/nothing stands at this address yet — the family's newest line stands earlier, zed's at \d{10}/.test(quiet) && /weeds\.2: zed/.test(quiet), 'when nobody is live, it still says where the family last spoke', quiet.split('\n').filter((l) => /address yet/.test(l)));
+ok(/96\d more hands live at this beat: the nearest to you are laid out/.test(crowd) && /  30\d other mirrors stand silent at this beat/.test(crowd), 'and the rest are numbers', crowd.split('\n').filter((l) => /more|silent/.test(l)));
 
 console.log(`\nsay ring: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
