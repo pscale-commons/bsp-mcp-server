@@ -1110,12 +1110,16 @@ async function streamEngage(params: StreamEngageParams, session: string | undefi
           const env = seal ? (saidSeal = seal(params.say)).envelope : null;
           writeAt(mblock, cell, turnValue(readAt(mblock, cell), env ?? params.say, instant.toISOString()));
           await saveBlock(origin, mirrorName, mblock, { spindle: cell, secret: params.secret });
-          const voiced: Block = JSON.parse(JSON.stringify(mblock));
-          writeAt(voiced, beatAddr, env ? voicedIn(readAt(voiced, beatAddr), env) : params.say);
-          await saveBlock(origin, mirrorName, voiced, { spindle: beatAddr, secret: params.secret });
+          // HERE THE BEAT KEEPS ITS TURNS, since the answer is drawn from this block
+          // and the hand's other lanes stand beneath it (thread:237.4); to the beach
+          // goes the line alone (lineOrNode), so a turn another door wrote there
+          // since this read is not undone. An envelope is no line, so a coloured
+          // beat still travels whole.
+          writeAt(mblock, beatAddr, env ? voicedIn(readAt(mblock, beatAddr), env) : voicedValue(readAt(mblock, beatAddr), params.say));
+          await saveBlock(origin, mirrorName, mblock, { spindle: beatAddr, secret: params.secret, line: env ? undefined : params.say });
           saidAt = `${mirrorName}:${cell}`;
           saidCell = cell.slice(TEMPORAL_FLOOR + 1);
-          saidBlock = voiced;
+          saidBlock = mblock;
         } else {
           const standing = readAt(mblock, mAddr);
           const before = voiceOf(standing, origin);
