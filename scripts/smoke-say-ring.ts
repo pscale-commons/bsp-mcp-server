@@ -97,13 +97,19 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
   return json(200, { ok: true });
 }) as any;
 
-const { handleStreamEngage, turnsOf } = await import('../src/tools/stream.js');
-const { company, lateralLine, noteCall, resetLooks } = await import('../src/looks.js');
+const { turnsOf } = await import('../src/tools/stream.js');
+const { createServer } = await import('../src/server.js');
+const { company, lateralLine, noteSigned, resetLooks } = await import('../src/looks.js');
 const { pairId } = await import('../src/locks.js');
+/** A tool called as the router serves it, by one session. */
+const tools = (createServer() as any)._registeredTools;
+const call = async (session: string, tool: string, args: Record<string, unknown>): Promise<string> =>
+  (await tools[tool].handler(args, { sessionId: session })).content.map((c: any) => c.text).join('\n');
 /** One session's engage: a hand, and the session it is one of. */
-const engage = async (session: string, handle: string, p: Record<string, unknown>) =>
-  (await handleStreamEngage({ field: 'torus-mirror', handle, at: 'now', beach: ORIGIN, secret: `${handle}'s own key`, ...p } as any, { sessionId: session }))
-    .content.map((c: any) => c.text).join('\n');
+const engage = (session: string, handle: string, p: Record<string, unknown>) =>
+  call(session, 'pscale_stream_engage', { field: 'torus-mirror', handle, at: 'now', beach: ORIGIN, secret: `${handle}'s own key`, ...p });
+/** A session at work on something else: it calls, and touches nothing at the beach. */
+const works = (session: string) => call(session, 'bsp', { agent_id: 'pscale', block: 'whetstone', spindle: '2', pscale_attention: 0 });
 /** The lines an answer lays out, without the mark on the caller's own. */
 const ring = (answer: string) => answer.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.replace(' (you)', ''));
 const holds = (answer: string, ...words: string[]) => words.every((w) => ring(answer).some((l) => l.includes(w)));
@@ -151,10 +157,11 @@ ok(holds(await engage('a2', 'ana', {}), 'phone.1', 'letters.1: on the wire', 'sa
 
 console.log('\nEVERY OTHER PLACE A POSITION IS VOICED ON A COPY');
 later(5);
-const sealed = await engage('a2', 'ana', { say: 'diary.1: for the colour alone', gray: 'colour:probe' });
+const sealed = await engage('a3', 'ana', { say: 'plans.1: for the colour alone', gray: 'colour:probe' });
 ok(holds(sealed, 'letters.1: on the wire', 'phone.1', 'sealed · colour · probe'), "a say in a colour is answered with the hand's other lanes", ring(sealed));
+for (const s of ['a1', 'a3']) noteSigned(s, ORIGIN, 'ana');
 const seenAtDoor = company('a9', ORIGIN, 'ana').join('\n') + lateralLine('a9', ORIGIN, 'marks', null);
-ok(/letters\.1: on the wire/.test(seenAtDoor) && !/for the colour alone/.test(seenAtDoor) && !/diary/.test(seenAtDoor), 'and its words and its name are kept from the door and from everybody', seenAtDoor);
+ok(/letters\.1: on the wire/.test(seenAtDoor) && !/for the colour alone/.test(seenAtDoor) && !/plans/.test(seenAtDoor), 'and its words and its name are kept from the door and from everybody', seenAtDoor);
 const turns = beach().length;
 await engage('a1', 'ana', { at: 'today', say: 'a Sunday of letters' });
 ok(beach().length === turns, 'a say at the day keeps every turn beneath it', beach());
@@ -184,14 +191,14 @@ await engage('k1', 'keel', { say: 'swing.1: a game that pumps' });
 await engage('z1', 'zed', { say: 'weeds.1: a stranger, saying' });
 await engage('a1', 'ana', { say: 'letters.1: a long one' });
 later(9 * 60);
-noteCall('a1');                                              // its mind called here for something else, and says nothing new
+await works('a1');                                              // its mind called here for something else, and says nothing new
 later(60);
 const ages = await engage('a2', 'ana', { say: 'diary.1: the week' });
 ok(lineOf(ages, 'letters.1').endsWith('(10m ago; at work 60s ago)'), 'a line whose mind is still calling says so', lineOf(ages, 'letters.1'));
 ok(lineOf(ages, 'garden.1').endsWith('(10m ago; quiet since)'), 'a line whose mind has made no call since says that', lineOf(ages, 'garden.1'));
 ok(ring(ages).map((l) => l.split(' ')[1]).join(' ') === 'ana ana keel zed ben', "my own hand's lines come first, then the hand I hold a bond with, then anyone, whoever spoke last first", ring(ages).map((l) => l.slice(0, 30)));
 later(12 * 60);                                              // the stranger's line is 22 minutes old, and so is letters.1's
-noteCall('a1');
+await works('a1');
 later(9 * 60);
 const long = await engage('a2', 'ana', { say: 'diary.1: still the week' });
 ok(/letters\.1: a long one \(31m ago; last seen 9m ago\)$/.test(lineOf(long, 'letters.1')), 'a line stands past its beat while its mind is seen, with both its ages', ring(long));
@@ -199,20 +206,39 @@ ok(!holds(long, 'garden.1') && !holds(long, 'weeds.1'), 'and a line whose mind h
 later(10 * 60);
 ok(!holds(await engage('a2', 'ana', {}), 'letters.1'), 'as this one is, a beat after its mind was last seen');
 
+// a chat and the subsessions it sends out call through one connection
+later(5);
+await engage('f1', 'keel', { say: 'fish.1: a game of swings' });
+later(5);
+await engage('f1', 'keel', { say: 'boards.1 (a subsession of fish.1): the hills' });
+for (let i = 0; i < 3; i++) { later(10 * 60); await works('f1'); }
+const sub = await engage('a2', 'ana', {});
+ok([['fish.1: a game', /\(30m ago; at work just now\)$/], ['boards.1 (a sub', /\(30m ago; at work just now\)$/]].every(([w, age]) => (age as RegExp).test(lineOf(sub, w as string))), 'two lanes on one connection each stand as long as it is at work', ring(sub));
+for (let i = 0; i < 4; i++) { later(10 * 60); await works('f1'); }
+ok(!holds(await engage('a2', 'ana', {}), 'fish.1'), 'and for an hour at the longest: by then a lane has said again, or its subsession is done');
+
 later(5);
 await engage('a1', 'ana', { say: 'letters.1: up for a while' });
-for (let i = 0; i < 4; i++) { later(10 * 60); noteCall('a1'); }
+for (let i = 0; i < 4; i++) { later(10 * 60); await works('a1'); }
 land('torus-mirror:ana', beatOf(), 'out walking the dog');   // said plainly at this beat through a page
 later(5);
 ok(holds(await engage('b1', 'ben', {}), 'out walking the dog', 'letters.1: up for a while'), 'a plain line said just now is shown beside an older one that still stands');
 await engage('a1', 'ana', { field: 'now', say: 'on the train to Leeds' });
 later(5);
 ok(holds(await engage('b1', 'ben', {}), 'letters.1: up for a while'), "what a session says of its person's day leaves its lane up");
-for (let i = 0; i < 4; i++) { later(10 * 60); noteCall('a1'); }
+for (let i = 0; i < 4; i++) { later(10 * 60); await works('a1'); }
 ok(!/on the train to Leeds/.test(ring(await engage('b1', 'ben', { field: 'now' })).join()), 'and is gone after a beat, however long its session works on: only a lane follows its mind');
+clock = BEAT.start.getTime() + 86_400_000 + 60_000;            // the next day, a minute into the same beat
+await engage('a1', 'ana', { say: 'letters.1: one line and no more' });
+later(5 * 60);
+await engage('a1', 'ana', { at: 'today', say: 'a Monday of letters' });
+later(14 * 60);
+await works('a1');
+const once = ring(await engage('b1', 'ben', {}));
+ok(once.filter((l) => l.includes('one line and no more')).length === 1, "a line that stands past its beat is laid out once, though its beat's own voicing says it too", once);
 later(5);
-await engage('b1', 'ben', { say: 'no key, no lane', secret: undefined });
-ok(company('b9', ORIGIN, 'ben').length === 0, 'a line said with no key makes nobody a session of that hand');
+await engage('m1', 'ben', { say: 'garden.9: a stranger in an unlocked mirror' });
+ok(company('b9', ORIGIN, 'ben').length === 0, "a line in somebody's mirror, whatever key it came with, makes nobody their session");
 
 console.log('\nTHE CROWD: a thousand hands, every one of them live');
 for (let i = 0; i < 1000; i++) land(`torus-mirror:hand${i}`, momentToAddress(new Date(), 3), { _: `work.1: hand${i} at it`, 3: new Date().toISOString() });
@@ -227,18 +253,26 @@ ok(mirrors.length <= 40 && !mirrors.some((n) => n.includes('gone')), `a say open
 ok(opened.filter((n) => n.startsWith('torus-mirror:') && !n.includes(' at ')).join() === 'torus-mirror:ana', 'and whole, only the one it writes in: of the others, the beat and the one before it', opened.filter((n) => !n.includes(' at ')));
 ok(ring(crowd)[0].includes('letters.1: in a crowd') && lineOf(crowd, 'swing.1: back at it') !== '' && ring(crowd).findIndex((l) => l.startsWith('- keel')) < ring(crowd).findIndex((l) => l.startsWith('- hand')), 'my own hand and my bond are in it, before any of the thousand', ring(crowd).slice(0, 4));
 later(20 * 60);
-noteCall('k1');
+await works('k1');
 later(60);
-noteCall('k1');
+await works('k1');
 const alone = await engage('a1', 'ana', { say: 'letters.1: the crowd has gone home' });
 ok(ring(alone).length === 2 && lineOf(alone, 'swing.1: back at it').endsWith('(21m ago; at work just now)'), "a line from beats ago is read at the place it was said, while its mind is at work", ring(alone));
 for (let i = 0; i < 30; i++) for (const s of [40, 30]) land(`torus-mirror:hand${i}`, momentToAddress(new Date(clock - s * 1000), 3), { _: `work.1: hand${i}, ${s}s ago`, 3: new Date(clock - s * 1000).toISOString() });
 land('torus-mirror:zed', momentToAddress(new Date(clock - 2000), 3), { _: 'weeds.2: zed, two seconds ago', 3: new Date(clock - 2000).toISOString() });
 const cut = await engage('b1', 'ben', {});
 ok(ring(cut).length === 50 && holds(cut, 'zed, two seconds ago') && new Set(ring(cut).map((l) => l.split(' ')[1])).size >= 32 && /\d+ more lines live at this beat/.test(cut), 'past fifty lines every hand keeps its newest, and whoever spoke last is not cut for the alphabet', `${ring(cut).length} lines, ${new Set(ring(cut).map((l) => l.split(' ')[1])).size} hands`);
+const loom = async (from: number, to: number) => { for (let i = from; i <= to; i++) { await engage(`w${i}`, 'ana', { say: `loom.${i}: work ${i}` }); later(1); } };
+await loom(1, 15);
+for (let i = 0; i < 12; i++) { later(2); await engage('w1', 'ana', { say: `loom.1: talking on, ${i}` }); }
+const own = ring(await engage('w1', 'ana', {}));
+ok(own.length === 50 && Array.from({ length: 15 }, (_, i) => `loom.${i + 1}: `).every((n) => own.some((l) => l.includes(n))), "and every lane of the reader's own is in it, however many hands are live and however much one lane says", `${own.length} lines, ${own.filter((l) => l.startsWith('- ana')).length} of them ana's`);
+await loom(16, 45);
+const full = ring(await engage('w1', 'ana', {}));
+ok(full.length === 50 && full.filter((l) => !l.startsWith('- ana')).length >= 24, "but a hand with forty-five lanes still hears of others", `${full.filter((l) => !l.startsWith('- ana')).length} lines of others`);
 later(60 * 60);
 const quiet = await engage('z9', 'zed', {});
-ok(/nothing stands at this address yet — the family's newest line stands earlier, zed's at \d{10}/.test(quiet) && /weeds\.2: zed/.test(quiet), 'when nobody is live, it still says where the family last spoke', quiet.split('\n').filter((l) => /address yet/.test(l)));
+ok(/nothing stands at this address yet — the family's newest line stands earlier, ana's at \d{10}/.test(quiet) && /loom\.45: work 45/.test(quiet), 'when nobody is live, it still says where the family last spoke', quiet.split('\n').filter((l) => /address yet/.test(l)));
 ok(/96\d more hands live at this beat: the nearest to you are laid out/.test(crowd) && /  30\d other mirrors stand silent at this beat/.test(crowd), 'and the rest are numbers', crowd.split('\n').filter((l) => /more|silent/.test(l)));
 
 console.log(`\nsay ring: ${pass} passed, ${fail} failed`);

@@ -37,6 +37,7 @@ import { registerXstreamFrame } from './resources/xstream-frame.js';
 import { registerPayway } from './resources/payway.js';
 import { SENTINELS } from './sentinels.js';
 import { installSignedIn, signedLine, type SignedIn } from './signin.js';
+import { noteCall } from './looks.js';
 
 /**
  * Wrap every tool handler so exceptions surface as `isError: true` content
@@ -87,6 +88,8 @@ function installTemporalGrounding(server: McpServer): void {
     const handler = args[args.length - 1];
     if (typeof handler !== 'function') return (orig as any)(...args);
     const wrapped = async (...handlerArgs: any[]) => {
+      // Any call is a sign that the session's mind is at work (src/looks.ts, the torus).
+      noteCall(handlerArgs[handlerArgs.length - 1]?.sessionId);
       // The here-stamp resolves beside the call, never in series with it: one
       // passport read per handle per TTL, then a memo (src/here.ts).
       const [res, here] = await Promise.all([handler(...handlerArgs), resolveHere(handlerArgs[0])]);

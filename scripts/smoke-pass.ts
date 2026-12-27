@@ -97,6 +97,18 @@ async function main() {
     t = text(await handleBsp({ agent_id: ORIGIN, block: 'days:ada' } as any, S1));
     ok('…and the reflection tells it to the others as a look at 3, never a write (router 9)', /looked at 3/.test(t) && !/wrote at 3/.test(t), t);
 
+    // What is done behind the wall is told only inside it (src/pass.ts insideTheWall).
+    const { company, looksWindow, noteSigned } = await import('../src/looks.js');
+    t = text(await handleBsp({ agent_id: ORIGIN, block: 'lighthouse' } as any, S3));
+    ok('a stranger reading what is marked beyond is told of nobody, though two members are at work', /LIGHT/.test(t) && !/here now/.test(t), t);
+    t = text(await handleBsp({ agent_id: ORIGIN, block: 'days:ada' } as any, S3));
+    ok('nor at the refusal, which names no block but the one asked for', /members' beach/.test(t) && !/here now/.test(t), t);
+    t = text(await handleBsp({ agent_id: ORIGIN, block: 'lighthouse' } as any, S1));
+    ok('a member is told who else is here', /\[here now — 2 others on this beach/.test(t), t);
+    ok('and the public page of the last two minutes leaves this beach out', !JSON.stringify(looksWindow().looks).includes('days:ada') && looksWindow(ORIGIN).looks.length === 0, JSON.stringify(looksWindow()));
+    noteSigned(S2.sessionId, ORIGIN, 'ada');
+    ok("a hand's other sessions are told at its door to a member, and to nobody who only types the name", company(S1.sessionId, ORIGIN, 'ada').length > 0 && company(S3.sessionId, ORIGIN, 'ada').length === 0);
+
     console.log('\nevery tool stands at the door');
     const { handleKeyPublish } = await import('../src/tools/keys.js');
     const { handleGrainReach } = await import('../src/tools/grain.js');

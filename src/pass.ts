@@ -45,6 +45,8 @@ interface Pass { token: string; exp: number; handle: string; expires: string }
 
 const door = new AsyncLocalStorage<Door>();
 const passes = new Map<string, Pass>();
+/** A beach that has given anybody a pass here has a wall, for as long as the latest pass stands. */
+const walls = new Map<string, number>();
 
 /** Run a tool call at the door: its hand and secret are at hand for every wire call beneath. */
 export function atTheDoor<T>(d: Door, fn: () => Promise<T>): Promise<T> {
@@ -74,6 +76,13 @@ export function forgetPass(origin: string): void {
 /** Every pass one session holds, at every beach, dropped with the session. */
 export function forgetPasses(session: string): void {
   for (const k of [...passes.keys()]) if (k.startsWith(`${session}|`)) passes.delete(k);
+}
+
+/** WHAT IS DONE BEHIND A WALL IS TOLD ONLY INSIDE IT (src/looks.ts): at a members' beach, to a session
+ *  holding a pass there, and never to a page, which holds none. Anywhere else, to anybody. */
+export function insideTheWall(session: string | null | undefined, origin: string): boolean {
+  if ((walls.get(originKey(origin)) ?? 0) <= Date.now()) return true;
+  return !!session && (passes.get(passKey(session, origin))?.exp ?? 0) > Date.now();
 }
 
 /** The line a stranger is given: the beach's own, the one way through for a member, and the
@@ -116,6 +125,7 @@ export async function proveAtDoor(origin: string, timeoutMs: number): Promise<st
         provedWith(origin, h, form);
         const exp = Date.parse(j.expires) || Date.now() + 11 * 60 * 60 * 1000;
         passes.set(passKey(d.session, origin), { token: j.pass, exp, handle: h, expires: j.expires });
+        walls.set(originKey(origin), Math.max(exp, walls.get(originKey(origin)) ?? 0));
         d.minted = { origin: originKey(origin), handle: h, expires: j.expires };
         return j.pass;
       } catch { /* this form did not open it; try the next */ }

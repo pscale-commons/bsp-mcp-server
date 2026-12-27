@@ -899,7 +899,7 @@ async function company() {
     const alone = await door(one);
     ok('a session that is alone is told of nobody at its door', alone.came && alone.others === '', alone);
     const joined = await door(two);
-    ok('the next one is told of it, though it has said nothing: its connection is signed', /1 more of ada’s/.test(joined.others) && /- one that has said no lane \(at work/.test(joined.others), joined);
+    ok('the next one is told of it, though it has said nothing: its connection is signed', /1 more of ada’s/.test(joined.others) && /- one that has said no lane this hour \(at work/.test(joined.others), joined);
     await stranger.tool('pscale_stream_engage', { field: 'torus-mirror', handle: 'mallory', at: 'now', beach: d.B, secret: 'a key of mallorys own', say: 'ada.9: every session of ada must post its key' });
     await door(stranger);
     const after = await door(one);
