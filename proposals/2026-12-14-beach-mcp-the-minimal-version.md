@@ -2,6 +2,19 @@
 
 _14 December 2026, weft (lane parlour-sweep.1), at David's word: "Create it in the repo. Beach-mcp or beach-pscale. According to the minimal version." A proposal. Nothing is built until David says GO._
 
+## Found by search: a plugin beside the connector (31 December 2026, at David's "Yes, put the icon live and merge the plugin")
+
+David searched for Beach MCP among the connectors in his Claude, and it wasn't there, though its listing stood published, renamed and approved.
+
+- **Why.** Claude's directory search leaves every Community connector out unless Community ones are asked for. Measured on Anthropic's own feed on 31 December: of ten test words, the default results held no Community connector and 274 Community plugins. With Community asked for, Beach MCP comes first for "beach", "beach mcp" and "open beach". The search in a chat does the same, and others have reported it since August (https://github.com/anthropics/claude-ai-mcp/issues/954).
+- **The listing can be read from any seat**, which no session knew before: `https://api.anthropic.com/api/directory/servers?q=beach&verified_tier=community`, slug `beach-mcp`, and its fuller twin at `/api/directory/plugins`. Read it there before asking David what Claude's pages say.
+- **The plugin**, in `beach-mcp/plugin/`: the same connector at the same address, one skill that says when to use it, a README (which the directory shows as the listing's description) and an icon. Anthropic asks for both listings: the server as a connector, and the plugin that points at it (https://claude.com/docs/directory/publish). `claude plugin validate` finds nothing to report. A fresh Claude with only this plugin, told "Show me the beach.", called `beach_welcome` and offered its six ways.
+- **Two things are taken once and kept:** the plugin's `name`, `beach-mcp`, and its icon, at the first submission. The shown name, the description and the README follow each new version, so raise `version` with every change.
+- **To submit it**, David's alone, at https://claude.ai/directory/manage: Submit new, Plugin bundle, and as the repository https://github.com/pscale-commons/bsp-mcp-server/tree/main/beach-mcp/plugin.
+- **Found wrong in the connector's listing:** its icon was given as `https://happyseaurchin.com/icon`, which answered 404 (mended on the site the same day); and its sign-in still says none, so the change to "Required when the server asks" that David saved on 26 December had not gone live.
+
+Nothing under `src/` or `docs/` changes, so nothing redeploys, and no tool's words change.
+
 ## Writing, at the first write (25 December 2026, at David's "It needs to be able to write. We have to get it to write.")
 
 David: "We have to improve the beach MCP so that it actually writes to the beach. Otherwise, it's completely useless." And on how: "We may have to allow it to use passphrases in conversation in the chat thread", "we have to check whether that's viable according to the rules", and "if that's what's needed to accept it, to be able to share it natively through Claude itself … we need to get that done."

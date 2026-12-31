@@ -92,6 +92,7 @@ src/
   *.json          the sentinels (sunstone, whetstone, strata, block-conventions, shell-genome, grit, … and bsp-test, the 72-case battery), and the ways every beach is handed where it keeps none of its own: every ways: block not particular to happyseaurchin.com's own site or projects, with function:thread and the two forms that name a way (function:document, function:recipe), copied from the home beach where they are worked on; no beach lends another its instructions, and `npm run check:ways` lays the copies beside the home beach
   tools/          bsp bsp-floor collective(settle) grain keys verify pool networking stream invite play genus
 genus-one/        the pulse agent and the kernel's home (it began as a port of pscale-biome src/agent, now parked)
+beach-mcp/        the listed door's documentation page and registry entry, and plugin/: the same connector with one skill, submitted to Claude's directory as a plugin so that its search finds it
 skills/           the plugin `beach`, on OKF's layout: the bsp connector (.mcp.json) and the arrive skill; its manifests for Claude Code, Codex, Gemini CLI and Antigravity (with Antigravity's mcp_config.json) sit in it and at the root
 scripts/          smoke tests (npm run smoke:parser · smoke:sand · …)
 docs/             protocols (pscale-beach v2, xstream-frame, vapour), payway, shore philosophy
