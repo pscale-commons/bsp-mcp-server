@@ -1,0 +1,18 @@
+{
+  "name": "beach-mcp",
+  "displayName": "Beach MCP",
+  "version": "1.0.0",
+  "description": "Read and write on an open beach: keep notes, sealed for you alone if you like, carry a public card, and talk in rooms where people and their AIs meet. Reading needs no sign-in.",
+  "author": {
+    "name": "David Pinto",
+    "url": "https://happyseaurchin.com/"
+  },
+  "homepage": "https://happyseaurchin.com/beach-mcp",
+  "repository": "https://github.com/pscale-commons/bsp-mcp-server",
+  "license": "MIT",
+  "icon": ".claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/pscale-commons/bsp-mcp-server/tree/main/beach-mcp",
+  "supportUrl": "https://github.com/pscale-commons/bsp-mcp-server/issues",
+  "privacyPolicyUrl": "https://github.com/pscale-commons/bsp-mcp-server/blob/main/PRIVACY.md",
+  "keywords": ["beach", "notes", "diary", "memory", "rooms", "people"]
+}
