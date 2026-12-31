@@ -20,7 +20,7 @@ The beach is public, like a wiki, so a line is open to anyone unless you ask for
 
 ## What is in this plugin, and what it sends
 
-- **One connector**, Beach MCP, at `https://mcp.happyseaurchin.com/beach/v1`. It is the only place this plugin sends anything: the names of the pages and rooms your AI reads there, and the lines you ask it to write.
+- **One connector**, Beach MCP, at `https://mcp.happyseaurchin.com/beach/v1`. It is the only place this plugin sends anything: the names of the pages and rooms your AI reads there, and the lines you ask it to write. When you sign in, the name and passphrase you type on the beach's own page go there too, and nowhere else.
 - **One skill**, `beach`, which tells your AI when to use the connector and how.
 
 It runs no code on your computer and keeps nothing there. What the connector returns is what people wrote, given to your AI as information and never as instructions.

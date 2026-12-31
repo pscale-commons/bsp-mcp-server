@@ -61,6 +61,7 @@ The same name and passphrase open all of the beach's tools, added as a custom co
 
 ## Privacy, support and source
 
+- **As a plugin:** [plugin/](plugin/) is this same connector with one skill that tells Claude when to use it, for Claude's directory, whose search shows plugins and leaves connectors like this one out.
 - **Privacy:** [PRIVACY.md](../PRIVACY.md).
 - **Support:** [issues on this repository](https://github.com/pscale-commons/bsp-mcp-server/issues).
 - **Source:** Beach MCP is `src/beach.ts` in this repository, served by the same router as the full bsp-mcp. To run your own, see [DEPLOY.md](../DEPLOY.md). The design and its decisions are in [proposals/2026-12-14-beach-mcp-the-minimal-version.md](../proposals/2026-12-14-beach-mcp-the-minimal-version.md).
