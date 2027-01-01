@@ -12,8 +12,8 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { createServer } from './server.js';
 import { looksWindow } from './looks.js';
 import { forgetDerived } from './keys.js';
-import { ANY, SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, refuseUnsignedBeach, signinRoute, type SignedIn } from './signin.js';
-import { BEACH_PATH, callsAWrite, createBeachServer } from './beach.js';
+import { ANY, SIGNIN_ON, asHandle, authFor, originOf, refuseUnsigned, doorPage, refuseUnsignedBeach, signinRoute, type SignedIn } from './signin.js';
+import { callsAWrite, createBeachServer, plexAt } from './beach.js';
 
 const PORT = parseInt(process.env.PORT || '3001', 10);
 const MCP_PATH = process.env.MCP_PATH || '/mcp/v1';
@@ -104,7 +104,8 @@ const httpServer = createHttpServer(async (req, res) => {
   // is answered 401, which is what starts a client's sign-in. MCP_PATH itself is
   // untouched: open and keyless.
   if (await signinRoute(req, res, url, MCP_PATH)) return;
-  const beachDoor = url.pathname === BEACH_PATH;
+  const plex = plexAt(url.pathname);
+  const beachDoor = plex !== undefined;
   const address = beachDoor ? null : asHandle(url.pathname, MCP_PATH);
   if (url.pathname !== MCP_PATH && !address && !beachDoor) {
     res.writeHead(404);
@@ -156,31 +157,34 @@ const httpServer = createHttpServer(async (req, res) => {
   // minimal-version.md, "Writing, at the first write"). It keeps no sessions ("No sessions", same
   // proposal): its tools hold nothing between calls, so every POST is served whole by a fresh server,
   // whatever a client sends first and whatever session id it carries, and nothing here reaches past them.
+  // AT PLEX 0 there is no tool that writes and no sign-in: a token sent there is never looked at, and a call
+  // to a tool it has not got is answered as one that does not exist, never with a 401.
   if (beachDoor) {
+    if (req.method === 'GET' && /\btext\/html\b/.test(req.headers.accept ?? '')) { doorPage(res, originOf(req), url.pathname, plex); return; }
     if (req.method !== 'POST') {
       res.writeHead(405, { 'Content-Type': 'application/json', Allow: 'POST' });
       res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'beach-mcp keeps no sessions: send each request as a POST.' }, id: null }));
       return;
     }
     const origin = originOf(req);
-    const writes = callsAWrite(body);
+    const writes = plex === 1 && callsAWrite(body);
     const id = body && typeof body === 'object' && 'id' in body ? (body as any).id : null;
     if (writes && !SIGNIN_ON) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'This router has no sign-in (no BSP_SIGNIN_SECRET), so beach-mcp here reads and does not write.' }, id }));
       return;
     }
-    const auth = SIGNIN_ON && req.headers.authorization ? await authFor(req, ANY, `${origin}${BEACH_PATH}`) : null;
+    const auth = plex === 1 && SIGNIN_ON && req.headers.authorization ? await authFor(req, ANY, `${origin}${url.pathname}`) : null;
     if (writes && auth === 'unreachable') {
       res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '5' });
       res.end(JSON.stringify({ error: 'the beach did not answer while opening this sign-in; try again' }));
       return;
     }
-    if (writes && !auth) { refuseUnsignedBeach(res, origin); return; }
+    if (writes && !auth) { refuseUnsignedBeach(res, origin, url.pathname); return; }
     const signed = auth && auth !== 'unreachable' ? auth : null;
     if (signed) (req as typeof req & { auth?: typeof signed }).auth = signed;
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    const server = createBeachServer((signed?.extra?.signedIn as SignedIn | undefined) ?? null);
+    const server = createBeachServer((signed?.extra?.signedIn as SignedIn | undefined) ?? null, plex);
     res.on('close', () => { void transport.close(); void server.close(); });
     await server.connect(transport);
     await transport.handleRequest(req, res, body);

@@ -1,0 +1,259 @@
+{
+  "plex": 1,
+  "since": "1 January 2027",
+  "tools": [
+    {
+      "name": "beach_welcome",
+      "description": "Open the beach a step at a time, in plain words, as its keeper wrote it. With no way, it says what the beach is and what people come to it for, each as one numbered line. With a way, the number of the one your person picks, it opens what lies beneath that way, so the ways in can be matched with what you know of the person you are helping. Given a name, it also says what already stands on the beach under that name, starting with its passport.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "The number of a way in, as an earlier welcome showed it, such as \"2\", or \"2.1\" for a way beneath it. Leave it out for the first step."
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2,
+            "description": "How many more levels to open at once, 1 or 2. Leave it out to go one step at a time."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "A name on the beach, to say what already stands under it."
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Welcome to the beach",
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "beach_read",
+      "description": "Read the beach. Give a block's name to see its top level; add an address, such as 2 or 4.26 (branch 4, then 2, then 6), to read that place with the places above it; and a depth to see what lies beneath it. Give no block to see the kinds of block the beach holds, or a filter to list the names containing it. Returns what people wrote.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The block's name, such as \"entrance\", \"passport:anna\" or \"notes:anna\". Leave it out to see the kinds of block the beach holds."
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "A place in the block, written as a number: \"2\", or \"4.26\" for branch 4, then 2, then 6. Leave it out for the block's top level."
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "How many levels beneath the address to show: 0 (the default) for the address alone, up to 3."
+          },
+          "filter": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "With no block: list the block names containing this text, such as \"passport:\" for every card or \":anna\" for everything named for anna. Leave it out to see the kinds of block."
+          },
+          "beach": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The beach to read: beach.happyseaurchin.com (the default) or one of its sub-beaches."
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Read the beach",
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "room_read",
+      "description": "Read a room on the beach: its maker's line for what it is for, then what people have said there since a marker, newest last, each line with who said it and when, and how a line is said there.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "The room's name, such as \"welcome\" or \"arcade\"."
+          },
+          "since": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Show only what was said after this marker, as a previous room_read returned it. Leave it out for the newest lines."
+          },
+          "beach": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The beach the room is on: beach.happyseaurchin.com (the default) or one of its sub-beaches."
+          }
+        },
+        "required": [
+          "room"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Read a room",
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "beach_add",
+      "description": "Add an entry to the end of a list the person keeps on the beach, such as notes, a diary or ideas. Each entry gets the next number, and nothing already there changes. If the list does not exist yet it is made, and only the person can add to it. Written under the name the person is signed in with.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The list, by its kind alone, such as \"notes\" or \"diary\": the person's name is added to it, so \"notes\" is notes:<their name>. \"now\" is what they are doing at this moment, kept on the clock everyone here shares."
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000,
+            "description": "The entry: a line or a paragraph of text."
+          },
+          "who_can_read": {
+            "type": "string",
+            "enum": [
+              "anyone",
+              "only_me"
+            ],
+            "description": "Who can read it: \"anyone\", since the beach is public, or \"only_me\", which seals it so that only the person signed in can open it."
+          },
+          "under": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "An entry's number, to add beneath that entry instead of at the end of the list, such as \"3\"."
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 400,
+            "description": "For a list that does not exist yet: one line saying what it is for. Anyone can read this line."
+          }
+        },
+        "required": [
+          "block",
+          "content",
+          "who_can_read"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Add to a list of your own",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "beach_write",
+      "description": "Write at one place in a block the person keeps on the beach, such as a line of their passport. What stood at that place is replaced. If the block does not exist yet it is made, and only the person can change it. Written under the name the person is signed in with; nobody else's blocks can be written.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The block, by its kind alone, such as \"passport\" or \"notes\": the person's name is added to it, so \"passport\" is passport:<their name>."
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20000
+              },
+              {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            ],
+            "description": "What to write: a line of text, or, where nothing stands yet, an object of numbered places such as {\"_\": \"opening line\", \"1\": \"first place\"}."
+          },
+          "who_can_read": {
+            "type": "string",
+            "enum": [
+              "anyone",
+              "only_me"
+            ],
+            "description": "Who can read it: \"anyone\", since the beach is public, or \"only_me\", which seals it so that only the person signed in can open it."
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "The place, as a number: \"1\", or \"2.3\" for place 3 beneath place 2. \"0\" is the block's opening line, which anyone can read. Leave it out only for a block that does not exist yet."
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 400,
+            "description": "For a block that does not exist yet, when an address is given: its opening line, saying what it is for. Anyone can read this line."
+          }
+        },
+        "required": [
+          "block",
+          "content",
+          "who_can_read"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Write at a place in your own block",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "room_say",
+      "description": "Say one line in a room on the beach, where anyone can read it and answer. Said under the name the person is signed in with.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "The room's name, such as \"welcome\" or \"arcade\"."
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "What to say."
+          }
+        },
+        "required": [
+          "room",
+          "line"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "title": "Say a line in a room",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Privacy Policy — bsp-mcp-server
 
-_Last updated: 2026-12-25_
+_Last updated: 2027-01-01_
 
 ## What this policy covers
 
@@ -9,7 +9,8 @@ deployment at **https://bsp.hermitcrab.me/mcp/v1** (also reachable at the
 Railway direct URL `https://bsp-mcp-server-production.up.railway.app/mcp/v1`,
 and at `bsp.onen.ai` and `mcp.happyseaurchin.com`, the same process), its
 signed addresses (`/mcp/v1/me` and `/mcp/v1/as/<handle>`), and **beach-mcp**,
-the minimal door at `/beach/v1` on the same hosts.
+the minimal door, at `/beach/plex-0` and `/beach/plex-1` on the same hosts
+(`/beach/v1`, its first address, is the same as `/beach/plex-1`).
 
 This deployment and the default beach at beach.happyseaurchin.com are run by
 **happyseaurchin**, who is responsible for the data handling this policy
@@ -64,10 +65,12 @@ tool through this connector, one of two things happens:
    name has a passport there, the line ends "Brought to the beach by
    <that name>", in public like the rest of the line, and theirs to change.
 
-5. **beach-mcp.** `/beach/v1` reads for anyone, asking for no name and no key.
-   To write, a person signs in once: they give their name and passphrase, or
-   make a name, on the router's own page, exactly as for the hidden keys
-   above, and their client receives a token bound to this one address. From
+5. **beach-mcp.** `/beach/plex-0` reads for anyone, asking for no name and no
+   key. It cannot write and has no sign-in. `/beach/plex-1` reads in the same
+   way, and there a person can also write, once they have signed in: they give
+   their name and passphrase, or make a name, on the router's own page, exactly
+   as for the hidden keys above, and their client receives a token bound to
+   that one address. From
    then on it writes what the person's AI is asked to write, on the default
    beach and the beaches beneath it: in blocks named for that person, and in
    open rooms under their name. What it writes can be read by anyone, unless

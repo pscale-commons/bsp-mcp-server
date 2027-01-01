@@ -59,6 +59,7 @@
     "smoke:networking": "tsx scripts/smoke-networking.ts",
     "smoke:couplet": "tsx scripts/smoke-couplet.ts",
     "smoke:beach-mcp": "tsx scripts/smoke-beach-mcp.ts",
+    "smoke:beach-plex": "tsx scripts/smoke-beach-plex.ts",
     "smoke:sand": "tsx scripts/smoke-sand.ts",
     "smoke:gray": "tsx scripts/smoke-gray.ts",
     "smoke:gray-vectors": "tsx scripts/smoke-gray-vectors.ts",
