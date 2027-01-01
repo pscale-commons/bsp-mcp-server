@@ -129,14 +129,15 @@ The bare address (`$R/`) answers 404 with `bsp-mcp endpoint at /mcp/v1`. That is
 
 ## Connect Claude to it
 
-Your router has four addresses:
+Your router has five addresses:
 
 | Address | Writes as | Needs |
 |---|---|---|
 | `https://<router>/mcp/v1` | nobody: reads are free, and each write carries its own `secret` | nothing |
 | `https://<router>/mcp/v1/me` | the handle typed on your router's page at first connection | `BSP_SIGNIN_SECRET` |
 | `https://<router>/mcp/v1/as/<handle>` | that handle, fixed in the address | `BSP_SIGNIN_SECRET` |
-| `https://<router>/beach/v1` | beach-mcp, the minimal door: three tools that read, open to anyone, and three that write as the name given on your router's page at the first write | nothing to read; `BSP_SIGNIN_SECRET` to write |
+| `https://<router>/beach/plex-0` | nobody: beach-mcp, the minimal door, with three tools that only read | nothing |
+| `https://<router>/beach/plex-1` | the name given on your router's page at the first write: beach-mcp with those three and three that write | nothing to read; `BSP_SIGNIN_SECRET` to write |
 
 beach-mcp (`src/beach.ts`, [proposals/2026-12-14-beach-mcp-the-minimal-version.md](proposals/2026-12-14-beach-mcp-the-minimal-version.md)) reaches only `BEACH_MCP_HOME` and the beaches beneath its host. It writes only in blocks named for the person signed in, and in open rooms; with no `BSP_SIGNIN_SECRET` it reads and does not write, and says so. A name made on its page stands on `BEACH_MCP_HOME`. Its welcome, opened a step at a time, is the block `welcome:beach-mcp` on `BEACH_MCP_HOME`, in your own words:
 - its underscore says what your beach is;
@@ -259,7 +260,7 @@ It serves `http://localhost:3001/mcp/v1`. To turn on the signed addresses for th
 | `BSP_SIGNIN_SECRET` | unset, so sign-in is off | 32 random characters or more. It turns on `/mcp/v1/me`, `/mcp/v1/as/<handle>`, the sign-in page and `/fingerprints/<handle>`, and it seals every sign-in token. Changing it signs every connection out. Keep it secret. |
 | `DEFAULT_BEACH` | `https://beach.happyseaurchin.com` | Where bare handles, `sed:` and `grain:` land; the sign-in page's first suggestion; the beach `pscale_invite` welcomes from; never where a beach's laws or ways are read. |
 | `MCP_PATH` | `/mcp/v1` | The open endpoint's path. The signed addresses sit beneath it. |
-| `BEACH_PATH` | `/beach/v1` | beach-mcp's path. |
+| `BEACH_PATH` | `/beach/v1` | One more address for beach-mcp's plex 1: its first, kept for everyone who has it. `/beach/plex-0` and `/beach/plex-1` always stand. |
 | `BEACH_MCP_HOME` | `DEFAULT_BEACH` | The beach beach-mcp serves; it also reaches the beaches whose host sits beneath this one's (`earth.beach.happyseaurchin.com` under `beach.happyseaurchin.com`). |
 | `BEACH_TIMEOUT_MS` | `8000` | How long a call waits for a beach to answer. |
 | `HOME_BEACH`, `REAL_BEACH` | `DEFAULT_BEACH`; `https://earth.beach.happyseaurchin.com` | Where a person's location line and the shared map are read, for the location that rides each reply. Leave them unset. |

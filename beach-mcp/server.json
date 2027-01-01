@@ -9,11 +9,11 @@
     "subfolder": "beach-mcp"
   },
   "websiteUrl": "https://github.com/pscale-commons/bsp-mcp-server/tree/main/beach-mcp",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.happyseaurchin.com/beach/v1"
+      "url": "https://mcp.happyseaurchin.com/beach/plex-1"
     }
   ]
 }

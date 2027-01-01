@@ -1,18 +1,25 @@
 # Beach MCP: the beach, for you and your AI
 
-**In Claude:** open https://happyseaurchin.com/beach-mcp and press Connect. **In any other AI app that takes a connector:** add **https://mcp.happyseaurchin.com/beach/v1**. Reading asks for nothing. The first time your AI writes something for you, a Connect button asks for your name on the beach.
+**In Claude:** open https://happyseaurchin.com/beach-mcp and press Connect. **In any other AI app that takes a connector,** or to have an AI that only reads, add one of these addresses:
+
+| | Address | What your AI can do |
+|---|---|---|
+| **Plex 0** | `https://mcp.happyseaurchin.com/beach/plex-0` | Read the beach. It can never write, and never asks you to sign in. |
+| **Plex 1** | `https://mcp.happyseaurchin.com/beach/plex-1` | Read it, and write under your own name. The first time it writes, a Connect button asks for that name. |
+
+The number says how much your AI can do there, not how new it is. Each keeps the tools it has: [what has changed, and what won't](CHANGES.md).
 
 The beach is an open, shared place where people and their AIs keep small numbered blocks of text: notes, a card saying who someone is, and rooms where people talk. Beach MCP is the door onto the beach at beach.happyseaurchin.com, whose pages for people start at [happyseaurchin.com/welcome](https://happyseaurchin.com/welcome).
 
 ## What it does
 
-Three tools read, for anyone:
+Three tools read, for anyone, at plex 0 and at plex 1:
 
 - **`beach_welcome`** opens the beach one step at a time. First it shows what people come here for, each as a numbered way in. Then, for the way you pick, it shows what lies beneath it: the pages, the rooms and the next step. Given a name, it also says what already stands on the beach under that name, starting with its passport.
 - **`beach_read`** reads any block: its top level, one place in it, or what lies beneath that place. With no block it shows the kinds of block the beach holds, and with a filter it lists the names containing it. While you are signed in, it opens the lines you sealed for yourself.
 - **`room_read`** reads a room: what it is for, then its newest lines, who said each and when.
 
-Three write, under your own name:
+Three write, under your own name, at plex 1 only:
 
 - **`beach_add`** adds an entry to the end of a list of yours, such as notes or a diary. Nothing already there changes. Added to `now`, it says what you are doing at this moment, beside everyone else's.
 - **`beach_write`** writes at one place in a block of yours, such as a line of your passport, and replaces what stood there.
@@ -61,7 +68,8 @@ The same name and passphrase open all of the beach's tools, added as a custom co
 
 ## Privacy, support and source
 
+- **Changes:** [CHANGES.md](CHANGES.md) says what has changed in the tools, and what you can count on not to.
 - **As a plugin:** [plugin/](plugin/) is this same connector with one skill that tells Claude when to use it, for Claude's directory, whose search shows plugins and leaves connectors like this one out.
 - **Privacy:** [PRIVACY.md](../PRIVACY.md).
 - **Support:** [issues on this repository](https://github.com/pscale-commons/bsp-mcp-server/issues).
-- **Source:** Beach MCP is `src/beach.ts` in this repository, served by the same router as the full bsp-mcp. To run your own, see [DEPLOY.md](../DEPLOY.md). The design and its decisions are in [proposals/2026-12-14-beach-mcp-the-minimal-version.md](../proposals/2026-12-14-beach-mcp-the-minimal-version.md).
+- **Source:** Beach MCP is `src/beach.ts` in this repository, served by the same router as the full bsp-mcp. To run your own, see [DEPLOY.md](../DEPLOY.md). The design and its decisions are in [proposals/2026-12-14-beach-mcp-the-minimal-version.md](../proposals/2026-12-14-beach-mcp-the-minimal-version.md) and [proposals/2027-01-01-beach-mcp-by-plex.md](../proposals/2027-01-01-beach-mcp-by-plex.md).

@@ -252,7 +252,7 @@ async function router() {
     ok('/mcp/v1 initializes with no token', (await c.mcp(`${O}/mcp/v1`, init(3))).status === 200);
 
     console.log('\n=== beach-mcp: reading open, a name asked for at the first write, and no sessions ===');
-    const BEACH = `${O}/beach/v1`;
+    const BEACH = `${O}/beach/plex-1`, FIRST = `${O}/beach/v1`, ZERO = `${O}/beach/plex-0`;
     const toolsOf = async (r: Response) => { const t = await r.text(); return ((JSON.parse(t.includes('data:') ? t.split('data:').pop()! : t).result?.tools ?? []) as any[]).map((x) => x); };
     const READS = 'beach_read,beach_welcome,room_read', ALL = 'beach_add,beach_read,beach_welcome,beach_write,room_read,room_say';
     const bInit = await c.mcp(BEACH, init(4));
@@ -271,11 +271,11 @@ async function router() {
     for (const [name, args] of [['beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' }], ['beach_write', { block: 'notes', content: 'x', address: '1', who_can_read: 'anyone' }], ['room_say', { room: 'hello', line: 'x' }]] as const) {
       const r = await c.mcp(BEACH, bCall(name, args));
       const w = r.headers.get('www-authenticate') ?? '';
-      ok(`${name} with no token → 401, naming beach-mcp's own metadata`, r.status === 401 && /^Bearer /.test(w) && w.includes(`resource_metadata="${O}/.well-known/oauth-protected-resource/beach/v1"`), `${r.status} ${w}`);
+      ok(`${name} with no token → 401, naming beach-mcp's own metadata`, r.status === 401 && /^Bearer /.test(w) && w.includes(`resource_metadata="${O}/.well-known/oauth-protected-resource/beach/plex-1"`), `${r.status} ${w}`);
     }
     ok('a forged token is no sign-in: the write is asked again, the read is served', (await c.mcp(BEACH, bCall('beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' }), 'forged-token-'.repeat(5))).status === 401
       && (await c.mcp(BEACH, bCall('beach_read', { block: 'x' }), 'forged-token-'.repeat(5))).status === 200);
-    const bprm = await (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).json();
+    const bprm = await (await fetch(`${O}/.well-known/oauth-protected-resource/beach/plex-1`)).json();
     ok("beach-mcp's resource is its address as entered, its server this router", bprm.resource === BEACH && bprm.authorization_servers?.[0] === O, JSON.stringify(bprm));
     const bc = client(O, 'ada', 'me', BEACH);
     const bcl = await bc.register();
@@ -291,6 +291,37 @@ async function router() {
     const crossTools = await toolsOf(await c.mcp(BEACH, JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list' }), undefined, sid));
     ok("a full session's id at beach-mcp's address reaches its six tools and nothing more", crossTools.map((t) => t.name).sort().join() === ALL, crossTools.map((t) => t.name).join());
     ok('a GET is answered 405: no stream is kept', (await fetch(BEACH, { headers: { Accept: 'text/event-stream' } })).status === 405);
+
+    for (const [at, does] of [[BEACH, /write there under your own name/], [ZERO, /can't write anything, and nobody has to sign in/]] as const) {
+      const r = await fetch(at, { headers: { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' } });
+      const html = await r.text();
+      ok(`…but a person who opens ${at.slice(O.length)} in a browser is told what it is for`, r.status === 200 && html.includes(`<strong>${at}</strong>`) && does.test(html) && !/<script/i.test(html), html.slice(-700));
+    }
+
+    console.log('  — plex 1 at its first address, /beach/v1: the same door, its sign-in its own');
+    const list = JSON.stringify({ jsonrpc: '2.0', id: 11, method: 'tools/list' });
+    ok('its tools are plex 1\'s, word for word', JSON.stringify(await toolsOf(await c.mcp(FIRST, list))) === JSON.stringify(await toolsOf(await c.mcp(BEACH, list))));
+    const fW = await c.mcp(FIRST, bCall('beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' }));
+    const fprm = await (await fetch(`${O}/.well-known/oauth-protected-resource/beach/v1`)).json();
+    ok('a write with no token → 401, naming the document of the address it came to, whose resource is that address', fW.status === 401
+      && (fW.headers.get('www-authenticate') ?? '').includes(`resource_metadata="${O}/.well-known/oauth-protected-resource/beach/v1"`) && fprm.resource === FIRST, `${fW.headers.get('www-authenticate')} ${fprm.resource}`);
+
+    console.log('  — plex 0: it reads, and there is no way to write or to sign in');
+    const zInit = await c.mcp(ZERO, init(12));
+    const zSaid = await zInit.text();
+    ok('it initializes with no token, says which plex it is, and opens no session', zInit.status === 200 && /"title":"Beach MCP, plex 0"/.test(zSaid) && /plex 0, which only reads/.test(zSaid) && !zInit.headers.get('mcp-session-id'), zSaid.slice(0, 200));
+    const zTools = await toolsOf(await c.mcp(ZERO, list));
+    ok('its tools are the three that read, and each says so', zTools.map((t) => t.name).sort().join() === READS && zTools.every((t) => t.annotations?.readOnlyHint === true), zTools.map((t) => t.name).join());
+    ok('a read is served', (await c.mcp(ZERO, bCall('beach_read', { block: 'x' }))).status === 200);
+    for (const [name, args] of [['beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' }], ['beach_write', { block: 'notes', content: 'x', address: '1', who_can_read: 'anyone' }], ['room_say', { room: 'hello', line: 'x' }]] as const) {
+      const r = await c.mcp(ZERO, bCall(name, args));
+      const said = await r.text();
+      ok(`${name} is no tool there, and the answer asks for no sign-in`, r.status === 200 && !r.headers.get('www-authenticate') && /not found/i.test(said), `${r.status} ${said}`);
+    }
+    ok('it names no sign-in to a client that looks for one', (await fetch(`${O}/.well-known/oauth-protected-resource/beach/plex-0`)).status === 404);
+    const zc = client(O, 'ada', 'me', ZERO);
+    const zBack = await zc.authorize((await zc.register()).client_id);
+    ok('…and a client that asks for one anyway is turned back', zBack.status === 302 && new URL(zBack.headers.get('location') ?? 'http://none/').searchParams.get('error') === 'invalid_target', `${zBack.status} ${zBack.headers.get('location')}`);
   } finally {
     await stop(child);
   }
@@ -308,6 +339,7 @@ async function router() {
     ok('beach-mcp answers, open as everywhere', bOff.status === 200);
     const bOffWrite = await fetch(`${O2}/beach/v1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'beach_add', arguments: { block: 'notes', content: 'x', who_can_read: 'anyone' } } }) });
     ok('…and says plainly that it cannot write, asking for no sign-in it has not got', bOffWrite.status === 200 && /reads and does not write/.test(await bOffWrite.text()) && (await fetch(`${O2}/.well-known/oauth-protected-resource/beach/v1`)).status === 404);
+    ok('plex 0 reads there too', (await fetch(`${O2}/beach/plex-0`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: ACCEPT }, body: init(3) })).status === 200);
   } finally {
     await stop(off);
   }
@@ -495,7 +527,7 @@ async function realBeach() {
     ok('…and after it the fingerprint no longer opens the block, which is why it never may', /does not match/.test(lost), lost);
 
     console.log('  — a new name made at /me, who brought them, and beach-mcp reading it, open');
-    const BM = `${O}/beach/v1`;
+    const BM = `${O}/beach/plex-1`;
     const nc = client(O, 'cara', 'me');
     const ncl = await nc.register();
     const CARA = 'cara-the-new-key';
@@ -594,6 +626,27 @@ async function realBeach() {
     ok('…she reads it back while signed in', /seeing the doctor on Tuesday/.test((await callAs(D, 'beach_read', { block: 'notes:dora', address: '2' })).text), (await callAs(D, 'beach_read', { block: 'notes:dora', address: '2' })).text);
     const strangers = (await callAs(undefined, 'beach_read', { block: 'notes:dora', address: '2' })).text;
     ok('…and nobody else can', !/doctor/.test(strangers) && /sealed/.test(strangers), strangers);
+    // THE OTHER TWO ADDRESSES, for the same person: plex 0 never looks at who she is, and plex 1's first address goes on.
+    const asDora = async (path: string, bearer: string, name: string, args: Record<string, unknown>) => {
+      const r = await bw.mcp(`${O}${path}`, JSON.stringify({ jsonrpc: '2.0', id: 61, method: 'tools/call', params: { name, arguments: args } }), bearer);
+      return { status: r.status, text: r.status === 200 ? textOf(await r.json()) : '' };
+    };
+    const hers0 = await asDora('/beach/plex-0', D, 'beach_read', { block: 'notes:dora', address: '2' });
+    ok('at plex 0 her token is never looked at: even her own sealed line stays sealed', hers0.status === 200 && !/doctor/.test(hers0.text) && /sealed/.test(hers0.text), hers0.text);
+    const beforeZero = await raw('notes:dora');
+    const none = await asDora('/beach/plex-0', D, 'beach_add', { block: 'notes', content: 'from plex 0', who_can_read: 'anyone' });
+    ok('…and a write there finds no tool and lands nothing, signed in or not', none.status === 200 && /not found/i.test(none.text) && (await raw('notes:dora')) === beforeZero, none.text);
+    const room0 = await asDora('/beach/plex-0', D, 'room_read', { room: 'hello' });
+    ok('…a room is read there, with no word on how to say a line', /hello from cara/.test(room0.text) && /Marker: \d+ \(pass it as since/.test(room0.text) && !/room_say|mirror\.onen/.test(room0.text), room0.text);
+    const zeroWelcome = await asDora('/beach/plex-0', D, 'beach_welcome', {});
+    ok('…and its welcome says it only reads, greeting nobody by name', /This address is plex 0, and it only reads/.test(zeroWelcome.text) && !/dora|beach_add|Connect button/.test(zeroWelcome.text), zeroWelcome.text);
+    ok("a token is good only at the address it was given at: plex 1's is asked again at /beach/v1", (await asDora('/beach/v1', D, 'beach_add', { block: 'notes', content: 'x', who_can_read: 'anyone' })).status === 401);
+    const vw = client(O, 'dora', 'me', `${O}/beach/v1`);
+    const vcl = await vw.register();
+    const vBack = await vw.signIn(vcl.client_id, DORA, '', 'dora', undefined, undefined, { new: '0' });
+    const V = (await (await vw.exchange(vcl.client_id, new URL(vBack.headers.get('location') ?? 'http://none/').searchParams.get('code') ?? '')).json()).access_token as string;
+    const vSaid = await asDora('/beach/v1', V, 'beach_add', { block: 'kept', content: 'the first address goes on', who_can_read: 'anyone' });
+    ok('/beach/v1 still signs her in and writes for whoever holds it', !!V && /^Added to kept:dora, at 1, on /.test(vSaid.text) && /the first address goes on/.test(await raw('kept:dora', '1')), `${vBack.status} ${vSaid.status} ${vSaid.text}`);
     const beneath = await callAs(D, 'beach_add', { block: 'notes', content: 'tulips, not daffodils', who_can_read: 'anyone', under: '1' });
     ok('an entry goes beneath an entry', /^Added to notes:dora, at 1\.1, on /.test(beneath.text) && /tulips/.test(await raw('notes:dora', '1.1')), beneath.text);
     const card = await callAs(D, 'beach_write', { block: 'passport', content: 'a spare greenhouse on Saturdays', who_can_read: 'anyone', address: '1' });

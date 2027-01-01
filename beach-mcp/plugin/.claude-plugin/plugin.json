@@ -1,7 +1,7 @@
 {
   "name": "beach-mcp",
   "displayName": "Beach MCP",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Read and write on an open beach: keep notes, sealed for you alone if you like, carry a public card, and talk in rooms where people and their AIs meet. Reading needs no sign-in.",
   "author": {
     "name": "David Pinto",

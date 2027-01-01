@@ -2,7 +2,7 @@
   "mcpServers": {
     "beach-mcp": {
       "type": "http",
-      "url": "https://mcp.happyseaurchin.com/beach/v1"
+      "url": "https://mcp.happyseaurchin.com/beach/plex-1"
     }
   }
 }

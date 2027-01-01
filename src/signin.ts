@@ -69,7 +69,7 @@ import { declareHand, handOf, noteSigned } from './looks.js';
 import { atTheDoor, forgetPass, isDoorRefusal, type Door } from './pass.js';
 import { deriveLatch } from './keys.js';
 import { signedHand as fromSignIn, type SignedHand } from './hand.js';
-import { BEACH_HOME, BEACH_PATH } from './beach-door.js';
+import { BEACH_HOME, plexAt, type Plex } from './beach-door.js';
 
 const SECRET = process.env.BSP_SIGNIN_SECRET ?? '';
 /** Sign-in stands only on a deploy that carries its secret. */
@@ -490,6 +490,20 @@ ul{list-style:none;padding:0}li{padding:.6rem 0;border-bottom:1px solid var(--li
 </style></head><body><main>${body}</main></body></html>`);
   return true;
 }
+
+/** What a person sees who opens one of beach-mcp's addresses in a browser: these addresses are handed from one
+ *  person to another, and a tapped link is opened by a browser before any AI app. */
+export function doorPage(res: ServerResponse, origin: string, path: string, plex: Plex): void {
+  const does = plex === 0
+    ? "your AI can read the beach. It can't write anything, and nobody has to sign in."
+    : 'your AI can read the beach, and write there under your own name. The first time it writes, it asks you to sign in.';
+  page(res, 200, `<h1>Beach MCP, plex ${plex}</h1>
+<p>This address is for your AI app, not for a browser. Add it there as a connector, and ${does}</p>
+<p><strong>${esc(`${origin}${path}`)}</strong></p>
+<p>In Claude, open <a href="https://claude.ai/customize/connectors">your connectors</a>, press <strong>Add</strong>, then <strong>Add custom connector</strong>, and paste it.</p>
+<p class="small"><a href="https://happyseaurchin.com/welcome">What the beach is</a><br><a href="https://github.com/pscale-commons/bsp-mcp-server/blob/main/beach-mcp/CHANGES.md">What has changed in this connector, and what won't</a></p>`, `Beach MCP, plex ${plex}`);
+}
+
 const keyField = '<label>Key<input name="key" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>';
 
 // ── The authorization request ──
@@ -510,7 +524,9 @@ function checkAsk(ask: Ask, origin: string, mcpPath: string): { problem: string 
   if (!ask.code_challenge || ask.code_challenge_method !== 'S256') return fail('invalid_request', 'S256 PKCE is required');
   const name = typeof client.n === 'string' && client.n ? client.n : 'a client';
   if (!ask.resource) return { handle: null, client: name };
-  if (ask.resource === `${origin}${BEACH_PATH}`) return { handle: null, client: name, door: 'beach' };
+  const plex = ask.resource.startsWith(`${origin}/`) ? plexAt(ask.resource.slice(origin.length)) : undefined;
+  if (plex === 0) return fail('invalid_target', 'this address only reads, and signs nobody in');
+  if (plex !== undefined) return { handle: null, client: name, door: 'beach' };
   const handle = ask.resource.startsWith(`${origin}${mcpPath}/`) ? asHandle(ask.resource.slice(origin.length), mcpPath) : null;
   if (!handle) return fail('invalid_target', 'the resource is not an address of this router');
   return { handle: handle === ANY ? null : handle, client: name };
@@ -679,18 +695,20 @@ export async function signinRoute(req: IncomingMessage, res: ServerResponse, url
       }, { 'Cache-Control': 'max-age=3600' });
     }
     if (p.startsWith(RESOURCE_METADATA) && req.method === 'GET') {
-      // beach-mcp's own document, at its own path. The bare path stays a 404 that names no handle: every
-      // 401 this router sends names the exact document, so no client needs to probe the bare one.
-      if (p.slice(RESOURCE_METADATA.length) === BEACH_PATH) {
+      // beach-mcp's own document, at each address of its that writes. The bare path stays a 404 that names no
+      // handle: every 401 this router sends names the exact document, so no client needs to probe the bare one.
+      const at = p.slice(RESOURCE_METADATA.length);
+      if (plexAt(at) === 0) return send(res, 404, { error: 'not_found', error_description: 'this address only reads, and signs nobody in' });
+      if (plexAt(at) !== undefined) {
         return send(res, 200, {
-          resource: `${origin}${BEACH_PATH}`,
+          resource: `${origin}${at}`,
           authorization_servers: [origin],
           scopes_supported: [SCOPE],
           bearer_methods_supported: ['header'],
           resource_name: 'Beach MCP, under your own name',
         }, { 'Cache-Control': 'max-age=3600' });
       }
-      const handle = asHandle(p.slice(RESOURCE_METADATA.length), mcpPath);
+      const handle = asHandle(at, mcpPath);
       if (!handle) return send(res, 404, { error: 'not_found', error_description: `a signed address is ${mcpPath}/me, or ${mcpPath}/as/<handle>` });
       return send(res, 200, {
         resource: `${origin}${addressOf(handle, mcpPath)}`,
@@ -900,11 +918,11 @@ export function refuseUnsigned(res: ServerResponse, origin: string, mcpPath: str
 /** The 401 beach-mcp answers a write with while no token rides it. Claude shows a Connect card in the
  *  chat, opens the page above from it, and makes the same call again (lazy authentication, checked
  *  against claude.com/docs on 25 December 2026); the reads around it never ask for anything. */
-export function refuseUnsignedBeach(res: ServerResponse, origin: string): void {
+export function refuseUnsignedBeach(res: ServerResponse, origin: string, path: string): void {
   send(res, 401, {
     error: 'invalid_token',
     error_description: 'Writing on the beach is under your own name: connect once, on the beach\'s own page, and this goes through. Reading asks for nothing.',
-  }, { 'WWW-Authenticate': `Bearer error="invalid_token", error_description="Writing on the beach is under your own name", resource_metadata="${origin}${RESOURCE_METADATA}${BEACH_PATH}", scope="${SCOPE}"` });
+  }, { 'WWW-Authenticate': `Bearer error="invalid_token", error_description="Writing on the beach is under your own name", resource_metadata="${origin}${RESOURCE_METADATA}${path}", scope="${SCOPE}"` });
 }
 
 /** The line a signed session's instructions carry, so the model never asks for the key, finds the
